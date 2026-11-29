@@ -3,6 +3,8 @@
 #include "app/Profile.hpp"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <cstring>
 #include <filesystem>
@@ -235,6 +237,8 @@ static json toJson(const Binding& b) {
     };
     if (b.input.kind == input::InputKind::Axis) out["axis"] = toJson(b.axis);  // omitted for buttons/hats: files stay as before
     if (!b.group.empty()) out["group"] = b.group;  // omitted when empty: files stay as before
+    if (b.holdMs > 0) out["hold_ms"] = b.holdMs;    // likewise
+    if (b.allowTwice) out["allow_twice"] = true;    // likewise
     const bool hasZoneActions = !b.onCutoff.empty() || !b.onCutoffLeave.empty() || !b.onAfterburner.empty() || !b.onAfterburnerLeave.empty();
     if ((b.axis.detents.enabled || hasZoneActions) && b.input.kind == input::InputKind::Axis) {
         auto list = [](const std::vector<Action>& v) { json a = json::array(); for (const auto& x : v) a.push_back(toJson(x)); return a; };
@@ -243,11 +247,23 @@ static json toJson(const Binding& b) {
     }
     if (b.cutoffMode == ZoneMode::Reverse && b.input.kind == input::InputKind::Axis) {  // left out otherwise: files stay as before
         const ReverseZone& r = b.reverse;
-        out["cutoff_zone"] = json{{"mode", "reverse"}, {"engine", r.engine}, {"other_engine", r.otherEngine}, {"toggle_event", r.toggleEvent},
+        out["cutoff_zone"] = json{{"mode", "reverse"}, {"engine", r.engine}, {"other_engines", r.others}, {"toggle_event", r.toggleEvent},
                                   {"reversed", r.reversedCode}, {"axis_event", r.axisEvent}, {"amount", finiteOr0(r.amount)},
                                   {"idle", finiteOr0(r.idle)}, {"ground_only", r.groundOnly}};
     }
     if (!b.recipe.empty()) out["recipe"] = b.recipe;
+    if (b.light) {  // only for a button that has one
+        auto hex = [](uint8_t r, uint8_t g, uint8_t bl) {
+            char h[8];
+            snprintf(h, sizeof h, "#%02x%02x%02x", r, g, bl);
+            return std::string(h);
+        };
+        json states = json::array();
+        for (const auto& s : b.light->states)
+            states.push_back({{"name", s.name}, {"variable", s.variable}, {"invert", s.invert}, {"color", hex(s.r, s.g, s.b)}, {"level", s.level}});
+        out["light"] = json{{"preset", b.light->preset}, {"states", states}, {"otherwise", b.light->otherwise},
+                            {"color", hex(b.light->r, b.light->g, b.light->b)}, {"level", b.light->level}};
+    }
     return out;
 }
 
@@ -279,7 +295,15 @@ static Binding bindingFromJson(const json& j) {
         auto str = [&z](const char* key, const std::string& fallback) { return z.contains(key) && z[key].is_string() ? z[key].get<std::string>() : fallback; };
         b.cutoffMode = ZoneMode::Reverse;
         r.engine = std::clamp(static_cast<int>(num("engine", r.engine)), 1, 8);
-        r.otherEngine = std::clamp(static_cast<int>(num("other_engine", r.otherEngine)), 0, 8);
+        r.others.clear();
+        if (z.contains("other_engines") && z["other_engines"].is_array()) {
+            for (const auto& e : z["other_engines"])
+                if (e.is_number() && e.get<double>() >= 1 && e.get<double>() <= 8 && static_cast<int>(e.get<double>()) != r.engine &&
+                    r.others.size() < 8)
+                    r.others.push_back(static_cast<int>(e.get<double>()));
+        } else if (const int other = static_cast<int>(num("other_engine", 0)); other >= 1 && other <= 8 && other != r.engine) {
+            r.others.push_back(other);  // files from 0.9.28 and before: one other lever
+        }
         r.toggleEvent = str("toggle_event", r.toggleEvent);
         r.reversedCode = str("reversed", r.reversedCode);
         r.axisEvent = str("axis_event", r.axisEvent);
@@ -292,11 +316,88 @@ static Binding bindingFromJson(const json& j) {
     b.repeat = j.value("repeat", false);
     b.repeatDelayMs = j.value("repeat_delay_ms", 400);
     b.repeatIntervalMs = j.value("repeat_interval_ms", 100);
+    b.holdMs = std::max(0, j.value("hold_ms", 0));
+    b.allowTwice = j.value("allow_twice", false);
     b.enabled = j.value("enabled", true);
+    if (j.contains("light") && j["light"].is_object()) {
+        const json& l = j["light"];
+        auto colour = [](const json& o, uint8_t& r, uint8_t& g, uint8_t& bl, uint8_t& level) {
+            const std::string h = o.value("color", "#000000");
+            if (h.size() == 7 && h[0] == '#') {
+                const unsigned long v = std::strtoul(h.c_str() + 1, nullptr, 16);
+                r = static_cast<uint8_t>(v >> 16), g = static_cast<uint8_t>(v >> 8), bl = static_cast<uint8_t>(v);
+            }
+            level = static_cast<uint8_t>(std::clamp(o.value("level", 230), 0, 255));
+        };
+        BindingLight light;
+        light.preset = l.value("preset", "");
+        for (const auto& s : l.value("states", json::array())) {
+            if (!s.is_object() || light.states.size() >= 16) continue;  // bounded: one state per ECAM page fits
+            BindingLightState st;
+            st.name = s.value("name", "");
+            st.variable = s.value("variable", "");
+            st.invert = s.value("invert", false);
+            colour(s, st.r, st.g, st.b, st.level);
+            light.states.push_back(st);
+        }
+        light.otherwise = l.value("otherwise", "off");
+        if (light.otherwise != "off" && light.otherwise != "saved" && light.otherwise != "colour") light.otherwise = "off";
+        colour(l, light.r, light.g, light.b, light.level);
+        b.light = light;
+    }
     return b;
 }
 
 std::string bindingFingerprint(const Binding& b) { return toJson(b).dump(); }
+
+LevelLights defaultLevelLights() {
+    LevelLights l;
+    l.rules = {{true, "Stall warning", "(A:STALL WARNING, Bool)", "stall_airbus", 100},
+               {true, "Overspeed", "(A:OVERSPEED WARNING, Bool)", "warning_airbus", 100},
+               {true, "Strobes", "(A:LIGHT STROBE, Bool)", "strobe_single", 100},
+               {true, "Landing lights", "(A:LIGHT LANDING, Bool)", "steady", 100}};
+    return l;
+}
+
+static json levelLightsJson(const std::map<std::string, LevelLights>& m) {
+    json out = json::object();
+    for (const auto& [dev, l] : m) {
+        json rules = json::array();
+        for (const auto& r : l.rules)
+            rules.push_back({{"on", r.on}, {"name", r.name}, {"variable", r.variable}, {"pattern", r.pattern}, {"level", r.level}});
+        out[dev] = {{"rules", rules}, {"otherwise", l.otherwise}, {"other_level", l.otherLevel}, {"follow_panel", l.followPanel}, {"lowest", l.lowest},
+                    {"strobe_rate", l.strobeRate}};
+    }
+    return out;
+}
+
+static std::map<std::string, LevelLights> levelLightsFromJson(const json& j) {
+    std::map<std::string, LevelLights> out;
+    if (!j.is_object()) return out;
+    for (const auto& [dev, v] : j.items()) {
+        if (!v.is_object() || out.size() >= 8) continue;
+        LevelLights l;
+        for (const auto& r : v.value("rules", json::array())) {
+            if (!r.is_object() || l.rules.size() >= 16) continue;
+            LevelLightRule rule;
+            rule.on = r.value("on", true);
+            rule.name = r.value("name", "");
+            rule.variable = r.value("variable", "");
+            rule.pattern = r.value("pattern", "steady");
+            static const char* const known[] = {"steady", "breathing", "strobe", "strobe_single", "beacon", "fast_flash", "stall_airbus", "warning_airbus"};
+            if (std::none_of(std::begin(known), std::end(known), [&](const char* k) { return rule.pattern == k; })) rule.pattern = "steady";
+            rule.level = std::clamp(r.value("level", 100), 0, 100);
+            l.rules.push_back(rule);
+        }
+        l.otherwise = v.value("otherwise", "off") == "steady" ? "steady" : "off";
+        l.otherLevel = std::clamp(v.value("other_level", 60), 0, 100);
+        l.followPanel = v.value("follow_panel", true);
+        l.lowest = std::clamp(v.value("lowest", 10), 0, 100);
+        l.strobeRate = std::clamp(v.value("strobe_rate", 45), 40, 100);
+        out[dev] = l;
+    }
+    return out;
+}
 
 bool axisEventRange(const std::string& eventName, double& lo, double& hi) {
     std::string n = eventName;
@@ -380,6 +481,8 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
             for (const auto& [id, v] : settings.items()) s.pluginSettings[id] = v.dump();
         }
         s.closeToTray = !j.contains("close_to_tray") || !j["close_to_tray"].is_boolean() || j["close_to_tray"].get<bool>();
+        s.dynamicLights = j.value("dynamic_lights", true);
+        if (j.contains("level_lights")) s.levelLights = levelLightsFromJson(j["level_lights"]);
         if (const std::string t = j.value("tray_icon", ""); t == "light") s.trayIcon = desktop::TrayIcon::Light;
         else if (t == "dark") s.trayIcon = desktop::TrayIcon::Dark;
         if (j.contains("desktop") && j["desktop"].is_object()) {
@@ -497,6 +600,9 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
             s.mcdu.commsApp = m.value("comms_app", s.mcdu.commsApp);
             for (const auto& app : m.value("direct_apps", json::array()))
                 if (app.is_string() && s.mcdu.directApps.size() < static_cast<size_t>(desktop::kDirectApps)) s.mcdu.directApps.push_back(app.get<std::string>());
+            for (const auto& w : m.value("web_searches", json::array()))
+                if (w.is_object() && s.mcdu.webSearches.size() < static_cast<size_t>(desktop::kWebSearches))
+                    s.mcdu.webSearches.push_back({w.value("name", ""), w.value("address", "")});
             s.mcdu.netBits = m.value("net_bits", false);
         }
         for (const auto& pj : j.value("profiles", json::array())) {
@@ -508,6 +614,8 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 if (a.is_string() && !a.get<std::string>().empty()) p.alsoAircraft.push_back(a.get<std::string>());
             p.autoSwitch = pj.contains("auto_switch") && pj["auto_switch"].is_boolean() && pj["auto_switch"].get<bool>();
             p.uiTheme = pj.contains("ui_theme") && pj["ui_theme"].is_string() ? pj["ui_theme"].get<std::string>() : "";
+            p.lightProfile = pj.contains("light_profile") && pj["light_profile"].is_string() ? pj["light_profile"].get<std::string>() : "";
+            if (pj.contains("level_lights")) p.levelLights = levelLightsFromJson(pj["level_lights"]);
             for (const auto& bj : pj.value("bindings", json::array())) p.bindings.push_back(bindingFromJson(bj));
             s.profiles.push_back(std::move(p));
         }
@@ -549,6 +657,8 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
         if (!p.alsoAircraft.empty()) pj["also_aircraft"] = p.alsoAircraft;  // left out when unused: files stay as before
         if (p.autoSwitch) pj["auto_switch"] = true;
         if (!p.uiTheme.empty()) pj["ui_theme"] = p.uiTheme;
+        if (!p.lightProfile.empty()) pj["light_profile"] = p.lightProfile;
+        if (!p.levelLights.empty()) pj["level_lights"] = levelLightsJson(p.levelLights);
         profiles.push_back(pj);
     }
     json rules = json::object(), devices = json::object();
@@ -572,6 +682,8 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
         j["plugins"] = json{{"disabled", s.disabledPlugins}, {"settings", settings}};
     }
     if (!s.closeToTray) j["close_to_tray"] = false;  // these are left out at their defaults: files stay as before
+    if (!s.dynamicLights) j["dynamic_lights"] = false;
+    if (!s.levelLights.empty()) j["level_lights"] = levelLightsJson(s.levelLights);
     if (s.trayIcon != desktop::TrayIcon::Colour) j["tray_icon"] = s.trayIcon == desktop::TrayIcon::Light ? "light" : "dark";
     if (!s.desktop.isDefault()) {
         json bindingsJ = json::array();
@@ -603,6 +715,9 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
                          {"gpu_view", s.mcdu.gpuView}, {"disk_view", s.mcdu.diskView}, {"disk_mount", s.mcdu.diskMount}, {"gpu_index", s.mcdu.gpuIndex}, {"refresh_seconds", s.mcdu.refreshSeconds},
                          {"clock_utc", s.mcdu.clockUtc}, {"clock_12h", s.mcdu.clock12h}, {"media_volume_all", s.mcdu.mediaVolumeAll}, {"shortcuts2", shortcutList(s.mcdu.shortcuts2)},
                          {"comms_shortcuts", shortcutList(s.mcdu.commsShortcuts)}, {"home_airport", s.mcdu.homeAirport}, {"net_bits", s.mcdu.netBits}, {"comms_app", s.mcdu.commsApp}, {"direct_apps", s.mcdu.directApps}};
+        json searches = json::array();
+        for (const auto& w : s.mcdu.webSearches) searches.push_back({{"name", w.name}, {"address", w.address}});
+        if (!searches.empty()) j["mcdu"]["web_searches"] = std::move(searches);
         const desktop::LoadColors& lc = s.mcdu.loadColors;
         auto stageJ = [](const desktop::LoadStage& st) { return json{{"on", st.on}, {"above", st.above}, {"color", st.color}}; };
         j["mcdu"]["page_style"] = s.mcdu.pageStyle;

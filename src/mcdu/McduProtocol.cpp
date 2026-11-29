@@ -223,13 +223,23 @@ std::vector<Report> initReports() {
     return out;
 }
 
+char32_t foldToAscii(char32_t ch) {
+    // U+00C0..U+017F: the plain letter of each (from Unicode's decompositions; Æ, Ø, ß, Ł ... by hand)
+    static constexpr char kFold[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuytyAaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs";
+    static_assert(sizeof(kFold) - 1 == 0x180 - 0xc0);
+    return ch >= 0xc0 && ch < 0x180 ? static_cast<char32_t>(kFold[ch - 0xc0]) : ch;
+}
+
 std::string glyphBytes(char32_t ch, bool anyGlyph) {
     // what the unit's font has (tried on a unit with firmware 1.09; anything else shows as a filled block): ASCII, °, the arrows,
     // ☐, Δ (the overfly mark), ▶ ◀ and ⬡ (drawn as a diamond). □ is drawn as ☐.
     if (ch == 0x25a1) ch = 0x2610;
     const bool known = anyGlyph || (ch >= 0x20 && ch <= 0x7e) || ch == 0xb0 || (ch >= 0x2190 && ch <= 0x2193) || ch == 0x2610 || ch == 0x0394 ||
                        ch == 0x25b6 || ch == 0x25c0 || ch == 0x2b21;
-    if (!known) return "?";
+    if (!known) {  // a letter with an accent the unit cannot draw: the plain letter rather than "?"
+        const char32_t plain = foldToAscii(ch);
+        return plain != ch ? std::string(1, static_cast<char>(plain)) : std::string("?");
+    }
     std::string s;
     if (ch < 0x80) s.push_back(static_cast<char>(ch));
     else if (ch < 0x800) { s.push_back(static_cast<char>(0xc0 | (ch >> 6))); s.push_back(static_cast<char>(0x80 | (ch & 0x3f))); }

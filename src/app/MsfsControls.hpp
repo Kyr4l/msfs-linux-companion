@@ -33,6 +33,7 @@ struct DoubleBinding {
     int button = 0;             // the sim's button number
     std::string msfsAction;     // "APU_STARTER"
     std::string msfsProfile;    // its FriendlyName ("URSA-M-T")
+    bool ignored = false;       // the binding's "Ignore bound twice" is ticked: listed, but no warning
 };
 
 // Buttons of `p` that the newest airplane profile of the same device in the sim also binds. `deviceButtons` gives, per device key

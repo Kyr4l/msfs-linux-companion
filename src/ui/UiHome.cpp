@@ -330,7 +330,8 @@ void Ui::drawHomeTab() {
                          match ? "\"" + match->name + "\" is, but does not switch by itself" : "no profile is made for it yet",
                          match ? "Use " + match->name : "Bindings", match ? 1 : 2, match ? match->name : ""});
     }
-    const auto twice = doubleBindings();
+    auto twice = doubleBindings();
+    twice.erase(std::remove_if(twice.begin(), twice.end(), [](const DoubleBinding& d) { return d.ignored; }), twice.end());  // ticked: no warning
     if (!twice.empty()) {
         std::string which;
         for (size_t i = 0; i < twice.size() && i < 6; ++i) which += (i ? ", " : "") + std::to_string(twice[i].button);

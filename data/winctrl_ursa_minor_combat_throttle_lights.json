@@ -1,5 +1,5 @@
 {
- "_about": "WINCTRL URSA MINOR Combat Throttle Metal.EX: where SimAppPro stores its lighting (read with Winwing opcode 0x05). 3 groups of 12 LEDs (red, green, blue, level). Which part each LED lights comes from SimAppPro2's own definition of this throttle (T-N-N-5-1 Base, part 47424 = 0xB940: key backlight 0x00, labels 0x04, B8 to B1 0x08 to 0x24, mode selected 0x28, mode others 0x2C). Settings: three inputs SimAppPro lets you set to key, axis or both (base word 0xEC bytes 0 and 1, right grip word 0xF0 byte 0); which physical controls they are is not known yet.",
+ "_about": "WINCTRL URSA MINOR Combat Throttle Metal.EX: its stored lighting (read with Winwing opcode 0x05, saved with 0x06). 3 groups of 12 LEDs (red, green, blue, level): 0x210 start-up (shown for a few seconds after plug-in), 0x240 normal, 0x270 game (SimAppPro's powerOnConfig, standbyConfig, gameConfig; start-up and normal checked on the throttle 2026-11-28). A save reads the base's whole stored area (0x000..0x2FF) before and after: only the edited words may change (0xC0 counts plug-ins). The throttle reads them at plug-in only. Live colours (checked on the throttle 2026-11-29): light mode parameter 0x0A = 3, then report 0xF0 function 258 per LED [offset in the table u32, R, G, B, level] and 259 to apply; writing the mode back (1, normal) shows the stored colours again, and a restart does too; nothing is stored. Which part each LED lights comes from SimAppPro2's own definition (T-N-N-5-1 Base, part 47424 = 0xB940: key backlight 0x00, labels 0x04, B8 to B1 0x08 to 0x24, mode selected 0x28, mode others 0x2C). Level: SET_LEDX index 3 on the base dims every base LED at once (checked with a camera); it lasts until the throttle is unplugged. Settings: three inputs SimAppPro lets you set to key, axis or both (base word 0xEC bytes 0 and 1, right grip word 0xF0 byte 0); which physical controls they are is not known yet. The picture follows the throttle's base seen from above, on a 400 x 640 grid. Keys: B1 to B8 are joystick buttons 1 to 8 (SimAppPro2's controls 1 to 8, its RGB buttons 0 to 7), each lighting its bar (B1 = LED 10 ... B8 = LED 3).",
  "name": "URSA MINOR Combat Throttle",
  "usb": "4098:b970",
  "driver": "winwing",
@@ -7,7 +7,17 @@
   "device": "0x40",
   "family": "0xb9"
  },
- "aspect": 1.5,
+ "aspect": 0.625,
+ "save_colors": true,
+ "save_check": {
+  "end": "0x300",
+  "counters": [
+   "0xC0"
+  ]
+ },
+ "live_colors": {
+  "normal_state": 1
+ },
  "states": [
   {
    "name": "Start-up",
@@ -18,7 +28,7 @@
    "offset": "0x240"
   },
   {
-   "name": "State 3",
+   "name": "Game",
    "offset": "0x270"
   }
  ],
@@ -74,34 +84,275 @@
  ],
  "parts": [
   {
-   "text": "IDLE / OFF",
+   "text": "",
    "shape": "lever",
    "rect": [
-    0.03,
-    0.03,
-    0.56,
-    0.22
+    0.035,
+    0.15,
+    0.59,
+    0.3688
    ]
   },
   {
-   "text": "SW4-6",
-   "shape": "toggle",
+   "text": "MAX AB",
+   "shape": "label",
    "rect": [
-    0.63,
-    0.04,
-    0.14,
-    0.2
+    0.2625,
+    0.2,
+    0.135,
+    0.025
+   ],
+   "small": true
+  },
+  {
+   "text": "MIL AB",
+   "shape": "label",
+   "rect": [
+    0.2625,
+    0.2375,
+    0.135,
+    0.025
+   ],
+   "small": true
+  },
+  {
+   "text": "IDLE",
+   "shape": "label",
+   "rect": [
+    0.285,
+    0.4344,
+    0.09,
+    0.025
+   ],
+   "small": true
+  },
+  {
+   "text": "OFF",
+   "shape": "label",
+   "rect": [
+    0.2925,
+    0.4531,
+    0.075,
+    0.025
+   ],
+   "small": true
+  },
+  {
+   "text": "",
+   "shape": "button",
+   "rect": [
+    0.7725,
+    0.0266,
+    0.065,
+    0.0406
+   ]
+  },
+  {
+   "text": "START",
+   "shape": "label",
+   "rect": [
+    0.7488,
+    0.0844,
+    0.1125,
+    0.025
    ],
    "text_led": 2
   },
   {
-   "text": "SW1-3",
+   "text": "SW1",
+   "shape": "label",
+   "rect": [
+    0.7675,
+    0.1313,
+    0.075,
+    0.025
+   ],
+   "text_led": 2
+  },
+  {
+   "text": "",
    "shape": "toggle",
    "rect": [
-    0.8,
+    0.7675,
+    0.1672,
+    0.075,
+    0.0469
+   ]
+  },
+  {
+   "text": "SW2",
+   "shape": "label",
+   "rect": [
+    0.86,
+    0.15,
     0.04,
-    0.14,
-    0.2
+    0.0813
+   ],
+   "text_led": 2,
+   "vertical": true
+  },
+  {
+   "text": "SW3",
+   "shape": "label",
+   "rect": [
+    0.7675,
+    0.2313,
+    0.075,
+    0.025
+   ],
+   "text_led": 2
+  },
+  {
+   "text": "SW4",
+   "shape": "label",
+   "rect": [
+    0.7675,
+    0.2875,
+    0.075,
+    0.025
+   ],
+   "text_led": 2
+  },
+  {
+   "text": "",
+   "shape": "toggle",
+   "rect": [
+    0.7675,
+    0.3234,
+    0.075,
+    0.0469
+   ]
+  },
+  {
+   "text": "SW5",
+   "shape": "label",
+   "rect": [
+    0.86,
+    0.3063,
+    0.04,
+    0.0813
+   ],
+   "text_led": 2,
+   "vertical": true
+  },
+  {
+   "text": "SW6",
+   "shape": "label",
+   "rect": [
+    0.7675,
+    0.3875,
+    0.075,
+    0.025
+   ],
+   "text_led": 2
+  },
+  {
+   "text": "",
+   "shape": "wheel",
+   "rect": [
+    0.935,
+    0.1094,
+    0.05,
+    0.1125
+   ]
+  },
+  {
+   "text": "",
+   "shape": "wheel",
+   "rect": [
+    0.935,
+    0.2906,
+    0.05,
+    0.1125
+   ]
+  },
+  {
+   "text": "SW8",
+   "shape": "label",
+   "rect": [
+    0.775,
+    0.4562,
+    0.075,
+    0.025
+   ],
+   "text_led": 2
+  },
+  {
+   "text": "",
+   "shape": "rocker",
+   "rect": [
+    0.7175,
+    0.4875,
+    0.19,
+    0.0469
+   ]
+  },
+  {
+   "text": "SW7",
+   "shape": "label",
+   "rect": [
+    0.6575,
+    0.4703,
+    0.04,
+    0.0813
+   ],
+   "text_led": 2,
+   "vertical": true
+  },
+  {
+   "text": "SW9",
+   "shape": "label",
+   "rect": [
+    0.9275,
+    0.4703,
+    0.04,
+    0.0813
+   ],
+   "text_led": 2,
+   "vertical": true
+  },
+  {
+   "text": "",
+   "shape": "rocker",
+   "rect": [
+    0.7175,
+    0.5563,
+    0.19,
+    0.0469
+   ]
+  },
+  {
+   "text": "SW10",
+   "shape": "label",
+   "rect": [
+    0.6575,
+    0.5391,
+    0.04,
+    0.0813
+   ],
+   "text_led": 2,
+   "vertical": true
+  },
+  {
+   "text": "SW12",
+   "shape": "label",
+   "rect": [
+    0.9275,
+    0.5391,
+    0.04,
+    0.0813
+   ],
+   "text_led": 2,
+   "vertical": true
+  },
+  {
+   "text": "SW11",
+   "shape": "label",
+   "rect": [
+    0.7675,
+    0.6188,
+    0.09,
+    0.025
    ],
    "text_led": 2
   },
@@ -109,10 +360,10 @@
    "text": "B1",
    "shape": "key",
    "rect": [
-    0.03,
-    0.3,
-    0.12,
-    0.14
+    0.0525,
+    0.5578,
+    0.115,
+    0.0719
    ],
    "text_led": 1,
    "bar_led": 10
@@ -121,10 +372,10 @@
    "text": "B2",
    "shape": "key",
    "rect": [
-    0.17,
-    0.3,
-    0.12,
-    0.14
+    0.2025,
+    0.5578,
+    0.115,
+    0.0719
    ],
    "text_led": 1,
    "bar_led": 9
@@ -133,10 +384,10 @@
    "text": "B3",
    "shape": "key",
    "rect": [
-    0.31,
-    0.3,
-    0.12,
-    0.14
+    0.3525,
+    0.5578,
+    0.115,
+    0.0719
    ],
    "text_led": 1,
    "bar_led": 8
@@ -145,10 +396,10 @@
    "text": "B4",
    "shape": "key",
    "rect": [
-    0.45,
-    0.3,
-    0.12,
-    0.14
+    0.5025,
+    0.5578,
+    0.115,
+    0.0719
    ],
    "text_led": 1,
    "bar_led": 7
@@ -157,10 +408,10 @@
    "text": "B5",
    "shape": "key",
    "rect": [
-    0.03,
-    0.47,
-    0.12,
-    0.14
+    0.0525,
+    0.6609,
+    0.115,
+    0.0719
    ],
    "text_led": 1,
    "bar_led": 6
@@ -169,10 +420,10 @@
    "text": "B6",
    "shape": "key",
    "rect": [
-    0.17,
-    0.47,
-    0.12,
-    0.14
+    0.2025,
+    0.6609,
+    0.115,
+    0.0719
    ],
    "text_led": 1,
    "bar_led": 5
@@ -181,10 +432,10 @@
    "text": "B7",
    "shape": "key",
    "rect": [
-    0.31,
-    0.47,
-    0.12,
-    0.14
+    0.3525,
+    0.6609,
+    0.115,
+    0.0719
    ],
    "text_led": 1,
    "bar_led": 4
@@ -193,33 +444,22 @@
    "text": "B8",
    "shape": "key",
    "rect": [
-    0.45,
-    0.47,
-    0.12,
-    0.14
+    0.5025,
+    0.6609,
+    0.115,
+    0.0719
    ],
    "text_led": 1,
    "bar_led": 3
   },
   {
-   "text": "SW7 SW8 SW9",
-   "shape": "rocker",
+   "text": "MODE",
+   "shape": "label",
    "rect": [
-    0.63,
-    0.3,
-    0.15,
-    0.31
-   ],
-   "text_led": 2
-  },
-  {
-   "text": "SW10 SW11 SW12",
-   "shape": "rocker",
-   "rect": [
-    0.8,
-    0.3,
-    0.15,
-    0.31
+    0.095,
+    0.7781,
+    0.09,
+    0.025
    ],
    "text_led": 2
   },
@@ -227,53 +467,42 @@
    "text": "",
    "shape": "knob",
    "rect": [
-    0.03,
-    0.68,
-    0.11,
-    0.26
+    0.055,
+    0.8156,
+    0.17,
+    0.1062
    ]
   },
   {
-   "text": "MODE",
-   "shape": "label",
+   "text": "M1",
+   "shape": "diamond",
    "rect": [
-    0.15,
-    0.68,
-    0.14,
-    0.08
-   ],
-   "text_led": 2
-  },
-  {
-   "text": "M3",
-   "shape": "tag",
-   "rect": [
-    0.15,
-    0.82,
-    0.045,
-    0.08
+    0.2625,
+    0.8047,
+    0.065,
+    0.0406
    ],
    "text_led": 12
   },
   {
    "text": "M2",
-   "shape": "tag",
+   "shape": "diamond",
    "rect": [
-    0.2,
-    0.82,
-    0.045,
-    0.08
+    0.2625,
+    0.8484,
+    0.065,
+    0.0406
    ],
    "text_led": 11
   },
   {
-   "text": "M1",
-   "shape": "tag",
+   "text": "M3",
+   "shape": "diamond",
    "rect": [
-    0.25,
-    0.82,
-    0.045,
-    0.08
+    0.2625,
+    0.8922,
+    0.065,
+    0.0406
    ],
    "text_led": 12
   },
@@ -281,10 +510,10 @@
    "text": "E1",
    "shape": "label",
    "rect": [
-    0.33,
-    0.66,
-    0.07,
-    0.06
+    0.3875,
+    0.7781,
+    0.075,
+    0.025
    ],
    "text_led": 2
   },
@@ -292,31 +521,32 @@
    "text": "",
    "shape": "knob",
    "rect": [
-    0.33,
-    0.73,
-    0.07,
-    0.15
+    0.3775,
+    0.8391,
+    0.095,
+    0.0594
    ]
   },
   {
    "text": "E2",
    "shape": "label",
    "rect": [
-    0.33,
-    0.89,
-    0.07,
-    0.06
+    0.3875,
+    0.9156,
+    0.075,
+    0.025
    ],
-   "text_led": 2
+   "text_led": 2,
+   "small": true
   },
   {
    "text": "E3",
    "shape": "label",
    "rect": [
-    0.45,
-    0.66,
-    0.07,
-    0.06
+    0.5275,
+    0.7781,
+    0.075,
+    0.025
    ],
    "text_led": 2
   },
@@ -324,20 +554,32 @@
    "text": "",
    "shape": "knob",
    "rect": [
-    0.45,
-    0.73,
-    0.07,
-    0.15
+    0.5175,
+    0.8391,
+    0.095,
+    0.0594
    ]
   },
   {
    "text": "E4",
    "shape": "label",
    "rect": [
-    0.45,
-    0.89,
-    0.07,
-    0.06
+    0.5275,
+    0.9156,
+    0.075,
+    0.025
+   ],
+   "text_led": 2,
+   "small": true
+  },
+  {
+   "text": "RUD TRIM",
+   "shape": "label",
+   "rect": [
+    0.725,
+    0.6937,
+    0.18,
+    0.025
    ],
    "text_led": 2
   },
@@ -345,22 +587,11 @@
    "text": "",
    "shape": "knob",
    "rect": [
-    0.7,
-    0.66,
-    0.14,
-    0.24
+    0.67,
+    0.7531,
+    0.29,
+    0.1812
    ]
-  },
-  {
-   "text": "RUD TRIM",
-   "shape": "label",
-   "rect": [
-    0.66,
-    0.91,
-    0.22,
-    0.06
-   ],
-   "text_led": 2
   }
  ],
  "settings": [
@@ -387,6 +618,56 @@
    "family": "0xb9",
    "offset": "0xF0",
    "byte": 0
+  }
+ ],
+ "levels": [
+  {
+   "name": "Overall brightness",
+   "device": "0x40",
+   "family": "0xb9",
+   "index": 3
+  }
+ ],
+ "keys": [
+  {
+   "name": "B1",
+   "button": 1,
+   "led": 10
+  },
+  {
+   "name": "B2",
+   "button": 2,
+   "led": 9
+  },
+  {
+   "name": "B3",
+   "button": 3,
+   "led": 8
+  },
+  {
+   "name": "B4",
+   "button": 4,
+   "led": 7
+  },
+  {
+   "name": "B5",
+   "button": 5,
+   "led": 6
+  },
+  {
+   "name": "B6",
+   "button": 6,
+   "led": 5
+  },
+  {
+   "name": "B7",
+   "button": 7,
+   "led": 4
+  },
+  {
+   "name": "B8",
+   "button": 8,
+   "led": 3
   }
  ]
 }

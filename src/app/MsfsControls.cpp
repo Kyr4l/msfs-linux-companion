@@ -136,7 +136,7 @@ std::vector<DoubleBinding> findDoubleBindings(const Profile& p, const std::vecto
         if (!best) continue;
         for (const auto& [n, action] : best->buttons)
             if (n == button) {
-                out.push_back({i, button, action, best->friendlyName});
+                out.push_back({i, button, action, best->friendlyName, b.allowTwice});
                 break;
             }
     }

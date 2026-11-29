@@ -72,6 +72,26 @@
    }
   },
   {
+   "id": "reverse-no-stages",
+   "title": "Reverse in the cut-off, no stages (Boeing, ES-30)",
+   "checked": "The simulator's own reverse (K:THROTTLE_REVERSE_THRUST_TOGGLE, A:GENERAL ENG REVERSE THRUST ENGAGED); not tried on an aircraft yet",
+   "verified": false,
+   "aircraft": ["asobo_es30", "asobo_b747_8i", "asobo_b737max"],
+   "press": [{"kind": "sim_event", "name": "THROTTLE{n}_AXIS_SET_EX1", "value": 0}],
+   "keep_press": true,
+   "integer": true,
+   "lever": {"top": "full", "out_cutoff": -16384, "out_idle": -16384, "out_mil": 16384, "stages": []},
+   "cutoff": {
+    "mode": "reverse",
+    "toggle_event": "THROTTLE_REVERSE_THRUST_TOGGLE",
+    "reversed": "(A:GENERAL ENG REVERSE THRUST ENGAGED, Bool)",
+    "amount": 16384,
+    "idle": -16384,
+    "ground_only": true,
+    "shared": true
+   }
+  },
+  {
    "id": "bizjet-wt-cj4",
    "title": "Business jet (Working Title CJ4)",
    "checked": "Detents from the Working Title CJ4 source; not moved on the aircraft",

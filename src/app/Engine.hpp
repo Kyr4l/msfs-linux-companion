@@ -47,6 +47,8 @@ public:
     // Runs what is due (key repeats, axis values held back by their minimum interval). Returns the milliseconds until it
     // has to run again, or -1 when nothing is waiting: the input thread sleeps exactly that long.
     int tick();
+    // The buttons held down now whose binding waits for its hold time (Binding::holdMs): their light flashes meanwhile.
+    std::vector<input::InputId> holding() const;
 
     // Pure helpers (also used by the UI and the tests)
     // 0..1 inside the used travel, inverted if asked. The last 1 % at each end counts as the end: a lever whose sensor stops a little short of the
@@ -89,7 +91,8 @@ private:
     struct Held {
         input::InputId id;
         size_t bindingIndex;
-        std::chrono::steady_clock::time_point nextRepeat;
+        std::chrono::steady_clock::time_point nextRepeat;  // waiting: when the hold is done
+        bool waiting = false;  // a binding with a hold time that has not run yet
     };
     void dispatch(const Binding& b, bool press, const char* why);
     void record(const std::string& text);

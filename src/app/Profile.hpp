@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Kyr4l
 #pragma once
 // Data model for bindings/profiles plus JSON (de)serialization of the config file.
+#include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -77,15 +79,55 @@ enum class ZoneMode { Actions, Reverse };
 
 struct ReverseZone {
     int engine = 1;              // this lever's engine ({n} in the texts below)
-    int otherEngine = 0;         // the lever that shares the one reverse switch (an Airbus: both); 0 = this lever has its own
+    std::vector<int> others;     // the other levers that share the one reverse switch (their engines: an Airbus 2, a 747 3); empty = its own
     std::string toggleEvent = "THROTTLE_REVERSE_THRUST_TOGGLE";  // K: event that switches reverse on and off
     std::string reversedCode;    // calculator code that is true while reverse is engaged on engine {n}
-    std::string axisEvent;       // K: event that sets the lever (THROTTLE{n}_AXIS_SET_EX1); empty = the binding's own
+    std::string axisEvent;       // K: event that sets the lever (THROTTLE{n}_AXIS_SET_EX1); empty = the binding's own (all of them)
     double amount = 16384;       // the axis value while in reverse (the aircraft's maximum reverse)
     double idle = -8192;         // the axis value when the lever leaves (reverse idle)
     bool groundOnly = true;      // reverse only switches on with the aircraft on the ground
     bool operator==(const ReverseZone&) const = default;
 };
+
+// The light of a button that has one (a B key of the URSA MINOR throttle): its colour follows the simulator. States are checked from
+// the first: the first whose variable is not 0 (or is 0, for an inverted state such as OFF) gives the colour; none: `otherwise`.
+struct BindingLightState {
+    std::string name;      // "ON", "AVAIL", "FAULT" ...
+    std::string variable;  // an L: variable name, calculator code "(A:...)", or "B:NAME" (a cockpit input event); empty = the variable the binding sets (its L: var)
+    bool invert = false;   // true while the variable is 0
+    uint8_t r = 0, g = 0, b = 0, level = 230;
+    bool operator==(const BindingLightState&) const = default;
+};
+struct BindingLight {
+    std::string preset;                    // the preset it started from (data: app/Lights.cpp)
+    std::vector<BindingLightState> states;
+    std::string otherwise = "off";         // "off", "saved" (the stored colour) or "colour"
+    uint8_t r = 0, g = 0, b = 0, level = 230;  // otherwise = "colour"
+    bool operator==(const BindingLight&) const = default;
+};
+
+// A light that has a brightness only (the stick's backlight): the first condition that is true sets a pattern and a level; none:
+// `otherwise`. With followPanel every level but an alert's ("fast_flash") is scaled by the cockpit's panel-light knob.
+struct LevelLightRule {
+    bool on = true;
+    std::string name;
+    std::string variable;          // an L: variable name, or calculator code "(A:...)"
+    // "steady", "breathing", "strobe" (double flash), "strobe_single", "beacon", "fast_flash", and the Airbus alerts' rhythms
+    // "stall_airbus" (STALL STALL then the cricket) and "warning_airbus" (the continuous repetitive chime)
+    std::string pattern = "steady";
+    int level = 100;               // 0..100 %
+    bool operator==(const LevelLightRule&) const = default;
+};
+struct LevelLights {
+    std::vector<LevelLightRule> rules;
+    std::string otherwise = "off";  // "off" or "steady"
+    int otherLevel = 60;
+    bool followPanel = true;
+    int lowest = 10;                // follow panel: never below this %
+    int strobeRate = 45;            // strobe flashes (cycles) a minute: 40 to 100, as anticollision lights (14 CFR 25.1401(c))
+    bool operator==(const LevelLights&) const = default;
+};
+LevelLights defaultLevelLights();  // stall and overspeed warnings flash, strobes strobe, landing lights steady
 
 struct Binding {
     std::string label;
@@ -102,7 +144,10 @@ struct Binding {
     bool repeat = false;        // re-fire onPress while held (knob turning)
     int repeatDelayMs = 400;
     int repeatIntervalMs = 100;
+    int holdMs = 0;             // > 0: a button runs onPress only once held this long (a shorter press does nothing; onRelease only after it ran)
+    bool allowTwice = false;    // the user wants the MSFS control profile to act on this button too: no "bound twice" warning for it
     bool enabled = true;
+    std::optional<BindingLight> light;  // buttons with a light only
 };
 
 // Where the gates of a lever are on the physical axis (0..1 of the device's travel), learned by the user moving the lever to each one.
@@ -132,6 +177,8 @@ struct Profile {
     std::vector<std::string> alsoAircraft;    // other aircraft this profile works with (an A320neo profile for the A321)
     bool autoSwitch = false;                  // becomes the active profile when one of its aircraft is loaded
     std::string uiTheme;                      // this profile's colour theme (Settings: "use the profile's theme"); empty = none
+    std::string lightProfile;                 // the light profile (Lights page) the throttle shows live while this profile flies; empty = its own colours
+    std::map<std::string, LevelLights> levelLights;  // by device ("4098:bc2a"): this profile's own, instead of the settings' ones
     std::vector<Binding> bindings;
 };
 
@@ -165,6 +212,8 @@ struct Settings {
     desktop::Config desktop;       // what the joysticks do while the simulator is not running
     desktop::McduConfig mcdu;      // the WINCTRL MCDU
     bool closeToTray = true;       // closing the window leaves the program running in the tray
+    bool dynamicLights = true;     // the lights of bound buttons follow the simulator (Lights page, Dynamic)
+    std::map<std::string, LevelLights> levelLights;  // by device: the dynamic light of every profile that has none of its own
     desktop::TrayIcon trayIcon = desktop::TrayIcon::Colour;
 
     const AxisCalibration* calibrationFor(const input::InputId& axis) const;

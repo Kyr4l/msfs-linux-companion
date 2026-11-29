@@ -8,15 +8,31 @@
 #include <chrono>
 #include <condition_variable>
 #include <functional>
+#include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
+#include <vector>
 
+#include "mcdu/GlyphLearn.hpp"
 #include "mcdu/McduProtocol.hpp"
 
 namespace lr::mcdu {
 
 struct ScreenLayout;
+
+// Learning characters from what the pop-out shows (mcdu/GlyphLearn.hpp)
+struct LearnRequest {
+    std::map<int, std::u32string> rows;  // the reader's row -> what it really says
+    bool smallFromLarge = false;         // the typed scratchpad: large letters, small ones made from them until real ones come
+    bool fromHeld = false;               // the picture kept by hold() (a page being corrected), else the one shown now
+};
+struct SampleFileInfo {
+    bool known = false;  // the thread has looked at the file
+    size_t samples = 0;
+    bool canUndo = false;
+};
 
 class ScreenMirror {
 public:
@@ -30,6 +46,17 @@ public:
     std::string hint() const;        // what to do when there is no text yet, for the screen of the unit ("" when there is text)
     bool takeChanged() { return changed_.exchange(false); }
     void boost();  // a key was pressed: look often for a moment, the page is about to change
+
+    // The reader's own rows as read now (every row and column of its grid; '?' = not recognised), while recent.
+    bool rows(std::vector<std::u32string>& out) const;
+    // Learning. Each is done by the thread at its next picture; the result comes back through takeLearnReport().
+    void hold();     // keep the picture shown now (one, until release()): a page to correct, read again after each learning
+    void release();
+    bool heldRows(std::vector<std::u32string>& out) const;  // the kept picture's rows as read (with the samples as they are now)
+    void learn(LearnRequest request);
+    void undoLearn();  // the sample file as it was before the last learning
+    std::optional<LearnReport> takeLearnReport();
+    SampleFileInfo sampleFile() const;
 
 private:
     using Clock = std::chrono::steady_clock;
@@ -49,6 +76,14 @@ private:
     std::string hint_;
     std::atomic<bool> changed_{false};
     Clock::time_point boostUntil_{};
+    std::vector<std::u32string> rows_;  // guarded by m_, with latest_
+    // learning, guarded by m_
+    bool holdWanted_ = false, releaseWanted_ = false, undoWanted_ = false;
+    std::optional<LearnRequest> learnWanted_;
+    std::optional<LearnReport> learnReport_;
+    bool held_ = false;
+    std::vector<std::u32string> heldRows_;
+    SampleFileInfo sampleFile_;
 };
 
 }  // namespace lr::mcdu

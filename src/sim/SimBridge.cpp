@@ -222,13 +222,16 @@ void SimBridge::toggleInputEvent(const std::string& name, int positions, const s
     enqueue({SimCommand::Type::InputEventToggle, name, static_cast<double>(positions), origin});
 }
 
-void SimBridge::watchInputEvents(std::vector<std::string> names) {
-    std::vector<std::string> clean;
-    for (auto& n : names) {
-        std::string v = stripPrefix(n, "B:");
-        if (!v.empty() && std::find(clean.begin(), clean.end(), v) == clean.end()) clean.push_back(v);
-    }
+void SimBridge::watchInputEvents(std::vector<std::string> names, const std::string& owner) {
     std::lock_guard<std::mutex> lock(m_);
+    if (names.empty()) inputOwners_.erase(owner);
+    else inputOwners_[owner] = std::move(names);
+    std::vector<std::string> clean;
+    for (const auto& [who, list] : inputOwners_)
+        for (const auto& n : list) {
+            std::string v = stripPrefix(n, "B:");
+            if (!v.empty() && std::find(clean.begin(), clean.end(), v) == clean.end()) clean.push_back(v);
+        }
     if (clean == inputWatch_) return;
     inputWatch_ = std::move(clean);
     inputPollCursor_ = 0;

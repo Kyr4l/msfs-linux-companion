@@ -41,6 +41,7 @@ std::vector<desktop::Shortcut> defaultShortcuts();
 std::vector<desktop::Shortcut> defaultShortcuts2(bool azerty);  // physical keys: Ctrl+Z is another key on a French keyboard
 std::vector<desktop::Shortcut> defaultCommsShortcuts();
 std::vector<std::string> defaultDirectApps();
+std::vector<desktop::WebSearch> defaultWebSearches();
 // The physical keys that type what is printed on an MCDU key. Empty: the key types nothing.
 std::vector<int> typedKeys(Key key, bool azerty);
 
@@ -148,6 +149,8 @@ private:
     std::vector<desktop::ProgressTask> tasks_;
     bool tasksAvailable_ = false;
     std::vector<std::string> directApps_ = defaultDirectApps();
+    std::vector<desktop::WebSearch> webSearches_ = defaultWebSearches();
+    void openSearch(const desktop::WebSearch& w, const std::string& text);
     std::string directText_, pendingRunner_;
     std::chrono::steady_clock::time_point pendingRunnerAt_{};
     std::string commsApp_ = "goofcord";
@@ -155,6 +158,11 @@ private:
     bool weatherRequested_ = false, netBits_ = false;
     bool shift_ = false;
     size_t diskScroll_ = 0;
+    // the media page's long title and artist scroll (pages::ticker): the clock restarts with each track; on while a line scrolls
+    std::string tickerKey_;
+    std::chrono::steady_clock::time_point tickerSince_{};
+    bool tickerOn_ = false;
+    std::string scrolling(const std::string& text, size_t width);
     bool chronoRunning_ = false;
     std::chrono::steady_clock::time_point chronoStart_{};
     int chronoHeld_ = 0;

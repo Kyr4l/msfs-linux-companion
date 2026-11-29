@@ -26,6 +26,11 @@ constexpr uint8_t OP_READ_CFG_DATA = 0x05;
 constexpr uint8_t OP_WRITE_CFG_DATA = 0x06;  // stored settings: one 4-byte word, acknowledged with [06 offset x3] (SimAppPro2's WWTHID.dll)
 constexpr uint32_t CFG_WRITABLE_END = 0x1000;
 constexpr uint8_t OP_SET_LEDX = 0x49;
+constexpr uint8_t OP_DEVICE_RESTART = 0x04;
+constexpr uint8_t OP_READ_PARAM = 0x55, OP_WRITE_PARAM = 0x56;
+constexpr uint8_t LIVE_REPORT_ID = 0xF0;
+constexpr size_t LIVE_LEN = 64;
+constexpr uint32_t FN_LIVE_SET = 258, FN_LIVE_APPLY = 259;
 constexpr int ECHO_FAMILY_OFFSET = 0x10;  // echoed family = family + 0x10 (0xb9 -> 0xc9, 0xbf -> 0xcf)
 constexpr int BROADCAST_DEVICE = 0x01;
 constexpr int BROADCAST_FAMILY = 0x00;
@@ -43,6 +48,32 @@ void buildFrame(uint8_t* f, int device, int family, uint8_t opcode, const uint8_
     for (size_t i = 0; i < nargs && 7 + i < FRAME_LEN; ++i) f[7 + i] = args[i];
 }
 
+}  // namespace
+
+bool winwingFrameAllowed(const uint8_t* f) {
+    if (f[0] != REPORT_ID) return false;
+    switch (f[6]) {
+        case OP_REQUEST_DEVICE_HW:
+        case OP_READ_CFG_DATA:
+        case OP_WRITE_CFG_DATA:
+        case OP_SET_LEDX: return true;
+        case OP_DEVICE_RESTART: return f[1] == BROADCAST_DEVICE && f[2] == BROADCAST_FAMILY && f[3] == 0 && f[4] == 0 && f[5] == 1;
+        case OP_READ_PARAM: return f[5] == 4 && f[7] == kWinwingLightModeParam && f[8] == 0 && f[9] == 0;
+        case OP_WRITE_PARAM: return f[5] == 8 && f[7] == kWinwingLightModeParam && f[8] == 0 && f[9] == 0 && f[10] <= 3 && f[11] == 0 && f[12] == 0 && f[13] == 0;
+        default: return false;  // firmware update and boot mode, calibration, the other parameters, saving them, and anything not named above
+    }
+}
+
+bool winwingLiveReportAllowed(const uint8_t* f, int device, int family) {
+    if (f[0] != LIVE_REPORT_ID || f[1] != 0 || f[3] < 17 || f[3] > LIVE_LEN - 4) return false;
+    uint32_t target, function, length;
+    std::memcpy(&target, f + 4, 4);
+    std::memcpy(&function, f + 8, 4);
+    std::memcpy(&length, f + 17, 4);
+    return target == static_cast<uint32_t>(family << 8 | device) && (function == FN_LIVE_SET || function == FN_LIVE_APPLY) && 17u + length == f[3];
+}
+
+namespace {
 void buildSetLedx(uint8_t* f, int device, int family, int index, int value) {
     const uint8_t args[2] = {static_cast<uint8_t>(index), static_cast<uint8_t>(value)};
     buildFrame(f, device, family, OP_SET_LEDX, args, 2);
@@ -160,6 +191,11 @@ bool WinwingHidManager::readCfg(Dev& d, int device, int family, uint32_t offset,
 
 bool WinwingHidManager::writeCfg(Dev& d, int device, int family, uint32_t offset, const uint8_t word[4]) {
     if (offset % 4 != 0 || offset >= CFG_WRITABLE_END) return false;
+    const WritableWord w{d.info.key, device, family, offset};
+    if (offset == kWinwingResetFlag || std::find(writable_.begin(), writable_.end(), w) == writable_.end()) {
+        LOG_WARN("Winwing %s: write to 0x%02x/0x%02x @0x%03x refused (not a word the lights files allow)", d.info.name.c_str(), device, family, offset);
+        return false;
+    }
     uint8_t f[FRAME_LEN];
     const uint8_t args[7] = {static_cast<uint8_t>(offset), static_cast<uint8_t>(offset >> 8), static_cast<uint8_t>(offset >> 16), word[0], word[1], word[2], word[3]};
     buildFrame(f, device, family, OP_WRITE_CFG_DATA, args, 7);
@@ -213,6 +249,233 @@ bool WinwingHidManager::saveConfigByte(const std::string& key, int device, int f
         return false;
     }
     LOG_INFO("Winwing %s: saved 0x%02x/0x%02x @0x%03x byte %d = %u (read back, only that byte changed)", d->info.name.c_str(), device, family, offset, byte, value);
+    return true;
+}
+
+bool WinwingHidManager::saveConfigWords(const std::string& key, int device, int family, const std::vector<ConfigWord>& words, uint32_t checkEnd,
+                                        const std::vector<uint32_t>& ignore, const std::function<void(const std::vector<uint8_t>&, uint32_t)>& keepBackup,
+                                        const std::function<void(int, int)>& progress, std::string& error) {
+    if (words.empty()) return true;
+    if (words.size() > 64) { error = "Too many words"; return false; }
+    uint32_t lo = CFG_WRITABLE_END, hi = 0;
+    for (size_t i = 0; i < words.size(); ++i) {
+        const uint32_t o = words[i].offset;
+        if (o % 4 != 0 || o >= CFG_WRITABLE_END) { error = "Not a stored setting"; return false; }
+        for (size_t k = 0; k < i; ++k)
+            if (words[k].offset == o) { error = "Word given twice"; return false; }
+        lo = std::min(lo, o);
+        hi = std::max(hi, o);
+    }
+    // The lock is taken word by word (as readConfigBlock), so the window and the vibration keep going during the save; nothing else
+    // in the program writes stored settings, and every reply is matched by its opcode and offset.
+    std::string name;
+    auto onDev = [&](const auto& fn) {
+        std::lock_guard<std::mutex> lock(m_);
+        Dev* d = find(key);
+        if (!d || d->fd < 0) return false;
+        name = d->info.name;
+        return fn(*d);
+    };
+    auto read = [&](uint32_t o, uint8_t w[4]) { return onDev([&](Dev& d) { return readCfg(d, device, family, o, w); }); };
+    auto write = [&](uint32_t o, const uint8_t w[4]) { return onDev([&](Dev& d) { return writeCfg(d, device, family, o, w); }); };
+    if (checkEnd % 4 != 0 || checkEnd > CFG_WRITABLE_END || (checkEnd && checkEnd < hi + 4)) { error = "Check area does not cover the words"; return false; }
+    const uint32_t first = checkEnd ? 0 : lo >= 0x40 ? lo - 0x40 : 0;
+    const uint32_t last = checkEnd ? checkEnd : std::min<uint32_t>(hi + 4 + 0x40, CFG_WRITABLE_END);
+    const int spanWords = static_cast<int>((last - first) / 4);
+    int done = 0, total = spanWords * 2 + static_cast<int>(words.size());
+    auto step = [&] {
+        ++done;
+        if (progress) progress(done, total);
+    };
+    auto readSpan = [&](std::vector<uint8_t>& out) {
+        out.clear();
+        for (uint32_t o = first; o < last; o += 4) {
+            uint8_t w[4];
+            if (!read(o, w)) return false;
+            out.insert(out.end(), w, w + 4);
+            step();
+        }
+        return true;
+    };
+    auto same = [&](const std::vector<uint8_t>& a, const std::vector<uint8_t>& b) {  // the counters aside
+        if (a.size() != b.size()) return false;
+        for (uint32_t o = first; o < last; o += 4) {
+            if (std::find(ignore.begin(), ignore.end(), o) != ignore.end()) continue;
+            if (std::memcmp(&a[o - first], &b[o - first], 4) != 0) return false;
+        }
+        return true;
+    };
+    if (progress) progress(0, total);
+    std::vector<uint8_t> before;
+    if (!readSpan(before)) { error = "No answer"; return false; }
+    if (keepBackup) keepBackup(before, first);  // on disk before the device is touched
+    std::vector<uint8_t> wanted = before;
+    std::vector<uint32_t> changed;
+    for (const auto& w : words) {
+        uint8_t* at = &wanted[w.offset - first];
+        if (std::memcmp(at, w.word, 4) == 0) continue;  // already stored
+        std::memcpy(at, w.word, 4);
+        changed.push_back(w.offset);
+    }
+    total = spanWords * 2 + static_cast<int>(changed.size());
+    if (changed.empty()) {
+        if (progress) progress(total, total);
+        return true;
+    }
+    auto putBack = [&](size_t count) {  // the first `count` changed words, as they were
+        for (size_t i = 0; i < count; ++i) write(changed[i], &before[changed[i] - first]);
+    };
+    for (size_t i = 0; i < changed.size(); ++i) {
+        step();
+        if (!write(changed[i], &wanted[changed[i] - first])) {
+            putBack(i + 1);
+            error = "Not acknowledged: restored";
+            LOG_WARN("Winwing %s: save 0x%02x/0x%02x @0x%03x not acknowledged; %zu word(s) written back", name.c_str(), device, family, changed[i], i + 1);
+            return false;
+        }
+    }
+    std::vector<uint8_t> after;
+    if (!readSpan(after) || !same(after, wanted)) {  // a word did not take, or something else changed: everything written goes back
+        if (after.size() == wanted.size())
+            for (uint32_t o = first; o < last; o += 4)
+                if (std::memcmp(&after[o - first], &wanted[o - first], 4) != 0 && std::find(ignore.begin(), ignore.end(), o) == ignore.end())
+                    LOG_WARN("Winwing %s: 0x%02x/0x%02x @0x%03x reads %02x %02x %02x %02x, expected %02x %02x %02x %02x", name.c_str(), device, family, o,
+                             after[o - first], after[o - first + 1], after[o - first + 2], after[o - first + 3],
+                             wanted[o - first], wanted[o - first + 1], wanted[o - first + 2], wanted[o - first + 3]);
+        putBack(changed.size());
+        total += static_cast<int>(changed.size()) + spanWords;
+        std::vector<uint8_t> check;
+        const bool restored = readSpan(check) && same(check, before);
+        error = restored ? "Read-back differs: restored" : "Read-back differs: restore not confirmed";
+        LOG_WARN("Winwing %s: save of %zu word(s) on 0x%02x/0x%02x: read-back differs, %s", name.c_str(), changed.size(), device, family,
+                 restored ? "original words written back and read back" : "original words written back, read-back still differs");
+        return false;
+    }
+    LOG_INFO("Winwing %s: saved %zu word(s) on 0x%02x/0x%02x from 0x%03x to 0x%03x (read back 0x%03x..0x%03x: nothing else changed)", name.c_str(),
+             changed.size(), device, family, lo, hi, first, last - 4);
+    return true;
+}
+
+bool WinwingHidManager::readLightMode(const std::string& key, int device, int family, uint8_t& mode) {
+    std::lock_guard<std::mutex> lock(m_);
+    Dev* d = find(key);
+    if (!d || d->fd < 0) return false;
+    uint8_t f[FRAME_LEN];
+    const uint8_t args[3] = {static_cast<uint8_t>(kWinwingLightModeParam), 0, 0};
+    buildFrame(f, device, family, OP_READ_PARAM, args, 3);
+    collect(*d, -1, 20);
+    if (!writeFrame(*d, f)) return false;
+    auto matches = [&](const std::vector<uint8_t>& r) { return r.size() >= 14 && r[1] == static_cast<uint8_t>(device) && r[5] == 8 && r[7] == kWinwingLightModeParam; };
+    for (const auto& r : collect(*d, OP_READ_PARAM, 300, matches))
+        if (matches(r)) {
+            mode = r[10];
+            return true;
+        }
+    return false;
+}
+
+bool WinwingHidManager::writeLightMode(const std::string& key, int device, int family, uint8_t mode) {
+    std::lock_guard<std::mutex> lock(m_);
+    Dev* d = find(key);
+    if (!d || d->fd < 0 || mode > 3) return false;
+    uint8_t f[FRAME_LEN];
+    const uint8_t args[7] = {static_cast<uint8_t>(kWinwingLightModeParam), 0, 0, mode, 0, 0, 0};
+    buildFrame(f, device, family, OP_WRITE_PARAM, args, 7);
+    collect(*d, -1, 20);
+    if (!writeFrame(*d, f)) return false;
+    auto matches = [&](const std::vector<uint8_t>& r) { return r.size() >= 14 && r[1] == static_cast<uint8_t>(device) && r[7] == kWinwingLightModeParam && r[10] == mode; };
+    for (const auto& r : collect(*d, OP_WRITE_PARAM, 300, matches))
+        if (matches(r)) {
+            LOG_INFO("Winwing %s: light mode %u", d->info.name.c_str(), mode);
+            return true;
+        }
+    LOG_WARN("Winwing %s: light mode %u not acknowledged", d->info.name.c_str(), mode);
+    return false;
+}
+
+bool WinwingHidManager::sendLive(Dev& d, int device, int family, uint32_t function, const std::vector<uint8_t>& data) {
+    if (d.fd < 0 || data.size() > LIVE_LEN - 4 - 17) return false;
+    uint8_t f[LIVE_LEN] = {};
+    d.liveSeq = static_cast<uint8_t>(d.liveSeq - 1);
+    const uint32_t target = static_cast<uint32_t>(family << 8 | device);
+    const uint32_t request = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    const uint32_t length = static_cast<uint32_t>(data.size());
+    f[0] = LIVE_REPORT_ID;
+    f[2] = d.liveSeq;
+    f[3] = static_cast<uint8_t>(17 + data.size());
+    std::memcpy(f + 4, &target, 4);
+    std::memcpy(f + 8, &function, 4);
+    std::memcpy(f + 12, &request, 4);
+    f[16] = 1;  // ask for an answer
+    std::memcpy(f + 17, &length, 4);
+    if (!data.empty()) std::memcpy(f + 21, data.data(), data.size());
+    if (!winwingLiveReportAllowed(f, device, family)) {
+        LOG_WARN("Winwing %s: live report refused", d.info.name.c_str());
+        return false;
+    }
+    if (::write(d.fd, f, LIVE_LEN) != static_cast<ssize_t>(LIVE_LEN)) return false;
+    // the answer (seen on the throttle): [F0 00 n 11][target with the family + 0x10][function][request id][00][length 0]
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
+    uint8_t buf[256];
+    while (std::chrono::steady_clock::now() < deadline) {
+        pollfd pfd{d.fd, POLLIN, 0};
+        const int rem = static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count());
+        if (::poll(&pfd, 1, std::max(rem, 0)) <= 0) continue;
+        const ssize_t n = ::read(d.fd, buf, sizeof buf);
+        if (n < 21 || buf[0] != LIVE_REPORT_ID || buf[4] != static_cast<uint8_t>(device)) continue;
+        uint32_t fn, id;
+        std::memcpy(&fn, buf + 8, 4);
+        std::memcpy(&id, buf + 12, 4);
+        if (fn == function && id == request) return true;
+    }
+    return false;
+}
+
+bool WinwingHidManager::setLiveColors(const std::string& key, int device, int family, const std::vector<LiveLed>& leds) {
+    // the lock is taken for each LED: the window and the vibration go on between them, even when the device stops answering
+    auto send = [&](uint32_t function, const std::vector<uint8_t>& data) {
+        std::lock_guard<std::mutex> lock(m_);
+        Dev* d = find(key);
+        if (!d || d->fd < 0) return false;
+        const bool ok = sendLive(*d, device, family, function, data);
+        if (!ok) LOG_WARN("Winwing %s: live colour not acknowledged", d->info.name.c_str());
+        return ok;
+    };
+    for (const auto& l : leds) {
+        if (l.offset % 4 != 0 || l.offset >= 0x100) return false;
+        if (!send(FN_LIVE_SET, {static_cast<uint8_t>(l.offset), 0, 0, 0, l.r, l.g, l.b, l.level})) return false;
+    }
+    return send(FN_LIVE_APPLY, {});
+}
+
+void WinwingHidManager::setWritableWords(std::vector<WritableWord> words) {
+    std::lock_guard<std::mutex> lock(m_);
+    writable_ = std::move(words);
+}
+
+bool WinwingHidManager::restartDevice(const std::string& key, std::string& error) {
+    std::lock_guard<std::mutex> lock(m_);
+    Dev* d = find(key);
+    if (!d || d->fd < 0) { error = "Not connected"; return false; }
+    const auto controllers = discoverLocked(*d);
+    if (controllers.empty()) { error = "No answer"; return false; }
+    for (const auto& c : controllers) {  // a set reset flag would turn the restart into a factory reset
+        uint8_t w[4];
+        if (!readCfg(*d, c.device, c.family, kWinwingResetFlag, w)) { error = "No answer: not restarted"; return false; }
+        if (w[0] != 0xff || w[1] != 0xff || w[2] != 0xff || w[3] != 0xff) {
+            error = "Reset flag set: not restarted";
+            LOG_WARN("Winwing %s: 0x%02x/0x%02x word 0xB4 reads %02x %02x %02x %02x: restart refused", d->info.name.c_str(), c.device, c.family, w[0], w[1], w[2], w[3]);
+            return false;
+        }
+    }
+    uint8_t f[FRAME_LEN];
+    buildFrame(f, BROADCAST_DEVICE, BROADCAST_FAMILY, OP_DEVICE_RESTART, nullptr, 0);
+    if (!writeFrame(*d, f)) { error = "Not sent"; return false; }
+    LOG_INFO("Winwing %s: restarted (%zu controllers, reset flags clear)", d->info.name.c_str(), controllers.size());
+    ::close(d->fd);  // it disconnects: the next rescan opens it again
+    d->fd = -1;
+    d->info.open = false;
+    d->info.controllers.clear();
     return true;
 }
 
@@ -357,6 +620,13 @@ std::pair<std::string, uint16_t> WinwingHidManager::mcduDevice() const {
     return mcdu_;
 }
 
+bool WinwingHidManager::isOpen(const std::string& key) const {
+    std::lock_guard<std::mutex> lock(m_);
+    for (const auto& d : devs_)
+        if (d.info.key == key && d.fd >= 0) return true;
+    return false;
+}
+
 std::vector<WinwingDeviceInfo> WinwingHidManager::devices() const {
     std::lock_guard<std::mutex> lock(m_);
     std::vector<WinwingDeviceInfo> out;
@@ -366,6 +636,10 @@ std::vector<WinwingDeviceInfo> WinwingHidManager::devices() const {
 
 bool WinwingHidManager::writeFrame(Dev& d, const uint8_t* frame) {
     if (d.fd < 0) return false;
+    if (!winwingFrameAllowed(frame)) {
+        LOG_WARN("Winwing %s: frame with opcode 0x%02x to 0x%02x/0x%02x refused (not one this program may send)", d.info.name.c_str(), frame[6], frame[1], frame[2]);
+        return false;
+    }
     ssize_t n = ::write(d.fd, frame, FRAME_LEN);
     if (n != static_cast<ssize_t>(FRAME_LEN)) {
         if (d.info.error.empty()) LOG_WARN("Winwing %s: write failed: %s", d.info.name.c_str(), strerror(errno));
@@ -464,6 +738,15 @@ bool WinwingHidManager::sendRaw(const std::string& key, const std::vector<uint8_
     Dev* d = find(key);
     if (!d || frame.size() != FRAME_LEN) return false;
     return writeFrame(*d, frame.data());
+}
+
+bool WinwingHidManager::sendLevel(const std::string& key, int device, int family, int index, int value) {
+    std::lock_guard<std::mutex> lock(m_);
+    Dev* d = find(key);
+    if (!d || d->fd < 0) return false;
+    uint8_t f[FRAME_LEN];
+    buildSetLedx(f, device, family, index, std::clamp(value, 0, 255));
+    return writeFrame(*d, f);
 }
 
 bool WinwingHidManager::setLevel(const std::string& key, int device, int family, int index, int value) {

@@ -84,16 +84,25 @@ std::vector<Action> substituted(const std::vector<Action>& list, int engine) {
 
 std::string reverseFlagName(int engine) { return "MLC_REV_LEVER_" + std::to_string(engine); }
 
-std::vector<Action> reverseZoneActions(const ReverseZone& r, const std::string& bindingAxisEvent, bool entering) {
-    const std::string n = std::to_string(r.engine);
+std::vector<Action> reverseZoneActions(const ReverseZone& r, const std::vector<std::string>& bindingAxisEvents, bool entering) {
     const std::string reversed = withEngine(r.reversedCode, r.engine);
-    const std::string axis = r.axisEvent.empty() ? bindingAxisEvent : withEngine(r.axisEvent, r.engine);
-    const bool shared = r.otherEngine > 0 && r.otherEngine != r.engine;
-    // the lever with the higher engine number goes second, so two levers pulled together switch reverse once
-    const double second = shared && r.engine > r.otherEngine ? 300 : 0;
+    std::vector<std::string> axes;
+    if (!r.axisEvent.empty()) axes.push_back(withEngine(r.axisEvent, r.engine));
+    else
+        for (const auto& e : bindingAxisEvents) if (!e.empty()) axes.push_back(e);
+    std::vector<int> others;
+    for (int e : r.others) if (e != r.engine && std::find(others.begin(), others.end(), e) == others.end()) others.push_back(e);
+    const bool shared = !others.empty();
+    // levers take turns by engine number, so levers pulled together switch reverse once
+    const double second = 300.0 * static_cast<double>(std::count_if(others.begin(), others.end(), [&](int e) { return e < r.engine; }));
     const std::string toggle = "0 (>K:" + r.toggleEvent + ")";
     std::vector<Action> out;
-    if (reversed.empty() || axis.empty() || r.toggleEvent.empty()) return out;  // not set up: do nothing rather than guess
+    if (reversed.empty() || axes.empty() || r.toggleEvent.empty()) return out;  // not set up: do nothing rather than guess
+    auto sendAll = [&](double value) {
+        std::string code;
+        for (const auto& a : axes) code += (code.empty() ? "" : " ") + number(value) + " (>K:" + a + ")";
+        return code;
+    };
     if (entering) {
         if (shared) out.push_back(makeAction(ActionKind::LVarSet, reverseFlagName(r.engine), 1));
         if (second > 0) out.push_back(makeAction(ActionKind::Delay, "", second));
@@ -101,12 +110,20 @@ std::vector<Action> reverseZoneActions(const ReverseZone& r, const std::string& 
         out.push_back(makeAction(ActionKind::CalcCode, when + " if{ " + toggle + " }"));
         out.push_back(makeAction(ActionKind::Delay, "", 250));
         // the amount only once the aircraft reports reverse: without it the same value is forward thrust
-        out.push_back(makeAction(ActionKind::CalcCode, reversed + " if{ " + number(r.amount) + " (>K:" + axis + ") }"));
+        out.push_back(makeAction(ActionKind::CalcCode, reversed + " if{ " + sendAll(r.amount) + " }"));
     } else {
         if (shared) out.push_back(makeAction(ActionKind::LVarSet, reverseFlagName(r.engine), 0));
-        out.push_back(makeAction(ActionKind::CalcCode, number(r.idle) + " (>K:" + axis + ")"));
+        out.push_back(makeAction(ActionKind::CalcCode, sendAll(r.idle)));
         out.push_back(makeAction(ActionKind::Delay, "", 150 + second));
-        const std::string when = shared ? "(L:" + reverseFlagName(r.otherEngine) + ", Number) 0 == " + reversed + " and" : reversed;
+        // reverse goes off only once no other lever is in its cut-off: a lever still there was sent the reverse amount, which
+        // would be forward thrust without reverse
+        std::string when;
+        if (shared) {
+            for (size_t i = 0; i < others.size(); ++i) when += (i ? " " : "") + std::string("(L:") + reverseFlagName(others[i]) + ", Number)" + (i ? " +" : "");
+            when += " 0 == " + reversed + " and";
+        } else {
+            when = reversed;
+        }
         out.push_back(makeAction(ActionKind::CalcCode, when + " if{ " + toggle + " }"));
     }
     return out;
@@ -116,6 +133,31 @@ std::string leverAxisEvent(const Binding& b) {
     for (const auto& a : b.onPress)
         if (a.kind == ActionKind::SimEvent && !a.name.empty()) return a.name;
     return {};
+}
+
+std::vector<std::string> leverAxisEvents(const Binding& b) {
+    std::vector<std::string> out;
+    for (const auto& a : b.onPress)
+        if (a.kind == ActionKind::SimEvent && !a.name.empty() && std::find(out.begin(), out.end(), a.name) == out.end()) out.push_back(a.name);
+    return out;
+}
+
+std::vector<int> otherLeverEngines(const std::vector<Binding>& bindings, const Binding& lever) {
+    std::vector<int> out;
+    const int own = leverEngine(lever);
+    for (const auto& b : bindings) {
+        if (b.input.kind != input::InputKind::Axis || (b.input.device == lever.input.device && b.input.code == lever.input.code)) continue;
+        bool throttle = false;
+        for (const auto& e : leverAxisEvents(b)) {
+            std::string upper = e;
+            for (char& c : upper) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            throttle |= upper.rfind("THROTTLE", 0) == 0 && upper.find("AXIS") != std::string::npos;
+        }
+        const int e = leverEngine(b);
+        if (throttle && e != own && std::find(out.begin(), out.end(), e) == out.end()) out.push_back(e);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
 }
 
 int leverEngine(const Binding& b) {
@@ -152,6 +194,7 @@ bool loadLeverRecipes(const std::string& path, bool userMade, std::vector<LeverR
         if (rj.contains("aircraft") && rj["aircraft"].is_array())
             for (const auto& a : rj["aircraft"]) if (a.is_string()) r.aircraft.push_back(a.get<std::string>());
         readActions(rj.value("press", json::array()), r.press);
+        r.keepPress = rj.value("keep_press", false);
         r.integer = rj.value("integer", true);
         const json lever = rj.value("lever", json::object());
         AxisDetents& d = r.detents;
@@ -210,6 +253,7 @@ bool saveUserLeverRecipes(const std::string& path, const std::vector<LeverRecipe
                 {"press", actionsJson(r.press)}, {"integer", r.integer},
                 {"lever", {{"top", r.detents.top == LeverTop::Full ? "full" : "max"}, {"out_cutoff", r.detents.outCutoff},
                            {"out_idle", r.detents.outIdle}, {"out_mil", r.detents.outMil}, {"stages", stages}}}};
+        if (r.keepPress) rj["keep_press"] = true;
         if (r.cutoffMode == ZoneMode::Reverse)
             rj["cutoff"] = json{{"mode", "reverse"}, {"toggle_event", r.reverse.toggleEvent}, {"reversed", r.reverse.reversedCode},
                                 {"axis_event", r.reverse.axisEvent}, {"amount", r.reverse.amount}, {"idle", r.reverse.idle},
@@ -226,7 +270,7 @@ bool saveUserLeverRecipes(const std::string& path, const std::vector<LeverRecipe
 namespace {
 
 // The lever part of a binding as the recipe would make it (the parts a recipe does not set are copied from `b`).
-Binding recipeResult(const LeverRecipe& r, int engine, double gateAt, const Binding& b) {
+Binding recipeResult(const LeverRecipe& r, int engine, double gateAt, const Binding& b, const std::vector<int>& otherLevers) {
     Binding out = b;
     AxisConfig& c = out.axis;
     AxisDetents& d = c.detents;
@@ -239,13 +283,17 @@ Binding recipeResult(const LeverRecipe& r, int engine, double gateAt, const Bind
     for (size_t i = 0; i < d.stages.size() && i < r.atGate.size(); ++i)
         if (r.atGate[i] > 0) d.stages[i].at = std::clamp(r.atGate[i] * (gateAt > 0 ? gateAt : 0.75), 0.0, 1.0);
     c.integer = r.integer;
-    if (!r.press.empty()) out.onPress = substituted(r.press, engine);
+    if (!r.press.empty() && !(r.keepPress && !leverAxisEvents(b).empty())) out.onPress = substituted(r.press, engine);
     out.cutoffMode = r.cutoffMode;
     out.reverse = ReverseZone{};
     if (r.cutoffMode == ZoneMode::Reverse) {
         out.reverse = r.reverse;
         out.reverse.engine = engine;
-        out.reverse.otherEngine = r.reverseShared ? (engine == 1 ? 2 : 1) : 0;
+        out.reverse.others.clear();
+        if (r.reverseShared) {
+            for (int e : otherLevers) if (e != engine) out.reverse.others.push_back(e);
+            if (out.reverse.others.empty()) out.reverse.others.push_back(engine == 1 ? 2 : 1);  // no other lever bound yet: the usual pair
+        }
         out.onCutoff.clear();
         out.onCutoffLeave.clear();
     } else {
@@ -267,17 +315,19 @@ bool sameActions(const std::vector<Action>& a, const std::vector<Action>& b) {
 
 }  // namespace
 
-void applyLeverRecipe(const LeverRecipe& r, int engine, double gateAt, Binding& b) { b = recipeResult(r, engine, gateAt, b); }
+void applyLeverRecipe(const LeverRecipe& r, int engine, double gateAt, Binding& b, const std::vector<int>& otherLevers) {
+    b = recipeResult(r, engine, gateAt, b, otherLevers);
+}
 
-bool leverMatchesRecipe(const LeverRecipe& r, int engine, double gateAt, const Binding& b) {
-    const Binding want = recipeResult(r, engine, gateAt, b);
+bool leverMatchesRecipe(const LeverRecipe& r, int engine, double gateAt, const Binding& b, const std::vector<int>& otherLevers) {
+    const Binding want = recipeResult(r, engine, gateAt, b, otherLevers);
     const AxisDetents &x = want.axis.detents, &y = b.axis.detents;
     if (x.top != y.top || x.outCutoff != y.outCutoff || x.outIdle != y.outIdle || x.outMil != y.outMil || x.stages.size() != y.stages.size()) return false;
     for (size_t i = 0; i < x.stages.size(); ++i)
         if (x.stages[i].name != y.stages[i].name || std::fabs(x.stages[i].at - y.stages[i].at) > 1e-6 || x.stages[i].value != y.stages[i].value ||
             std::fabs(x.stages[i].band - y.stages[i].band) > 1e-6)
             return false;
-    if (!r.press.empty() && !sameActions(want.onPress, b.onPress)) return false;
+    if (!r.press.empty() && !(r.keepPress && !leverAxisEvents(b).empty()) && !sameActions(want.onPress, b.onPress)) return false;
     return want.cutoffMode == b.cutoffMode && want.reverse == b.reverse && sameActions(want.onCutoff, b.onCutoff) &&
            sameActions(want.onCutoffLeave, b.onCutoffLeave) && sameActions(want.onAfterburner, b.onAfterburner) &&
            sameActions(want.onAfterburnerLeave, b.onAfterburnerLeave);
@@ -297,10 +347,11 @@ LeverRecipe recipeFromBinding(const Binding& b, const std::string& id, const std
         r.reverse = b.reverse;
         r.reverse.reversedCode = generalize(b.reverse.reversedCode, engine);
         r.reverse.axisEvent = generalize(b.reverse.axisEvent, engine);
-        r.reverseShared = b.reverse.otherEngine > 0;
+        r.reverseShared = !b.reverse.others.empty();
     }
     auto gen = [engine](std::vector<Action> list) { for (auto& a : list) a.name = generalize(a.name, engine); return list; };
     r.press = gen(b.onPress);
+    r.keepPress = leverAxisEvents(b).size() > 1;  // a lever that moves two engines: its events do not follow one {n}
     r.onCutoff = gen(b.onCutoff);
     r.onCutoffLeave = gen(b.onCutoffLeave);
     r.onAfterburner = gen(b.onAfterburner);

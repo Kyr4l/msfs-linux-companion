@@ -19,10 +19,20 @@ namespace pages {
 inline constexpr size_t kTypedEcho = 22;
 inline constexpr size_t kDisksPerPage = 5;
 
-inline std::string upper(std::string s) {
-    for (char& c : s)
-        if (static_cast<unsigned char>(c) < 0x80) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-    return s;
+// Upper case, accented letters as their plain capital ("Café" -> "CAFE"): the unit has no accented letters.
+inline std::string upper(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (char32_t ch : decodeUtf8(s)) {
+        ch = foldToAscii(ch);
+        if (ch < 0x80) { out.push_back(static_cast<char>(std::toupper(static_cast<int>(ch)))); continue; }
+        if (ch < 0x800) { out.push_back(static_cast<char>(0xc0 | (ch >> 6))); out.push_back(static_cast<char>(0x80 | (ch & 0x3f))); continue; }
+        if (ch < 0x10000) { out.push_back(static_cast<char>(0xe0 | (ch >> 12))); }
+        else { out.push_back(static_cast<char>(0xf0 | (ch >> 18))); out.push_back(static_cast<char>(0x80 | ((ch >> 12) & 0x3f))); }
+        out.push_back(static_cast<char>(0x80 | ((ch >> 6) & 0x3f)));
+        out.push_back(static_cast<char>(0x80 | (ch & 0x3f)));
+    }
+    return out;
 }
 
 inline std::string fit(const std::string& s, size_t width) {
@@ -30,6 +40,25 @@ inline std::string fit(const std::string& s, size_t width) {
     if (chars.size() <= width) return s;
     std::string out;
     for (size_t i = 0; i < width; ++i) out += chars[i] < 0x80 ? static_cast<char>(chars[i]) : '?';
+    return out;
+}
+
+// A line too long for its place, as a ticker: `step` counts the ticks since it first showed. It rests at its start for kTickerRest
+// ticks, then moves left one character a tick, followed by three spaces and its start again, until it is back at its start.
+inline constexpr int kTickerRest = 5;
+inline constexpr int kTickerMs = 400;
+inline std::string ticker(const std::string& s, size_t width, long step) {
+    std::vector<char32_t> chars = decodeUtf8(s);
+    if (chars.size() <= width) return s;
+    chars.insert(chars.end(), {U' ', U' ', U' '});
+    const long cycle = kTickerRest + static_cast<long>(chars.size());
+    const long t = std::max(step, 0L) % cycle;
+    const size_t offset = t < kTickerRest ? 0 : static_cast<size_t>(t - kTickerRest);
+    std::string out;
+    for (size_t i = 0; i < width; ++i) {
+        const char32_t c = chars[(offset + i) % chars.size()];
+        out += c < 0x80 ? static_cast<char>(c) : '?';
+    }
     return out;
 }
 

@@ -40,6 +40,13 @@ std::vector<desktop::Shortcut> defaultCommsShortcuts() {
 }
 
 std::vector<std::string> defaultDirectApps() { return {"Firefox", "Steam", "GoofCord", "OBS Studio", "Dolphin", "Konsole"}; }
+std::vector<desktop::WebSearch> defaultWebSearches() {
+    return {{"Google", "https://www.google.com/search?q=%s"},
+            {"YouTube", "https://www.youtube.com/results?search_query=%s"},
+            {"Wikipedia", "https://en.wikipedia.org/w/index.php?search=%s"},
+            {"SkyVector", "https://skyvector.com/airport/%s"},  // the airport's page: type its code (LFPG)
+            {"Steam", "steam://openurl/https://store.steampowered.com/search/?term=%s"}};  // in the Steam app
+}
 
 std::vector<int> typedKeys(Key key, bool azerty) {
     static const int kLetters[26] = {KEY_A, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_M,
@@ -93,6 +100,8 @@ void PageHost::configure(const desktop::McduConfig& cfg) {
     netBits_ = cfg.netBits;
     commsApp_ = cfg.commsApp;
     directApps_ = cfg.directApps.empty() ? defaultDirectApps() : cfg.directApps;
+    webSearches_ = cfg.webSearches.empty() ? defaultWebSearches() : cfg.webSearches;
+    webSearches_.resize(static_cast<size_t>(desktop::kWebSearches));
     look_ = cfg.systemLook;
     gpuView_ = cfg.gpuView;
     diskView_ = cfg.diskView;
@@ -150,7 +159,7 @@ int PageHost::refreshMs() const {
     switch (page_) {
         case PageId::Clock: return 1000;
         case PageId::Progress: return 1000;
-        case PageId::Media: return 1500;
+        case PageId::Media: return tickerOn_ ? kTickerMs : 1500;
         default: return 0;
     }
 }
@@ -160,6 +169,7 @@ void PageHost::go(PageId page) {
     toast_.clear();
     pendingRunner_.clear();
     diskScroll_ = 0;
+    tickerKey_.clear();
 }
 
 void PageHost::cycleRate() {
@@ -268,6 +278,7 @@ void PageHost::typeKey(Key key) {
 
 void PageHost::render(Screen& out, const std::tm& now) {
     now_ = now;
+    tickerOn_ = false;
     Frame f;
     build(f);
     out = f.screen;
@@ -545,13 +556,27 @@ void PageHost::buildDisks(Frame& f) {
     f.left(6, "Return", [this] { go(PageId::System); });
 }
 
+// A media line in its place, scrolling when it is too long; title and artist share one clock, restarted for each track.
+std::string PageHost::scrolling(const std::string& text, size_t width) {
+    const std::string line = upper(text);
+    if (decodeUtf8(line).size() <= width) return line;
+    tickerOn_ = true;
+    const std::string key = media_.player + '\n' + media_.title + '\n' + media_.artist;
+    const auto now = std::chrono::steady_clock::now();
+    if (key != tickerKey_) {
+        tickerKey_ = key;
+        tickerSince_ = now;
+    }
+    return ticker(line, width, static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(now - tickerSince_).count() / kTickerMs));
+}
+
 void PageHost::buildMedia(Frame& f) {
     Screen& s = f.screen;
     s.putCentered(0, "MEDIA");
     if (media_.present) {
         s.put(1, 0, fit(upper(media_.player), 24), Color::White, true);
-        s.put(3, 1, fit(upper(media_.title), 22), Color::Green, true);
-        s.put(5, 1, fit(upper(media_.artist), 22), Color::Cyan, true);
+        s.put(3, 1, scrolling(media_.title, 22), Color::Green, true);
+        s.put(5, 1, scrolling(media_.artist, 22), Color::Cyan, true);
     } else {
         s.put(1, 0, "NO PLAYER", Color::Amber, true);
     }
@@ -612,23 +637,19 @@ void PageHost::runnerPress(const std::string& text) {
     }
 }
 
+void PageHost::openSearch(const desktop::WebSearch& w, const std::string& text) {
+    if (text.empty()) { say("TYPE FIRST"); return; }
+    say(actions_.openUrl(desktop::searchAddress(w.address, text)) ? "OPENED" : "BROWSER UNAVAILABLE");
+}
+
 void PageHost::buildDirect(Frame& f) {
     Screen& s = f.screen;
     s.putCentered(0, "DIRECT TO");
     for (size_t i = 0; i < directApps_.size() && i < static_cast<size_t>(desktop::kDirectApps); ++i)
         if (!directApps_[i].empty()) f.left(static_cast<int>(i) + 1, directApps_[i], [this, app = directApps_[i]] { runnerPress(app); });
-    auto search = [this](int kind) {
-        return [this, kind] {
-            if (directText_.empty()) { say("TYPE FIRST"); return; }
-            if (kind == 3 && !validAirportCode(directText_)) { say("TYPE AN AIRPORT CODE"); return; }
-            say(actions_.openUrl(desktop::searchAddress(kind, directText_)) ? "OPENED IN BROWSER" : "BROWSER UNAVAILABLE");
-        };
-    };
-    f.right(1, "Google", search(0));
-    f.right(2, "YouTube", search(1));
-    f.right(3, "Wikipedia", search(2));
-    f.right(4, "Charts", search(3));
-    f.right(5, "Steam", search(4));
+    for (size_t i = 0; i < webSearches_.size(); ++i)
+        if (!webSearches_[i].name.empty() && !webSearches_[i].address.empty())
+            f.right(static_cast<int>(i) + 1, webSearches_[i].name, [this, w = webSearches_[i]] { openSearch(w, directText_); });
     f.right(6, "Run", [this] {
         if (directText_.empty()) say("TYPE FIRST");
         else runnerPress(directText_);

@@ -161,7 +161,8 @@ public:
     // B: input events: cockpit switches exposed by the loaded aircraft (SimConnect input events, no add-on needed)
     void setInputEvent(const std::string& name, double value, const std::string& origin = {});
     void toggleInputEvent(const std::string& name, int positions, const std::string& origin = {});
-    void watchInputEvents(std::vector<std::string> names);  // polled a few times a second for display
+    // Polled a few times a second for display. Each owner ("dynamic-lights", the one-shot reads) keeps its own list; the bridge polls them all.
+    void watchInputEvents(std::vector<std::string> names, const std::string& owner = {});
     std::optional<double> inputEventValue(const std::string& name) const;
     void requestInputParams(const std::vector<std::string>& names);  // asks the sim how it describes each event's parameters
     std::optional<std::string> inputParams(const std::string& name) const;
@@ -316,6 +317,7 @@ private:
     std::atomic<int> initialScanDelayMs_{3000};
     std::unordered_map<uint32_t, std::string> pendingWatchGets_;  // request id -> input event name
     std::vector<std::string> inputWatch_;
+    std::map<std::string, std::vector<std::string>> inputOwners_;  // guarded by m_: who watches which input events
     size_t inputPollCursor_ = 0;
     std::unordered_map<std::string, double> inputValues_;         // guarded by m_
     std::unordered_map<std::string, std::string> inputParams_;    // guarded by m_

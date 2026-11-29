@@ -6,9 +6,11 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <map>
 #include <string>
 #include <vector>
 
+#include "mcdu/GlyphLearn.hpp"
 #include "mcdu/ScreenReader.hpp"
 
 using namespace lr::mcdu;
@@ -43,7 +45,20 @@ int main(int argc, char** argv) {
     bool sizes = false;
     std::string dumpPath;  // --dump FILE: every character read, as raw samples (row, col, geo, pixels) for labelling
     const ScreenLayout* layout = &airbusLayout();  // --layout cj4: the CJ4 FMC
+    // --learn ROW=TEXT (the reader's row, from 0; repeated): learn that row of each picture into the sample file, as the program's
+    // Learn does, then read the picture again. --small-from-large: also make small samples of large letters. --save FILE: keep the result.
+    std::map<int, std::u32string> learn;
+    bool smallFromLarge = false;
+    std::string savePath;
     for (int i = 1; i < argc; ++i) {
+        if (!std::strcmp(argv[i], "--learn") && i + 1 < argc) {
+            const std::string spec = argv[++i];
+            const size_t eq = spec.find('=');
+            if (eq != std::string::npos) learn[std::atoi(spec.substr(0, eq).c_str())] = toU32(spec.substr(eq + 1));
+            continue;
+        }
+        if (!std::strcmp(argv[i], "--small-from-large")) { smallFromLarge = true; continue; }
+        if (!std::strcmp(argv[i], "--save") && i + 1 < argc) { savePath = argv[++i]; continue; }
         if (!std::strcmp(argv[i], "--bank") && i + 1 < argc) bankPath = argv[++i];
         else if (!std::strcmp(argv[i], "--dump") && i + 1 < argc) dumpPath = argv[++i];
         else if (!std::strcmp(argv[i], "--exhaustive")) exhaustive = true;
@@ -56,11 +71,24 @@ int main(int argc, char** argv) {
     if (!bankGiven) bankPath = defaultGlyphBankPath(layout->bankFile);  // the layout's own samples (the CJ4's are not the Airbus ones)
     GlyphBank bank;
     std::string err;
-    if (!bank.load(bankPath, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
+    if (!bank.load(bankPath, err)) {
+        if (learn.empty()) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
+        bank = GlyphBank{};  // learning from nothing
+    }
     for (const auto& file : files) {
         std::vector<uint8_t> img;
         int w = 0, h = 0;
         if (!loadPpm(file, img, w, h)) { std::fprintf(stderr, "cannot read %s\n", file.c_str()); return 1; }
+        if (!learn.empty()) {
+            ScreenReader dumper(bank, *layout);
+            std::vector<DumpedCell> cells;
+            dumper.setDump(&cells);
+            dumper.read(img.data(), w, h, w * 4);
+            const LearnReport rep = learnRows(bank, cells, learn, smallFromLarge);
+            std::printf("learned %s: %d rows, %d new, %d known, %d replaced, %d removed, %d small made (%zu samples)\n", file.c_str(), rep.rowsUsed,
+                        rep.added, rep.known, rep.replaced, rep.removed, rep.smaller, bank.samples().size());
+            for (const auto& sk : rep.skipped) std::printf("  skipped %s\n", sk.c_str());
+        }
         ScreenReader reader(bank, *layout);
         std::vector<DumpedCell> dumped;
         if (!dumpPath.empty()) reader.setDump(&dumped);
@@ -92,5 +120,6 @@ int main(int argc, char** argv) {
             std::printf("%2d|%s|\n", row, line.c_str());
         }
     }
+    if (!savePath.empty() && !bank.save(savePath, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
     return 0;
 }

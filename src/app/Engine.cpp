@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 
 #include "util/Log.hpp"
 
@@ -547,7 +548,7 @@ void Engine::applyLever(const Binding& b, size_t i, const AxisCalibration& cal, 
 
 // The cut-off zone's actions: the binding's own lists, or what its zone behaviour builds (app/LeverZones.hpp)
 static std::vector<Action> cutoffActions(const Binding& b, bool entering) {
-    if (b.cutoffMode == ZoneMode::Reverse) return reverseZoneActions(b.reverse, leverAxisEvent(b), entering);
+    if (b.cutoffMode == ZoneMode::Reverse) return reverseZoneActions(b.reverse, leverAxisEvents(b), entering);
     return entering ? b.onCutoff : b.onCutoffLeave;
 }
 
@@ -594,6 +595,7 @@ void Engine::onInput(const input::InputEvent& ev) {
     }
     std::shared_ptr<const Profile> profile;
     std::shared_ptr<const std::vector<AxisCalibration>> calibrations;
+    std::vector<size_t> notHeldLongEnough;
     {
         std::lock_guard<std::mutex> lock(m_);
         if (capturing_) {
@@ -623,6 +625,9 @@ void Engine::onInput(const input::InputEvent& ev) {
         profile = profile_;
         calibrations = calibrations_;
         if (!ev.pressed) {
+            // let go before its hold time: that binding did nothing, its release does nothing either
+            for (const auto& h : held_)
+                if (h.id == ev.id && h.waiting) notHeldLongEnough.push_back(h.bindingIndex);
             held_.erase(std::remove_if(held_.begin(), held_.end(), [&](const Held& h) { return h.id == ev.id; }), held_.end());
         }
     }
@@ -630,6 +635,17 @@ void Engine::onInput(const input::InputEvent& ev) {
     for (size_t i = 0; i < profile->bindings.size(); ++i) {
         const Binding& b = profile->bindings[i];
         if (!b.enabled || !(b.input == ev.id)) continue;
+        const bool hold = b.holdMs > 0 && ev.id.kind == input::InputKind::Button;
+        if (ev.pressed && hold) {  // runs from tick() once held long enough
+            std::lock_guard<std::mutex> lock(m_);
+            held_.push_back({ev.id, i, ev.time + std::chrono::milliseconds(b.holdMs), true});
+            continue;
+        }
+        if (!ev.pressed && std::find(notHeldLongEnough.begin(), notHeldLongEnough.end(), i) != notHeldLongEnough.end()) {
+            std::lock_guard<std::mutex> lock(m_);
+            record((b.label.empty() ? std::string("binding") : b.label) + ": let go before " + std::to_string(b.holdMs) + " ms, nothing sent");
+            continue;
+        }
         dispatch(b, ev.pressed, ev.pressed ? "" : " (release)");
         if (ev.pressed && b.repeat) {
             std::lock_guard<std::mutex> lock(m_);
@@ -648,8 +664,17 @@ void Engine::onInput(const input::InputEvent& ev) {
     }
 }
 
+std::vector<input::InputId> Engine::holding() const {
+    std::lock_guard<std::mutex> lock(m_);
+    std::vector<input::InputId> out;
+    if (!enabled_) return out;
+    for (const auto& h : held_)
+        if (h.waiting) out.push_back(h.id);
+    return out;
+}
+
 int Engine::tick() {
-    std::vector<std::pair<std::shared_ptr<const Profile>, size_t>> due;
+    std::vector<std::pair<std::shared_ptr<const Profile>, size_t>> due, heldDone;
     std::vector<std::pair<std::shared_ptr<const Profile>, std::pair<size_t, double>>> axisDue;
     std::vector<Scheduled> ready;
     int wait = -1;
@@ -681,21 +706,33 @@ int Engine::tick() {
                 axisDue.push_back({profile_, {idx, st.pending}});
                 if (landedOnIdle) scheduled_.push_back(idleAgain(lever, idx, st.pending, st));
             }
+            bool holdsDone = false;
             for (auto& h : held_) {
                 if (h.bindingIndex >= profile_->bindings.size()) continue;
                 if (now < h.nextRepeat) { soonest(h.nextRepeat - now); continue; }
                 const Binding& b = profile_->bindings[h.bindingIndex];
+                if (h.waiting) {  // held long enough: it runs now, then repeats (if it does) after the repeat delay
+                    h.waiting = false;
+                    heldDone.emplace_back(profile_, h.bindingIndex);
+                    if (!b.repeat) { holdsDone = true; h.bindingIndex = SIZE_MAX; continue; }
+                    h.nextRepeat = now + std::chrono::milliseconds(b.repeatDelayMs);
+                    soonest(h.nextRepeat - now);
+                    continue;
+                }
                 const auto interval = std::chrono::milliseconds(b.repeatIntervalMs < 10 ? 10 : b.repeatIntervalMs);
                 h.nextRepeat = now + interval;
                 soonest(interval);
                 due.emplace_back(profile_, h.bindingIndex);
             }
+            if (holdsDone)
+                held_.erase(std::remove_if(held_.begin(), held_.end(), [](const Held& h) { return h.bindingIndex == SIZE_MAX; }), held_.end());
         }
     }
     for (const auto& item : ready) runActions(item.rest, 0, item.origin, item.binding, item.generation);
+    for (const auto& [profile, idx] : heldDone) dispatch(profile->bindings[idx], true, " (held)");
     for (const auto& [profile, idx] : due) dispatch(profile->bindings[idx], true, " (repeat)");
     for (const auto& [profile, item] : axisDue) sendAxisValue(profile->bindings[item.first], item.second);
-    if (!ready.empty() || !due.empty() || !axisDue.empty()) {
+    if (!ready.empty() || !due.empty() || !heldDone.empty() || !axisDue.empty()) {
         // the tails (and the repeats) that ran may have scheduled the next part of their list: the next tick is due when that is, not at the default poll
         std::lock_guard<std::mutex> lock(m_);
         const int next = nextScheduledMs();

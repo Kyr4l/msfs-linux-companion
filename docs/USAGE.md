@@ -42,6 +42,14 @@ fold with their arrow. The choices are saved with the config.
   *L: var toggle*, which flips the switch each press whatever changed it in between. The catalog
   picks toggle automatically for `0|1` vars. The Bindings table shows the live value next to the action.
 * FCU knobs on a rotary/hat: `A32NX.FCU_HDG_INC` with *Repeat while held*.
+* Switches that must not move by accident (engine masters, batteries): tick *Hold to trigger* and
+  set the time (1200 ms to start with). The press actions run once the button has been held that
+  long; a shorter press does nothing, and the release actions only run after the press actions did.
+  While you hold, the button's light flashes (a key with dynamic lights, such as the B keys of the
+  URSA MINOR throttle). With *Repeat while held* as well, the repeats start once the hold is done.
+* A red dot and "bound twice with MSFS" mean your MSFS control profile also acts on that button. When both actions are
+  wanted, tick *Ignore "bound twice"* in the binding: it stays under the *Bound twice* filter with a grey dot, but is not
+  counted in the red warning and Home no longer lists it.
 * Two-position switches (e.g. an autobrake toggle): `A32NX.AUTOBRAKE_SET 2` on press and
   `A32NX.AUTOBRAKE_SET 0` on release.
 * `A32NX.FCU_ALT_INCREMENT_SET 1000` / `100` to pick the ALT knob step.

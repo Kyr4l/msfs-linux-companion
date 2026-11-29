@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kyr4l
 #pragma once
+#include <atomic>
 #include <deque>
+#include <filesystem>
 #include <future>
 #include <map>
 #include <optional>
@@ -17,6 +19,7 @@
 #include "app/LeverZones.hpp"
 #include "app/MsfsControls.hpp"
 #include "app/Keypad.hpp"
+#include "app/DynamicLights.hpp"
 #include "app/Lights.hpp"
 #include "app/Engine.hpp"
 #include "app/Profile.hpp"
@@ -65,7 +68,19 @@ struct AppContext {
     std::string lastSaveError;
 
     AppContext(sim::SimBridge& b, Engine& e, input::InputManager& i, haptics::HapticsEngine& h, haptics::WinwingHidManager& w)
-        : bridge(b), engine(e), input(i), haptics(h), winwing(w) {}
+        : bridge(b), engine(e), input(i), haptics(h), winwing(w), lights(std::make_unique<DynamicLights>(b, w)) {
+        lights->setHoldingSource([&e] { return e.holding(); });  // the engine outlives the lights (main)
+    }
+    // Dynamic lights: the lights of the active profile's bound buttons follow the sim (app/DynamicLights.hpp)
+    std::unique_ptr<DynamicLights> lights;
+    std::vector<LightDevice> lightDevices;  // data/*_lights.json, read once
+    bool lightDevicesLoaded = false;
+    std::string pushedLights_;
+    std::vector<LightProfile> lightProfilesCache_;  // light-profiles.json, read again only when the file changed
+    std::filesystem::file_time_type lightProfilesStamp_{};
+    void pushLights();
+    // The light of a binding's button: the device and the key it is (nullptr / -1 when the button has no light).
+    const LightDevice* lightKeyFor(const Binding& b, int& keyIndex);
     // Range the first sim event of an axis binding expects (catalog first, then the name), if it is an axis event.
     bool suggestedAxisRange(const Binding& b, double& lo, double& hi) const;
     int fixAxisRanges(Profile& p);              // applies the suggestion to every wrong binding, returns how many
@@ -127,7 +142,7 @@ private:
     void drawVibrationTab();
     void drawDesktopTab();   // joystick to mouse and keyboard while the simulator is not running
     void drawMcduTab();      // the WINCTRL MCDU and a panel on screen
-    void drawLightsTab();    // the lights of the devices that have a data/*_lights.json, read only
+    void drawLightsTab();    // the lights of the devices that have a data/*_lights.json: stored colours and settings, live levels, profiles
     struct LightsRead {
         std::string key;                             // the device read
         std::vector<std::vector<LightRgb>> states;   // per state, per LED
@@ -139,14 +154,80 @@ private:
         int sent = -1;     // what the device was last sent
     };
     std::vector<int> lightPending_;                  // per stored setting: the value it will be saved as (-1: unchanged)
-    std::string lightLevelsKey_;                     // the device the sliders below belong to
+    std::vector<std::vector<std::optional<LightRgb>>> lightColorEdits_;  // per state, per LED: the colour it will be saved as
+    std::string lightLevelsKey_;                     // the device the edits and sliders belong to
     std::vector<LightLevelState> lightLevels_;
     std::future<void> lightLevelSending_;            // one light command at a time, off the UI thread (it waits up to 150 ms for the echo)
     std::future<std::string> lightSaving_;           // a save to the device, off the UI thread; "" when it worked, else what went wrong
     std::string lightSaveResult_;
     std::string lightSaveKey_;                       // the device the save is for
+    bool lightSaveColors_ = false;                   // the save running (or last run) wrote colours
+    std::shared_ptr<std::atomic<int>> lightSaveDone_, lightSaveTotal_;  // the save's progress: requests to the device done, planned
+    std::future<std::string> lightRestarting_;       // a device restart, off the UI thread; "" when it went out
+    std::string lightRestartKey_;
+    // after a restart the device needs a few seconds before it answers: the first read waits, a failed one is tried again until then
+    std::chrono::steady_clock::time_point lightWaitUntil_{}, lightNextRead_{};
+    void startLightRestart(const std::string& key);
+    // Live preview: while colours are being edited, the device shows them live (light mode 3, nothing stored). It ends when the edits
+    // are gone (Discard, Save) or the page is left: the mode read before is written back and the stored colours show again. After a
+    // save the device would still show its old colours until it restarts, so the saved ones are kept live instead ("hold").
+    struct LightLive {
+        std::string key;                                   // the device in live mode ("" none)
+        int device = 0, family = 0;
+        int originalMode = -1;                             // written back at the end
+        std::vector<std::optional<LightRgb>> shown;        // what the device shows live, per LED
+        bool hold = false;
+    };
+    struct LightLiveResult {
+        bool ok = false, ended = false;
+        int originalMode = -1;
+        std::vector<std::optional<LightRgb>> shown;
+    };
+    LightLive lightLive_;
+    std::future<LightLiveResult> lightLiveTask_;
+    std::chrono::steady_clock::time_point lightLiveNext_{};
+    std::string lightLiveError_;
+    int lightsDrawnFrame_ = -1;
+    void drawLightPicture(const LightDevice& dev, const std::function<std::optional<LightRgb>(int)>& colorOf, float picW, float picH);
+    void drawLightsDynamic(const LightDevice& dev, const std::string& key, bool usable);
+    void drawLightsLevel(const LightDevice& dev, const std::string& key);  // the stick's light: conditions and patterns
+    std::string lightLevelKey_;                // the device and scope the edits below belong to
+    LevelLights lightLevelEdit_;
+    int lightLevelScope_ = 0;                  // 0 all profiles, 1 this profile only
+    bool lightLevelDirty_ = false;
+    const Catalog* lightKnownCatalog_ = nullptr;  // the variable suggestions of the Dynamic tab, built once per catalog revision
+    unsigned lightKnownRev_ = ~0u;
+    std::vector<std::string> lightKnown_;
+    int lightTab_ = 0;                         // 0 Colours, 1 Dynamic
+    int lightDynKey_ = 0;                      // the key picked on the Dynamic tab
+    int lightDynBinding_ = -1;                 // the binding its edits belong to
+    std::optional<BindingLight> lightDynEdit_;  // the light being edited (nullopt: none)
+    bool lightDynDirty_ = false;
+    struct LightChip { std::string key; size_t index = 0; LightRgb colour; std::chrono::steady_clock::time_point until{}; };
+    LightChip lightChip_;                      // a state's colour shown on the device for a moment (Dynamic tab)
+    std::string lightEditingKey_;              // the device the dynamic lights were told is being previewed
+    void syncLightEditing();
+    void pollLightLive();
+    void endLightLive();
+    void updateLightLive(const LightDevice& dev, const std::string& key, bool usable);
+public:
+    void lightsTick();  // each frame: the preview ends when the Lights page is no longer shown
+    ~Ui();
+private:
+    std::vector<LightProfile> lightProfiles_;
+    bool lightProfilesLoaded_ = false;
+    char lightProfileName_[64] = "";
+    char lightProfileRename_[64] = "";
+    std::string lightProfileNote_;                   // what the last profile action did, or why it failed
+    size_t lightProfileDelete_ = 0;                  // the profile the Delete question is about
     void drawLightSettings(const LightDevice& dev, const std::string& key, bool usable);
-    void startLightSave(const std::string& key, const std::vector<std::pair<LightSetting, int>>& changes);
+    void drawLightSaveRow(const LightDevice& dev, const std::string& key, bool usable);
+    void drawLightLive(const LightDevice& dev, const std::string& key, bool usable);
+    void drawLightProfiles(const LightDevice& dev, const std::string& key);
+    void sendLightLevel(const LightDevice& dev, const std::string& key, size_t level, int value, bool usable);
+    const std::vector<LightRgb>* lightStoredColors(const std::string& key, size_t state) const;
+    void startLightSave(const std::string& key, const std::vector<std::pair<LightSetting, int>>& changes, const LightDevice& dev,
+                        const std::vector<haptics::WinwingHidManager::ConfigWord>& colorWords);
     std::vector<LightDevice> lightDevices_;
     bool lightsLoaded_ = false;
     size_t lightDevice_ = 0, lightState_ = 1;
@@ -154,6 +235,20 @@ private:
     std::future<LightsRead> lightsReading_;          // a read runs off the UI thread (up to 36 requests to the device)
     std::optional<LightsRead> lightsRead_;
     void drawMcduPanel(float width);
+    void drawMcduLearn();     // "Screen reading": the samples of an MCDU read off its pop-out, Learn font, Fix page, Undo
+    void drawMcduFixPage();   // the Fix page window: the kept page as a grid of characters to correct
+    struct McduFix {
+        bool open = false, rowsIn = false, waiting = false;
+        double openedAt = 0;
+        std::vector<std::u32string> read, now;  // as the reader saw the kept page; as corrected
+        int row = -1, col = 0;                  // the cell typed into
+        std::string result;
+        bool resultOk = true;
+    } mcduFix_;
+    enum class McduAsked { None, Undo, Page } mcduAsked_ = McduAsked::None;  // what the next learning report answers
+    std::string mcduLearnResult_;  // under the section: the last Undo or Learn font
+    bool mcduLearnResultOk_ = true;
+    bool mcduTypingSeen_ = false;  // Learn font was running at the last frame
     void listenForDesktopInput();
     bool mcduPanelDrawn_ = false;
     int mcduCurve_ = 0, mcduCurveDrag_ = -1;  // the brightness curve picked on the MCDU page, the point being dragged
@@ -211,6 +306,8 @@ private:
     bool cutoffCustom_ = false;        // the cut-off zone was set to "Custom actions" (its lists may still be empty)
     int recipeEngine_ = 0;             // the engine the recipes fill in ({n}); 0 = from the binding
     std::string newRecipeTitle_;
+    std::string sharedText_;           // the reverse zone's "Shared with levers" field while typed in
+    bool sharedEditing_ = false;
     std::string bindingFilter_;  // Bindings tab: only the rows with all of these words
 
     // cockpit tab

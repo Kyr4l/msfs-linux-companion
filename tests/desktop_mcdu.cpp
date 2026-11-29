@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -19,8 +20,12 @@
 #include "desktop/DesktopEngine.hpp"
 #include "desktop/DesktopLauncher.hpp"
 #include "desktop/ProgressTracker.hpp"
+#include "app/DynamicLights.hpp"
+#include "haptics/WinwingHid.hpp"
 #include "mcdu/AvionicsPages.hpp"
+#include "mcdu/GlyphLearn.hpp"
 #include "mcdu/McduPages.hpp"
+#include "mcdu/McduPagesInternal.hpp"
 #include "mcdu/McduProtocol.hpp"
 #include "mcdu/McduSimLink.hpp"
 #include "mcdu/ScreenReader.hpp"
@@ -57,6 +62,9 @@ static void testScreenEncoding() {
     CHECK(r3[0][6] == 0xe2 && r3[0][7] == 0x86 && r3[0][8] == 0x90);
     CHECK(glyphBytes(U'€') == "?");  // not in the panel's font
     CHECK(glyphBytes(U'Δ') == "Δ" && glyphBytes(U'□') == "☐" && glyphBytes(U'▲') == "?");  // as the unit shows them (firmware 1.09)
+    // accented letters: the plain letter, not "?"
+    CHECK(glyphBytes(U'é') == "e" && glyphBytes(U'à') == "a" && glyphBytes(U'È') == "E" && glyphBytes(U'ç') == "c" && glyphBytes(U'ñ') == "n");
+    CHECK(foldToAscii(U'Œ') == U'O' && foldToAscii(U'ß') == U's' && foldToAscii(U'ž') == U'z' && foldToAscii(U'€') == U'€' && foldToAscii(U'A') == U'A');
 }
 
 static void testInitAndLights() {
@@ -224,6 +232,53 @@ static void testScreenReader() {
 }
 
 // The throttle's light file as shipped, and how stored bytes become colours.
+// The frames the companion may send to a Winwing device: a whitelist. Boot mode, firmware update, calibration and parameters are refused.
+static void testWinwingWhitelist() {
+    auto frame = [](int dev, int fam, int len, int op) {
+        std::array<uint8_t, 14> f{};
+        f[0] = 0x02; f[1] = static_cast<uint8_t>(dev); f[2] = static_cast<uint8_t>(fam); f[5] = static_cast<uint8_t>(len); f[6] = static_cast<uint8_t>(op);
+        return f;
+    };
+    using haptics::winwingFrameAllowed;
+    CHECK(winwingFrameAllowed(frame(0x40, 0xb9, 4, 0x05).data()) && winwingFrameAllowed(frame(0x40, 0xb9, 8, 0x06).data()));
+    CHECK(winwingFrameAllowed(frame(0x20, 0xbb, 3, 0x49).data()) && winwingFrameAllowed(frame(0x01, 0x00, 1, 0x01).data()));
+    CHECK(winwingFrameAllowed(frame(0x01, 0x00, 1, 0x04).data()));  // restart, as SimAppPro sends it: the whole device, no data
+    CHECK(!winwingFrameAllowed(frame(0x40, 0xb9, 1, 0x04).data()) && !winwingFrameAllowed(frame(0x01, 0x00, 2, 0x04).data()));
+    CHECK(!winwingFrameAllowed(frame(0x01, 0x00, 1, 0x40).data()));  // ENTER_UPDATA_MODE: boot mode, one byte away from the restart
+    for (int op : {0x02, 0x03, 0x07, 0x18, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x4a, 0x4b, 0x4c, 0x55, 0x56, 0x57, 0x00, 0xff})
+        CHECK(!winwingFrameAllowed(frame(0x40, 0xb9, 1, op).data()) && !winwingFrameAllowed(frame(0x01, 0x00, 1, op).data()));
+    // the light mode only (parameter 0x0A, values 0 to 3), read or written; other parameters, and saving one, are refused
+    auto param = [&](int op, int len, int offset, int value) {
+        auto f = frame(0x40, 0xb9, len, op);
+        f[7] = static_cast<uint8_t>(offset);
+        f[10] = static_cast<uint8_t>(value);
+        return f;
+    };
+    CHECK(winwingFrameAllowed(param(0x55, 4, 0x0a, 0).data()) && winwingFrameAllowed(param(0x56, 8, 0x0a, 3).data()) && winwingFrameAllowed(param(0x56, 8, 0x0a, 1).data()));
+    CHECK(!winwingFrameAllowed(param(0x56, 8, 0x0a, 4).data()) && !winwingFrameAllowed(param(0x56, 8, 0x0b, 3).data()) && !winwingFrameAllowed(param(0x55, 4, 0x13c & 0xff, 0).data()));
+    CHECK(!winwingFrameAllowed(param(0x57, 4, 0x0a, 0).data()) && !winwingFrameAllowed(param(0x57, 1, 0, 0).data()));
+    // the live colour report: functions 258 and 259 only, to the controller named
+    auto live = [](uint32_t target, uint32_t function, std::vector<uint8_t> data) {
+        std::array<uint8_t, 64> f{};
+        f[0] = 0xf0; f[2] = 0xff; f[3] = static_cast<uint8_t>(17 + data.size());
+        std::memcpy(f.data() + 4, &target, 4);
+        std::memcpy(f.data() + 8, &function, 4);
+        f[16] = 1;
+        const uint32_t len = static_cast<uint32_t>(data.size());
+        std::memcpy(f.data() + 17, &len, 4);
+        std::memcpy(f.data() + 21, data.data(), data.size());
+        return f;
+    };
+    using haptics::winwingLiveReportAllowed;
+    CHECK(winwingLiveReportAllowed(live(0xB940, 258, {0x24, 0, 0, 0, 0, 0, 255, 0xe6}).data(), 0x40, 0xb9));  // as sent on the throttle
+    CHECK(winwingLiveReportAllowed(live(0xB940, 259, {}).data(), 0x40, 0xb9));
+    CHECK(!winwingLiveReportAllowed(live(0xB940, 289, {0x24, 0, 0, 0, 4, 0, 0}).data(), 0x40, 0xb9));
+    CHECK(!winwingLiveReportAllowed(live(0xB940, 260, {1}).data(), 0x40, 0xb9) && !winwingLiveReportAllowed(live(0xB908, 258, {}).data(), 0x40, 0xb9));
+    auto other = frame(0x40, 0xb9, 4, 0x05);
+    other[0] = 0xf0;  // another report
+    CHECK(!winwingFrameAllowed(other.data()));
+}
+
 static void testLights() {
     using namespace app;
     std::ifstream f(std::string(COMPANION_TEST_FIXTURES) + "/../../data/winctrl_ursa_minor_combat_throttle_lights.json");
@@ -244,7 +299,87 @@ static void testLights() {
     CHECK(decodeLightState(d, {1, 2, 3}).empty());
     CHECK(!parseLightDevice("{\"name\":\"x\"}", d, err) && !parseLightDevice("not json", d, err));
     // the throttle's key / axis / both inputs (SimAppPro: 1 key, 2 axis, 3 both), as read from the user's throttle
-    CHECK(d.settings.size() == 3 && d.settings[0].offset == 0xEC && d.settings[1].byte == 1 && d.settings[2].device == 0x08 && d.levels.empty());
+    CHECK(d.settings.size() == 3 && d.settings[0].offset == 0xEC && d.settings[1].byte == 1 && d.settings[2].device == 0x08);
+    // colours may be saved; each LED's word: the state's offset plus 4 per LED (B1's bar in Normal = 0x264, checked on the throttle)
+    CHECK(d.saveColors && d.states[2].name == "Game" && lightLedOffset(d, 1, 9) == 0x264 && lightLedOffset(d, 0, 9) == 0x234 && lightLedOffset(d, 2, 11) == 0x29C);
+    // the live level: index 3 dims every LED of the base
+    CHECK(d.levels.size() == 1 && d.levels[0].index == 3 && d.levels[0].device == 0x40 && d.levels[0].setting.empty());
+    // the picture: the eight keys with their bars (B1 = LED 10 ... B8 = LED 3), the mode diamonds, upright labels
+    int keys = 0, diamonds = 0, vertical = 0;
+    for (const auto& p : d.parts) {
+        if (p.shape == "key") CHECK(p.barLed == 10 - keys++ && p.textLed == 1);
+        diamonds += p.shape == "diamond";
+        vertical += p.vertical;
+    }
+    CHECK(keys == 8 && diamonds == 3 && vertical == 6 && d.aspect < 1.f);
+    // colours saved only for a winwing device, inside the stored words
+    const std::string farColors = R"({"name":"x","usb":"4098:1","driver":"winwing","winwing":{"device":"0x40","family":"0xb9"},"save_colors":true,"states":[{"name":"a","offset":"0xFF8"}],"leds":[{"id":1,"name":"a"},{"id":2,"name":"b"},{"id":3,"name":"c"}]})";
+    LightDevice scratch;
+    CHECK(!parseLightDevice(farColors, scratch, err));
+    const std::string oddColors = R"({"name":"x","usb":"4098:1","driver":"winwing","save_colors":true,"states":[{"name":"a","offset":"0x212"}],"leds":[{"id":1,"name":"a"}]})";
+    CHECK(!parseLightDevice(oddColors, scratch, err));
+    // a colour save reads the whole stored area of the base before and after; the plug-in counter is left out of the check
+    CHECK(d.checkEnd == 0x300 && d.counters.size() == 1 && d.counters[0] == 0xC0);
+    CHECK(d.liveColors && d.normalState == 1);  // live colours, and the state the throttle shows normally: Normal
+    // the B keys: button 1 lights B1's bar (LED 10) ... button 8 B8's (LED 3)
+    CHECK(d.keys.size() == 8 && d.keys[0].name == "B1" && d.keys[0].button == 1 && d.keys[0].led == 10 && d.keys[7].button == 8 && d.keys[7].led == 3);
+    // presets: the bound state last, colours from the palette
+    for (const auto& pr : lightPresets()) {
+        CHECK(!pr.states.empty() && pr.states.back().bound);
+        for (const auto& s : pr.states) CHECK(lightSwatch(s.colour) != nullptr);
+    }
+    {  // a dynamic light: the first true state gives the colour; none: otherwise
+        DynamicLights::Led led;
+        led.states = {{"AVAIL", "AV", false, 0, 255, 40, 230}, {"ON", "ON", false, 0, 80, 255, 230}};
+        const LightRgb saved{1, 2, 3, 4};
+        CHECK(DynamicLights::colourFor(led, saved, {}).level == 0);  // off
+        CHECK(DynamicLights::colourFor(led, saved, {{"ON", 1}}).b == 255);
+        CHECK(DynamicLights::colourFor(led, saved, {{"ON", 1}, {"AV", 1}}).g == 255);  // AVAIL first
+        led.otherwise = "saved";
+        CHECK(DynamicLights::colourFor(led, saved, {{"ON", 0}}).r == 1);
+        led.states = {{"OFF", "BAT", true, 255, 255, 255, 230}};  // white while the battery is off
+        CHECK(DynamicLights::colourFor(led, saved, {{"BAT", 0}}).r == 255 && DynamicLights::colourFor(led, saved, {{"BAT", 1}}).r == 1);
+    }
+    {  // the stick's light: the first true condition, its pattern, the panel lights (never below Lowest), alerts at full
+        LevelLights l;  // as the defaults: stall, overspeed fast flash; strobes strobe; landing steady; otherwise off; follow panel, lowest 10
+        l.rules = {{true, "Stall warning", "(A:STALL WARNING, Bool)", "stall_airbus", 100}, {true, "Overspeed", "(A:OVERSPEED WARNING, Bool)", "warning_airbus", 100},
+                   {true, "Strobes", "(A:LIGHT STROBE, Bool)", "strobe", 100}, {true, "Landing lights", "(A:LIGHT LANDING, Bool)", "steady", 100}};
+        const std::string panel = DynamicLights::kPanelLights, on = DynamicLights::kPanelOn;
+        CHECK(DynamicLights::levelFor(l, {}, 0.0) == 0);
+        CHECK(DynamicLights::levelFor(l, {{"(A:LIGHT LANDING, Bool)", 1}}, 0.0) == 255);
+        CHECK(DynamicLights::levelFor(l, {{"(A:LIGHT LANDING, Bool)", 1}, {on, 1}, {panel, 50}}, 0.0) == 128);
+        CHECK(DynamicLights::levelFor(l, {{"(A:LIGHT LANDING, Bool)", 1}, {on, 1}, {panel, 0}}, 0.0) == 26);  // Lowest 10 %
+        CHECK(DynamicLights::levelFor(l, {{"(A:LIGHT LANDING, Bool)", 1}, {on, 0}, {panel, 0}}, 0.0) == 255);  // panel lights off (day): as set
+        CHECK(DynamicLights::levelFor(l, {{"(A:STALL WARNING, Bool)", 1}, {on, 1}, {panel, 0}}, 0.0) == 255);  // an alert ignores the panel lights
+        CHECK(DynamicLights::levelFor(l, {{"(A:STALL WARNING, Bool)", 1}}, 0.5) == 0);               // ... between the two STALLs: dark
+        // the Airbus rhythms, as measured: STALL at 0 and 0.62 s, the cricket from 1.37 s (8.3 Hz), every 2.75 s; the chime every 0.25 s
+        CHECK(DynamicLights::patternAt("stall_airbus", 0.0) == 1.0 && DynamicLights::patternAt("stall_airbus", 0.62) == 1.0 && DynamicLights::patternAt("stall_airbus", 0.45) == 0.0);
+        CHECK(DynamicLights::patternAt("stall_airbus", 1.40) == 1.0 && DynamicLights::patternAt("stall_airbus", 1.37 + 0.09) == 0.15 && DynamicLights::patternAt("stall_airbus", 2.5) == 0.0);
+        CHECK(DynamicLights::patternAt("stall_airbus", 2.75) == 1.0);
+        CHECK(DynamicLights::patternAt("warning_airbus", 0.0) == 1.0 && DynamicLights::patternAt("warning_airbus", 0.24) < 0.3 && DynamicLights::patternAt("warning_airbus", 0.26) > 0.9);
+        std::string why;
+        DynamicLights::levelFor(l, {{"(A:LIGHT STROBE, Bool)", 1}, {"(A:LIGHT LANDING, Bool)", 1}}, 0.0, &why);
+        CHECK(why == "Strobes");  // the first true one
+        CHECK(DynamicLights::patternAt("strobe", 0.03) == 1.0 && DynamicLights::patternAt("strobe", 0.1) == 0.0 && DynamicLights::patternAt("strobe", 0.19) == 1.0);
+        CHECK(DynamicLights::patternAt("strobe_single", 0.03) == 1.0 && DynamicLights::patternAt("strobe_single", 0.19) == 0.0);  // one flash
+        CHECK(DynamicLights::patternAt("strobe_single", 60.0 / 45 + 0.03, 45) == 1.0 && DynamicLights::patternAt("strobe_single", 1.0, 45) == 0.0);  // 45 a minute
+        CHECK(DynamicLights::patternAt("strobe_single", 0.6 + 0.03, 300) == 1.0);  // above 100 a minute: held at 100 (a flash every 0.6 s)
+        CHECK(DynamicLights::patternAt("breathing", 0.0) < 0.01 && DynamicLights::patternAt("breathing", 1.5) > 0.99);
+    }
+    const std::string shortCheck = R"({"name":"x","usb":"4098:1","driver":"winwing","save_colors":true,"save_check":{"end":"0x220"},"states":[{"name":"a","offset":"0x210"}],"leds":[{"id":1,"name":"a"},{"id":2,"name":"b"},{"id":3,"name":"c"},{"id":4,"name":"d"},{"id":5,"name":"e"}]})";
+    CHECK(!parseLightDevice(shortCheck, scratch, err));  // does not reach the last LED
+    const std::string counterInColors = R"({"name":"x","usb":"4098:1","driver":"winwing","save_colors":true,"save_check":{"end":"0x300","counters":["0x214"]},"states":[{"name":"a","offset":"0x210"}],"leds":[{"id":1,"name":"a"},{"id":2,"name":"b"}]})";
+    CHECK(!parseLightDevice(counterInColors, scratch, err));
+
+    // light profiles: written and read back the same; a broken file is refused whole
+    LightProfile lp{"Night red", "4098:b970", {{{0x80, 0, 0, 0x40}, {0xff, 0x10, 0x00, 0xff}}, {{1, 2, 3, 4}, {5, 6, 7, 8}}}};
+    std::vector<LightProfile> back;
+    CHECK(parseLightProfiles(lightProfilesJson({lp}), back, err));
+    CHECK(back.size() == 1 && back[0].name == "Night red" && back[0].device == "4098:b970" && back[0].states.size() == 2);
+    CHECK(back[0].states[0][1].r == 0xff && back[0].states[0][1].g == 0x10 && back[0].states[0][0].level == 0x40 && back[0].states[1][1].b == 7);
+    CHECK(!parseLightProfiles(R"({"profiles":[{"name":"x","device":"4098:b970","states":[[{"color":"red","level":3}]]}]})", back, err));
+    CHECK(!parseLightProfiles(R"({"profiles":[{"name":"x","device":"4098:b970","states":[[{"color":"#ff0000","level":300}]]}]})", back, err));
+    CHECK(back.size() == 1);  // left as it was
     CHECK(describeLightSetting(d.settings[0], 3) == "Both" && describeLightSetting(d.settings[2], 2) == "Axis" && describeLightSetting(d.settings[0], 9) == "?");
 
     // the stick: no stored colours, two stored settings and one live light (SimAppPro2's definition of the Fighter Stick R)
@@ -1118,10 +1253,26 @@ static void testPages() {
     p.onKey(Key::L4);
     CHECK(a.commands.back() == desktop::MediaCommand::NextPlayer);
     desktop::MediaInfo m;
-    m.present = true; m.playing = true; m.player = "spotify"; m.title = "A very long track title that does not fit"; m.artist = "Someone";
+    m.present = true; m.playing = true; m.player = "spotify"; m.title = "Déjà vu à Noël"; m.artist = "Someone";
     p.setMedia(m);
     p.render(s, now);
-    CHECK(rowText(s, 3).find(" A VERY LONG TRACK TITLE") == 0 || rowText(s, 3).find(" A VERY LONG TRACK TITL") == 0);
+    CHECK(rowText(s, 3).find(" DEJA VU A NOEL") == 0);  // accents as plain capitals
+    m.title = "A very long track title that does not fit";
+    p.setMedia(m);
+    p.render(s, now);
+    CHECK(rowText(s, 3).find(" A VERY LONG TRACK TITL") == 0);  // a long title starts at its start, then scrolls
+    CHECK(p.refreshMs() == mcdu::pages::kTickerMs);
+    // the ticker: rests at the start, moves one character a tick, three spaces, then its start again
+    {
+        using mcdu::pages::ticker;
+        using mcdu::pages::kTickerRest;
+        CHECK(ticker("ABC", 5, 99) == "ABC");
+        CHECK(ticker("ABCDEFGH", 5, 0) == "ABCDE" && ticker("ABCDEFGH", 5, kTickerRest - 1) == "ABCDE");
+        CHECK(ticker("ABCDEFGH", 5, kTickerRest + 1) == "BCDEF");
+        CHECK(ticker("ABCDEFGH", 5, kTickerRest + 7) == "H   A");
+        CHECK(ticker("ABCDEFGH", 5, kTickerRest + 11) == "ABCDE");  // a whole turn: 8 letters and 3 spaces
+        CHECK(ticker("ABCDEFGH", 5, -3) == "ABCDE");
+    }
     CHECK(rowText(s, 4).find("<PAUSE") == 0);
     CHECK(rowText(s, 2).find("<PREV") == std::string::npos && rowText(s, 8).find("SHUFFLE") == std::string::npos);  // a player that cannot skip
     m.canPrevious = m.canNext = m.hasShuffle = m.hasRepeat = true;  // a playlist
@@ -1483,13 +1634,19 @@ static void testDirectAndProgressPages() {
     CHECK(a.urls.back() == "https://skyvector.com/airport/LFPG");
     p.onKey(Key::Space);
     p.onKey(Key::A);
-    p.onKey(Key::R4);                                  // not an airport code
-    CHECK(a.urls.size() == 1);
-    p.onKey(Key::R1);
-    CHECK(a.urls.back() == "https://www.google.com/search?q=lfpg%20a");
+    p.onKey(Key::R1);                                  // the text as typed, made safe for an address
+    CHECK(a.urls.size() == 2 && a.urls.back() == "https://www.google.com/search?q=LFPG%20A");
     p.onKey(Key::Ovfy);
     CHECK(a.queries.back() == "LFPG A");
-    CHECK(desktop::searchAddress(1, "A&B") == "https://www.youtube.com/results?search_query=a%26b");
+    CHECK(desktop::searchAddress("https://www.youtube.com/results?search_query=%s", "A&B") == "https://www.youtube.com/results?search_query=A%26B");
+    CHECK(desktop::searchAddress("https://skyvector.com/airport/%s", "LFPG") == "https://skyvector.com/airport/LFPG");
+    CHECK(desktop::searchAddress("https://example.org/?q=", "a b") == "https://example.org/?q=a%20b");      // no %s: at the end
+    CHECK(desktop::searchAddress("https://x.org/%s/%s", "a") == "https://x.org/a/a");
+    CHECK(desktop::searchAddress("https://x.org/100%", "a") == "https://x.org/100%a");                    // a lone % stays
+    {
+        const auto d = mcdu::defaultWebSearches();
+        CHECK(d.size() == static_cast<size_t>(desktop::kWebSearches) && d[3].name == "SkyVector" && d[4].address.rfind("steam://openurl/", 0) == 0);
+    }
 
     p.onKey(Key::Prog);
     CHECK(p.page() == PageId::Progress && p.wantsTasks() && p.refreshMs() == 1000);
@@ -1584,12 +1741,81 @@ static void testAxisModes() {
     CHECK(r.bindings.size() == 1 && r.bindings[0].mode == AxisMode::PositiveHalf && r.bindings[0].curve == MouseCurve::Cubic);
 }
 
+// Learning characters (mcdu/GlyphLearn.hpp): a row is learned only when its characters and cells agree, a known picture is not added
+// twice, a corrected character takes the place of the sample that read it wrong, small samples are made from large ones, undo works.
+static void testGlyphLearn() {
+    using namespace lr::mcdu;
+    auto cell = [](int row, int col, int seed, float height = 18.f) {
+        DumpedCell d;
+        d.row = row, d.col = col;
+        d.sample.geo = {height, 12.f, -8.f};
+        for (size_t k = 0; k < d.sample.pix.size(); ++k) d.sample.pix[k] = static_cast<uint8_t>(((k * 7 + static_cast<size_t>(seed) * 131) % 5 == 0) ? 255 : 0);
+        return d;
+    };
+    GlyphBank bank;
+    std::vector<DumpedCell> cells = {cell(13, 3, 1), cell(13, 1, 2), cell(2, 0, 3)};
+    // columns come in screen order whatever the dump's order: col 1 is "A", col 3 is "B"
+    LearnReport r = learnRows(bank, cells, {{13, U"A B"}, {2, U"XY"}}, false);
+    CHECK(r.rowsUsed == 1 && r.added == 2 && r.skipped.size() == 1);
+    CHECK(bank.samples().size() == 2 && bank.samples()[0].ch == U'A' && bank.samples()[1].ch == U'B');
+    CHECK(bank.samples()[0].pix == cells[1].sample.pix);
+    // the same picture again: known, not added
+    r = learnRows(bank, cells, {{13, U"AB"}}, false);
+    CHECK(r.added == 0 && r.known == 2 && bank.samples().size() == 2);
+    // a '?' left in the text is not learned
+    r = learnRows(bank, {cell(5, 0, 4)}, {{5, U"?"}}, false);
+    CHECK(r.added == 0 && bank.samples().size() == 2);
+    // RW1A -> RW14: the picture that was learned as 'B' is really '4': the 'B' sample goes, a '4' comes
+    r = learnRows(bank, {cell(7, 0, 1)}, {{7, U"4"}}, false);
+    CHECK(r.added == 1 && r.removed == 1);
+    CHECK(bank.samples().size() == 2 && bank.samples()[0].ch == U'A' && bank.samples()[1].ch == U'4');
+    // a small sample made from a large one when the character has none
+    GlyphBank fresh;
+    r = learnRows(fresh, {cell(13, 0, 6)}, {{13, U"M"}}, true);
+    CHECK(r.added == 2 && r.smaller == 1 && fresh.samples().size() == 2);
+    if (fresh.samples().size() == 2) {
+        const GlyphSample& sm = fresh.samples()[1];
+        CHECK(sm.small && sm.ch == U'M' && std::fabs(sm.geo[0] - 14.f) < 0.6f && std::fabs(sm.geo[1] - 10.f) < 0.6f);
+        CHECK(*std::max_element(sm.pix.begin(), sm.pix.end()) == 255);
+    }
+    r = learnRows(fresh, {cell(13, 0, 7)}, {{13, U"M"}}, true);  // M has a small one now: none made
+    CHECK(r.smaller == 0);
+    // a character at its maximum: the closest sample makes room, the file does not grow
+    GlyphBank full;
+    for (size_t i = 0; i < kPerCharacter; ++i) {
+        GlyphSample s;
+        s.ch = U'E';
+        s.geo = {18.f, 12.f, -8.f};
+        for (size_t k = 0; k < s.pix.size(); ++k) s.pix[k] = static_cast<uint8_t>(k == i || k == i + 200 ? 255 : 0);
+        full.add(s);
+    }
+    r = learnRows(full, {cell(0, 0, 9)}, {{0, U"E"}}, false);
+    CHECK(r.replaced == 1 && full.samples().size() == kPerCharacter);
+    // saved with a copy of what was there; undo puts it back; undo of the first save removes the file
+    const std::string dir = "/tmp/lr-glyph-learn-test";
+    std::filesystem::remove_all(dir);
+    const std::string path = dir + "/sub/glyphs.bin";
+    std::string err;
+    CHECK(saveBankWithBackup(bank, path, err));
+    CHECK(hasBankBackup(path) && std::filesystem::file_size(path + ".bak") == 0);
+    CHECK(saveBankWithBackup(fresh, path, err));
+    GlyphBank back;
+    CHECK(back.load(path, err) && back.samples().size() == fresh.samples().size());
+    CHECK(restoreBankBackup(path, err) && back.load(path, err) && back.samples().size() == bank.samples().size());
+    CHECK(!hasBankBackup(path) && !restoreBankBackup(path, err));
+    CHECK(saveBankWithBackup(bank, path, err) && restoreBankBackup(path, err) && std::filesystem::exists(path));
+    std::filesystem::remove_all(dir);
+    CHECK(toUtf8(toU32("RW14 °☐")) == "RW14 °☐");
+}
+
 int main() {
     testScreenEncoding();
     testInitAndLights();
     testKeys();
     testIniBuildsKeys();
     testScreenReader();
+    testGlyphLearn();
+    testWinwingWhitelist();
     testLights();
     testCurves();
     testAvionics();

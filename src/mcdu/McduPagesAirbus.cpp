@@ -607,9 +607,9 @@ void PageHost::buildAMedia(Frame& f) {
             prefsChanged_ = true;
         });
         label(s, 2, "TRACK");
-        s.put(4, 0, fit(upper(media_.title), 24), Color::Green);
+        s.put(4, 0, scrolling(media_.title, 24), Color::Green);
         label(s, 3, "ARTIST");
-        s.put(6, 0, fit(upper(media_.artist), 24), Color::Green);
+        s.put(6, 0, scrolling(media_.artist, 24), Color::Green);
         // only what the player can do: a radio stream has no shuffle or repeat and cannot skip
         label(s, 4, media_.hasShuffle ? "SHUFFLE" : "", media_.hasRepeat ? "REPEAT" : "");
         if (media_.hasShuffle) {
@@ -778,14 +778,12 @@ void PageHost::buildADirect(Frame& f) {
         s.putRight(2, fit(upper(directApps_[5]), 11) + ">", Color::Cyan);
         f.side(6, directApps_[5], [this, app = directApps_[5]] { runnerPress(app); });
     }
-    static const char* const kSites[5] = {"GOOGLE", "YOUTUBE", "WIKIPEDIA", "CHARTS", "STEAM"};
-    for (int kind = 0; kind < 5; ++kind) {
-        s.putRight(4 + kind * 2, std::string(kSites[kind]) + ">", Color::Cyan);
-        f.side(7 + kind, kSites[kind], [this, kind] {
-            if (scratch_.empty()) { say("TYPE FIRST"); return; }
-            if (kind == 3 && !validAirportCode(scratch_)) { say("FORMAT ERROR"); return; }
-            say(actions_.openUrl(desktop::searchAddress(kind, scratch_)) ? "OPENED IN BROWSER" : "BROWSER UNAVAILABLE");
-        });
+    for (size_t i = 0; i < webSearches_.size() && i < 5; ++i) {
+        const desktop::WebSearch& w = webSearches_[i];
+        if (w.name.empty() || w.address.empty()) continue;
+        const int k = static_cast<int>(i);
+        s.putRight(4 + k * 2, fit(upper(w.name), 11) + ">", Color::Cyan);
+        f.side(7 + k, w.name, [this, w] { openSearch(w, scratch_); });
     }
 }
 

@@ -529,6 +529,9 @@ ReadResult ScreenReader::read(const uint8_t* bgrx, int width, int height, int st
                 if (b < kCols && !cells[r][b].blank && !punctuation(cells[r][b].ch)) { cell.small = cells[r][b].small; break; }
             }
         }
+        res.rows[static_cast<size_t>(r)].assign(static_cast<size_t>(kCols), U' ');
+        for (int c = 0; c < kCols; ++c)
+            if (!cells[r][c].blank) res.rows[static_cast<size_t>(r)][static_cast<size_t>(c)] = cells[r][c].ch;
         // the unit has 24 columns; the Airbus scratchpad can use a 25th, then the line moves left by one
         const int first = kCols > 24 && !cells[r][kCols - 1].blank ? kCols - 24 : 0;
         // The CJ4 has 15 rows: its message line goes on the unit's last row while the scratchpad (between its brackets) is empty.

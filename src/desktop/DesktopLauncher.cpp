@@ -27,11 +27,6 @@ std::string encoded(const std::string& text) {
     return out;
 }
 
-std::string lower(std::string s) {
-    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
-
 // One call on a connection of its own: these are rare, and the thread that makes them keeps no bus open.
 template <typename Fill>
 bool callOnce(const char* destination, const char* path, const char* interface, const char* member, Fill&& fill) {
@@ -66,16 +61,20 @@ bool openWebAddress(const std::string& url) {
     });
 }
 
-std::string searchAddress(int kind, const std::string& text) {
-    const std::string q = encoded(lower(text));
-    switch (kind) {
-        case 0: return "https://www.google.com/search?q=" + q;
-        case 1: return "https://www.youtube.com/results?search_query=" + q;
-        case 2: return "https://en.wikipedia.org/w/index.php?search=" + q;
-        case 3: return "https://skyvector.com/airport/" + encoded(text);
-        case 4: return "https://store.steampowered.com/search/?term=" + q;
-        default: return {};
+std::string searchAddress(const std::string& address, const std::string& text) {
+    const std::string q = encoded(text);
+    std::string out;
+    bool placed = false;
+    for (size_t i = 0; i < address.size(); ++i) {
+        if (address[i] == '%' && i + 1 < address.size() && address[i + 1] == 's') {
+            out += q;
+            placed = true;
+            ++i;
+        } else {
+            out += address[i];
+        }
     }
+    return placed ? out : out + q;
 }
 
 }  // namespace lr::desktop

@@ -102,7 +102,7 @@ void Ui::drawLeverRecipes(const AxisCalibration* cal) {
         return false;
     };
     auto apply = [&](const LeverRecipe& r) {
-        applyLeverRecipe(r, engine, gateAt, draft_);
+        applyLeverRecipe(r, engine, gateAt, draft_, otherLeverEngines(ctx_.settings.ensureActive().bindings, draft_));
         cutoffCustom_ = r.cutoffMode == ZoneMode::Actions && (!r.onCutoff.empty() || !r.onCutoffLeave.empty());
     };
 
@@ -162,7 +162,7 @@ void Ui::drawLeverRecipes(const AxisCalibration* cal) {
     if (from) {
         fieldLabel("");
         ImGui::TextDisabled("From \"%s\"", from->title.c_str());
-        if (!leverMatchesRecipe(*from, engine, gateAt, draft_)) {
+        if (!leverMatchesRecipe(*from, engine, gateAt, draft_, otherLeverEngines(ctx_.settings.ensureActive().bindings, draft_))) {
             ImGui::SameLine();
             ImGui::TextColored(kYellow, "changed");
             ImGui::SameLine();
@@ -202,6 +202,11 @@ void Ui::drawLeverRecipes(const AxisCalibration* cal) {
 void Ui::drawCutoffZone() {
     const float fs = ImGui::GetFontSize();
     ReverseZone& r = draft_.reverse;
+    auto sharedLevers = [&] {  // the profile's other throttle levers, else the usual pair
+        std::vector<int> e = otherLeverEngines(ctx_.settings.ensureActive().bindings, draft_);
+        if (e.empty()) e.push_back(leverEngine(draft_) == 1 ? 2 : 1);
+        return e;
+    };
     enum { kNothing, kReverse, kCustom };
     const int mode = draft_.cutoffMode == ZoneMode::Reverse ? kReverse
                    : (cutoffCustom_ || !draft_.onCutoff.empty() || !draft_.onCutoffLeave.empty()) ? kCustom : kNothing;
@@ -227,7 +232,8 @@ void Ui::drawCutoffZone() {
                     if (!forThis || rec.cutoffMode != ZoneMode::Reverse) continue;
                     r = rec.reverse;
                     r.engine = leverEngine(draft_);
-                    r.otherEngine = rec.reverseShared ? (r.engine == 1 ? 2 : 1) : 0;
+                    r.others.clear();
+                    if (rec.reverseShared) r.others = sharedLevers();
                     break;
                 }
         }
@@ -254,17 +260,32 @@ void Ui::drawCutoffZone() {
     }
 
     // reverse thrust
-    bool shared = r.otherEngine > 0;
+    bool shared = !r.others.empty();
     fieldLabel("");
     ImGui::Checkbox("Only on the ground", &r.groundOnly);
     fieldLabel("");
-    if (ImGui::Checkbox("Shared with lever", &shared)) r.otherEngine = shared ? (r.engine == 1 ? 2 : 1) : 0;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("One reverse switch for both engines (an Airbus):\nreverse stays on while either lever is in its cut-off");
+    if (ImGui::Checkbox("Shared with levers", &shared)) {
+        r.others.clear();
+        if (shared) r.others = sharedLevers();
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("One reverse switch for all engines (an Airbus, a Boeing, the ES-30):\nreverse stays on while any of these levers is in its cut-off");
     if (shared) {
         ImGui::SameLine();
-        ImGui::SetNextItemWidth(fs * 2.5f);
-        ImGui::InputInt("##other_engine", &r.otherEngine, 0);
-        r.otherEngine = std::clamp(r.otherEngine, 1, 8);
+        std::string list;
+        for (int e : r.others) list += (list.empty() ? "" : ", ") + std::to_string(e);
+        if (!sharedEditing_) sharedText_ = list;  // shows the levers unless being typed in
+        ImGui::SetNextItemWidth(fs * 6);
+        ImGui::InputText("##other_engines", &sharedText_);
+        sharedEditing_ = ImGui::IsItemActive();
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            std::vector<int> picked;
+            for (char c : sharedText_)
+                if (c >= '1' && c <= '8' && c - '0' != r.engine && std::find(picked.begin(), picked.end(), c - '0') == picked.end()) picked.push_back(c - '0');
+            std::sort(picked.begin(), picked.end());
+            if (!picked.empty()) r.others = picked;
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("The other levers, by the first engine each one moves (THROTTLE3_... = 3)");
     }
     fieldLabel("Amount");
     ImGui::SetNextItemWidth(fs * 8);
@@ -298,14 +319,14 @@ void Ui::drawCutoffZone() {
     ImGui::TextUnformatted("What happens");
     ImGui::Indent(fs);
     ImGui::TextWrapped("1. The lever enters the cut-off: reverse switches on%s, if it is off.", r.groundOnly ? " (on the ground only)" : "");
-    ImGui::TextWrapped("2. Once the aircraft reports reverse, engine %d goes to %.0f.", r.engine, r.amount);
-    ImGui::TextWrapped("3. The lever leaves: engine %d goes to %.0f (reverse idle).", r.engine, r.idle);
-    if (r.otherEngine > 0) ImGui::TextWrapped("4. Reverse switches off once neither lever is in its cut-off.");
+    ImGui::TextWrapped("2. Once the aircraft reports reverse, the lever goes to %.0f.", r.amount);
+    ImGui::TextWrapped("3. The lever leaves: it goes to %.0f (reverse idle).", r.idle);
+    if (!r.others.empty()) ImGui::TextWrapped("4. Reverse switches off once no other lever is in its cut-off.");
     else ImGui::TextWrapped("4. Reverse switches off.");
     ImGui::TextDisabled("It never sends forward thrust: without reverse the lever stays at its cut-off value.");
     ImGui::Unindent(fs);
     if (ImGui::TreeNode("What it sends")) {
-        const std::string axis = leverAxisEvent(draft_);
+        const std::vector<std::string> axis = leverAxisEvents(draft_);
         for (int pass = 0; pass < 2; ++pass) {
             ImGui::TextDisabled(pass == 0 ? "Entering" : "Leaving");
             for (const auto& a : reverseZoneActions(r, axis, pass == 0)) {
@@ -783,9 +804,10 @@ void Ui::drawBindingsTab() {
             if (ImGui::SmallButton(names[k])) bindingsFilter_ = keys[k];
             if (on) ImGui::PopStyleColor();
         }
-        if (!twice.empty()) {
+        const size_t warned = static_cast<size_t>(std::count_if(twice.begin(), twice.end(), [](const DoubleBinding& d) { return !d.ignored; }));
+        if (warned > 0) {
             ImGui::SameLine(0, fsz);
-            ImGui::TextColored(kRed, "%zu bound twice with MSFS", twice.size());
+            ImGui::TextColored(kRed, "%zu bound twice with MSFS", warned);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Your MSFS control profile \"%s\" also acts on these buttons:\none press, two actions. Remove them there.", twice[0].msfsProfile.c_str());
         }
     }
@@ -877,9 +899,10 @@ void Ui::drawBindingsTab() {
                 ImGui::PopFont();
                 const DoubleBinding* dbl = twiceFor(i);
                 const ImVec2 dc(dotX, p0.y + rowH * 0.5f);
-                if (dbl) dl->AddCircleFilled(dc, fsz * 0.28f, ImGui::GetColorU32(kRed));
+                if (dbl) dl->AddCircleFilled(dc, fsz * 0.28f, ImGui::GetColorU32(dbl->ignored ? ui::palette::kTextDim : kRed));
                 if (ImGui::IsItemHovered() && (dbl || !b.enabled))
-                    ImGui::SetTooltip("%s%s", dbl ? ("MSFS also: " + dbl->msfsAction + " (\"" + dbl->msfsProfile + "\")").c_str() : "", b.enabled ? "" : (dbl ? "\nSwitched off" : "Switched off"));
+                    ImGui::SetTooltip("%s%s%s", dbl ? ("MSFS also: " + dbl->msfsAction + " (\"" + dbl->msfsProfile + "\")").c_str() : "", dbl && dbl->ignored ? " - ignored" : "",
+                                      b.enabled ? "" : (dbl ? "\nSwitched off" : "Switched off"));
                 bool askDelete = false;
                 if (ImGui::BeginPopup("row_menu")) {
                     if (ImGui::MenuItem("Edit")) selectBinding(i);
@@ -1203,6 +1226,21 @@ void Ui::drawBindingEditor() {
     }
 
     ImGui::SeparatorText("Options");
+    if (draft_.input.kind == input::InputKind::Button) {
+        bool hold = draft_.holdMs > 0;
+        if (ImGui::Checkbox("Hold to trigger", &hold)) draft_.holdMs = hold ? 1200 : 0;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Runs only when held this long. A shorter press does nothing.");
+        if (hold) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(fs * 6);
+            ImGui::InputInt("Time (ms)##hold", &draft_.holdMs, 100, 500);
+            draft_.holdMs = std::clamp(draft_.holdMs, 100, 10000);
+        }
+    }
+    if (draft_.input.kind == input::InputKind::Button) {
+        ImGui::Checkbox("Ignore \"bound twice\"", &draft_.allowTwice);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Your MSFS control profile also uses this button.\nTick it when both actions are wanted: it stays under Bound twice,\nwith a grey dot, and Home no longer warns about it.");
+    }
     if (!isAxis) ImGui::Checkbox("Repeat while held", &draft_.repeat);
     if (!isAxis && draft_.repeat) {
         ImGui::SameLine();

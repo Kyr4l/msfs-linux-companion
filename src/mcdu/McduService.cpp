@@ -640,6 +640,228 @@ void McduService::blankDevice() {
     }
 }
 
+// ---- learning the characters of a pop-out (mcdu/GlyphLearn.hpp) ----
+
+namespace {
+constexpr auto kTypeGap = std::chrono::milliseconds(150);      // between two key presses: each must reach the aircraft
+constexpr auto kTypeWait = std::chrono::seconds(4);            // for the scratchpad to show what was typed, or to clear
+constexpr auto kLearnWait = std::chrono::seconds(6);
+constexpr int kScratchRow = 13;                                // the scratchpad: the Airbus's last row, the CJ4's row 13
+const char32_t* const kTypedRows[] = {U"ABCDEFGHIJKLM", U"NOPQRSTUVWXYZ", U"1234567890./-"};
+
+std::optional<Key> keyForChar(char32_t c) {
+    if (c >= U'A' && c <= U'Z') return static_cast<Key>(static_cast<int>(Key::A) + static_cast<int>(c - U'A'));
+    if (c >= U'1' && c <= U'9') return static_cast<Key>(static_cast<int>(Key::D1) + static_cast<int>(c - U'1'));
+    if (c == U'0') return Key::D0;
+    if (c == U'.') return Key::Dot;
+    if (c == U'/') return Key::Slash;
+    if (c == U'-') return Key::PlusMinus;  // its first press on an empty or typed scratchpad is a minus
+    return std::nullopt;
+}
+int glyphsIn(const std::u32string& row) {
+    int n = 0;
+    for (char32_t c : row) n += c != U' ';
+    return n;
+}
+}  // namespace
+
+void McduService::startTypingLearn() {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        typingWanted_ = true;
+        typingCancel_ = false;
+        typingStatus_ = TypingLearn{true, false, 0, 0, "Starting"};
+    }
+    wake();
+}
+
+void McduService::cancelTypingLearn() {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        typingCancel_ = true;
+    }
+    wake();
+}
+
+McduService::TypingLearn McduService::typingLearn() const {
+    std::lock_guard<std::mutex> lock(m_);
+    return typingStatus_;
+}
+
+std::string McduService::screenReading() const {
+    std::lock_guard<std::mutex> lock(m_);
+    if (!sim_.active || !status_.simMode) return {};
+    return sim_.wt21 ? wt21Layout().name : sim_.iniBuildsKeys ? airbusLayout().name : "";
+}
+
+void McduService::learnPage(std::map<int, std::u32string> rows) {
+    LearnRequest r;
+    r.rows = std::move(rows);
+    r.fromHeld = true;
+    mirror_.learn(std::move(r));
+}
+
+std::optional<LearnReport> McduService::takeLearnReport() {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (typingStatus_.running) return std::nullopt;
+    }
+    return mirror_.takeLearnReport();
+}
+
+bool McduService::keyWorks(Key key) const {
+    uint16_t product;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        product = productId_;
+    }
+    if (activeSim_.iniBuildsKeys) return !iniBuildsKeyCode(key, product).empty();
+    if (activeSim_.wt21) return !wt21KeyEvent(key, product).empty();
+    return false;
+}
+
+void McduService::typingStep(Clock::time_point now) {
+    bool want, cancel;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        want = std::exchange(typingWanted_, false);
+        cancel = std::exchange(typingCancel_, false);
+    }
+    Typing& t = typing_;
+    if (want && t.phase == TypePhase::Idle) {
+        t = Typing{};
+        t.phase = TypePhase::Check;
+        t.next = now;
+    }
+    if (t.phase == TypePhase::Idle) return;
+    if (cancel) t.cancel = true;
+    if (now < t.next) return;
+    auto setStatus = [&](const std::string& text, bool running, bool failed = false) {
+        std::lock_guard<std::mutex> lock(m_);
+        typingStatus_.status = text;
+        typingStatus_.running = running;
+        typingStatus_.failed = failed;
+        typingStatus_.step = static_cast<int>(t.chunk);
+        typingStatus_.steps = static_cast<int>(t.chunks.size());
+    };
+    auto finish = [&](const std::string& text, bool failed) {
+        t.phase = TypePhase::Idle;
+        setStatus(text, false, failed);
+        mirror_.takeLearnReport();  // the typing's own: not for the page
+    };
+    if (!simOwns() || !(activeSim_.iniBuildsKeys || activeSim_.wt21)) return finish("Aircraft not loaded", true);
+    std::vector<std::u32string> rows;
+    const bool have = mirror_.rows(rows) && static_cast<int>(rows.size()) > kScratchRow;
+    const int glyphs = have ? glyphsIn(rows[kScratchRow]) : -1;
+    const std::u32string& chunk = t.chunk < t.chunks.size() ? t.chunks[t.chunk] : std::u32string();
+    auto label = [&] { return activeSim_.wt21 ? U"[" + chunk + U"]" : chunk; };  // the CJ4 draws its scratchpad between brackets
+    auto clearThen = [&](const std::string& failure) {  // wait for the last key to show, then clear what is there
+        if (!failure.empty() && t.failure.empty()) t.failure = failure;
+        t.phase = TypePhase::Settle;
+        t.next = now + std::chrono::milliseconds(600);
+    };
+    switch (t.phase) {
+    case TypePhase::Idle: break;
+    case TypePhase::Check: {
+        if (!have) return finish("Pop out the MCDU first", true);
+        // an empty scratchpad: nothing on the Airbus, the two brackets on the CJ4
+        t.baseline = glyphs;
+        if (glyphs != (activeSim_.wt21 ? 2 : 0)) return finish("Clear the scratchpad first", true);
+        for (const char32_t* text : kTypedRows) {
+            std::u32string row;
+            for (const char32_t* c = text; *c; ++c)
+                if (const auto k = keyForChar(*c); k && keyWorks(*k)) row += *c;
+            if (!row.empty()) t.chunks.push_back(row);
+        }
+        if (t.chunks.empty()) return finish("Keys not known for this aircraft", true);
+        t.phase = TypePhase::Press;
+        t.pressed = 0;
+        setStatus("Typing", true);
+        break;
+    }
+    case TypePhase::Press:
+        if (t.cancel) { clearThen(""); break; }
+        if (t.pressed < chunk.size()) {
+            handleKey(*keyForChar(chunk[t.pressed]));
+            ++t.pressed;
+            t.next = now + kTypeGap;
+        } else {
+            t.phase = TypePhase::WaitShown;
+            t.deadline = now + kTypeWait;
+            t.stable = 0;
+            t.lastRow.clear();
+            t.next = now + kTypeGap;
+            setStatus("Reading", true);
+        }
+        break;
+    case TypePhase::WaitShown:
+        if (have && glyphs == t.baseline + static_cast<int>(chunk.size())) {
+            t.stable = rows[kScratchRow] == t.lastRow ? t.stable + 1 : 0;  // the same twice: the page has settled
+            t.lastRow = rows[kScratchRow];
+            if (t.stable >= 2) {
+                LearnRequest r;
+                r.rows[kScratchRow] = label();
+                r.smallFromLarge = true;
+                mirror_.takeLearnReport();
+                mirror_.learn(std::move(r));
+                t.phase = TypePhase::WaitLearned;
+                t.deadline = now + kLearnWait;
+            }
+        } else if (now >= t.deadline) {
+            clearThen("Letters not shown: pop out your seat's MCDU");
+        }
+        t.next = now + std::chrono::milliseconds(100);
+        break;
+    case TypePhase::WaitLearned:
+        if (auto r = mirror_.takeLearnReport()) {
+            t.added += r->added + r->replaced;
+            if (!r->error.empty()) clearThen(r->error);
+            else if (r->rowsUsed == 0) clearThen("Letters misread");
+            else clearThen("");
+        } else if (now >= t.deadline) {
+            clearThen("Save failed");
+        } else {
+            t.next = now + std::chrono::milliseconds(100);
+        }
+        break;
+    case TypePhase::Settle:
+        t.clearCount = have ? std::max(0, glyphs - t.baseline) : 0;  // what is there, not what was typed: a lost key press is not cleared twice
+        t.pressed = 0;
+        t.phase = TypePhase::Clear;
+        setStatus("Clearing", true);
+        break;
+    case TypePhase::Clear:
+        if (t.pressed < static_cast<size_t>(t.clearCount)) {
+            handleKey(Key::Clr);
+            ++t.pressed;
+            t.next = now + kTypeGap;
+        } else {
+            t.phase = TypePhase::WaitCleared;
+            t.deadline = now + kTypeWait;
+            t.next = now + kTypeGap;
+        }
+        break;
+    case TypePhase::WaitCleared:
+        if (have && glyphs == t.baseline) {
+            if (!t.failure.empty()) return finish(t.failure, true);
+            if (t.cancel) return finish("Cancelled", false);
+            if (++t.chunk < t.chunks.size()) {
+                t.phase = TypePhase::Press;
+                t.pressed = 0;
+                setStatus("Typing", true);
+                t.next = now + kTypeGap;
+            } else {
+                return finish(std::to_string(t.added) + " samples added", false);
+            }
+        } else if (now >= t.deadline) {
+            return finish("Scratchpad not cleared: check the MCDU", true);
+        } else {
+            t.next = now + std::chrono::milliseconds(100);
+        }
+        break;
+    }
+}
+
 void McduService::run() {
     setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), 10);  // the simulator goes first
     lastKey_ = Clock::now();
@@ -717,6 +939,7 @@ void McduService::run() {
         }
         // the switch key held long enough
         if (switch_.tick(now) == SwitchKey::Action::Toggle) toggleDesktop();
+        typingStep(now);
 
         // sleep: never while the aircraft owns the unit
         const bool canSleep = !simOwns() && active_.sleepMinutes > 0;
@@ -795,6 +1018,7 @@ void McduService::run() {
         if (holdStart_ != Clock::time_point{}) until = std::min(until, nextRepeat_);
         if (clrLongAt_ != Clock::time_point{}) until = std::min(until, clrLongAt_);
         if (const auto due = switch_.due()) until = std::min(until, *due);
+        if (typing_.phase != TypePhase::Idle) until = std::min(until, std::max(typing_.next, now + std::chrono::milliseconds(20)));
         if (fd_ >= 0 && active_.autoBrightness) until = std::min(until, now + std::chrono::seconds(1));  // the room light, once a second
         if (!simOwns() && !sleeping_ && pages_.wantsWeather() && !pages_.homeAirport().empty()) until = std::min(until, std::max(nextWeather_, Clock::now() + std::chrono::seconds(1)));
         if (activeSim_.active && activeSim_.simBridge && !link_.connected()) until = std::min(until, now + std::chrono::seconds(1));

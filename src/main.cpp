@@ -18,6 +18,11 @@
 #include <thread>
 
 #include <GLFW/glfw3.h>
+#ifdef LR_HAVE_WAYLAND
+#define GLFW_EXPOSE_NATIVE_WAYLAND
+#include <GLFW/glfw3native.h>
+#include <wayland-client.h>
+#endif
 #include <nlohmann/json.hpp>
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -60,6 +65,41 @@ bool parseNumber(const char* text, long lo, long hi, int base, long& out) {
 
 volatile std::sig_atomic_t g_signalled = 0;
 double g_lastActivity = 0;  // GLFW time of the last input event on the window (main thread only)
+// The fastest connected screen's refresh rate: input never draws faster (main thread only; read again when a screen comes or goes).
+int g_screenHz = 0;
+#ifdef LR_HAVE_WAYLAND
+// Wayland: the compositor says when the screen the window is on is ready for the next frame (wl_surface.frame), at that screen's own
+// rate, and says nothing while the window is hidden. Asked for before each swap; input draws when it comes (main thread only).
+wl_callback* g_frameCb = nullptr;
+bool g_frameReady = true;
+void onFrameDone(void*, wl_callback* cb, uint32_t) {
+    if (cb == g_frameCb) g_frameCb = nullptr;
+    wl_callback_destroy(cb);
+    g_frameReady = true;
+}
+const wl_callback_listener kFrameListener = {onFrameDone};
+void askForFrame(GLFWwindow* window) {
+    if (g_frameCb) return;  // one asked for already
+    wl_surface* surface = glfwGetWaylandWindow(window);
+    if (!surface) return;
+    g_frameCb = wl_surface_frame(surface);
+    if (!g_frameCb) return;
+    g_frameReady = false;
+    wl_callback_add_listener(g_frameCb, &kFrameListener, nullptr);
+}
+void forgetFrame() {  // the window is going away
+    if (g_frameCb) wl_callback_destroy(g_frameCb);
+    g_frameCb = nullptr;
+    g_frameReady = true;
+}
+#endif
+int fastestScreenHz() {
+    int count = 0, best = 0;
+    GLFWmonitor** monitors = glfwGetMonitors(&count);
+    for (int i = 0; i < count; ++i)
+        if (const GLFWvidmode* mode = glfwGetVideoMode(monitors[i])) best = std::max(best, mode->refreshRate);
+    return best > 0 ? std::clamp(best, 30, 360) : 60;
+}
 // what woke the window loop, per kind of event; written to the session log every 10 s (cursor, button, scroll, key, char, focus, enter)
 unsigned g_eventCount[7] = {};
 void noteActivity(int kind) {
@@ -285,6 +325,9 @@ int main(int argc, char** argv) {
     haptics::HapticsEngine hapticsEngine(bridge, winwing);
     desktop::DesktopService desktopService(bridge, engine, winwing);
     app::AppContext ctx(bridge, engine, input, hapticsEngine, winwing);
+    // A one-shot run (--read, --fire ...) beside the user's own copy leaves the lights alone: its dynamic lights would take the
+    // devices' light mode over and give them their stored colours back when it exits, under the running copy's feet.
+    if (oneShot) ctx.lights.reset();
     ctx.desktop = &desktopService;
     plugin::PluginManager plugins;
     ctx.plugins = &plugins;
@@ -665,7 +708,9 @@ int main(int argc, char** argv) {
         }
         LOG_INFO("GLFW platform: %s", plat == GLFW_PLATFORM_WAYLAND ? "Wayland" : plat == GLFW_PLATFORM_X11 ? "X11" : "other");
         glfwMakeContextCurrent(window);
-        glfwSwapInterval(1);
+        // Wayland: a swap that waits for the screen blocks for as long as the window is hidden (covered, another desktop), and the
+        // whole window hangs ("not responding"). The loop below paces the frames itself, so the swap does not wait there.
+        glfwSwapInterval(plat == GLFW_PLATFORM_WAYLAND ? 0 : 1);
 
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
@@ -697,6 +742,11 @@ int main(int argc, char** argv) {
             }
         });
         glfwSetCursorEnterCallback(window, [](GLFWwindow*, int) { noteActivity(6); });
+        g_screenHz = fastestScreenHz();
+#ifdef LR_HAVE_WAYLAND
+        const bool waylandFrames = plat == GLFW_PLATFORM_WAYLAND;
+#endif
+        glfwSetMonitorCallback([](GLFWmonitor*, int) { g_screenHz = fastestScreenHz(); });
         g_lastActivity = glfwGetTime();
         // The window is the least important thread of this program: input, the bridge and vibration keep their priority, the
         // UI yields to the simulator when the machine is busy.
@@ -705,6 +755,9 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_Init("#version 330");
 
         app::Ui ui(ctx);
+        // per window: glfwInit starts its clock at 0 again, so a time kept from the window before (closed to the tray) would make
+        // the first wait last as long as that window was open (the window hung, drawing nothing, for half an hour)
+        double lastFrameAt = 0;
         double statStart = glfwGetTime();
         unsigned frames = 0;
         while (!glfwWindowShouldClose(window) && !g_signalled && !ctx.quitRequested) {
@@ -729,7 +782,30 @@ int main(int argc, char** argv) {
             }
             const double idleFor = glfwGetTime() - g_lastActivity;
             const bool lively = idleFor < 1.0 || glfwGetTime() < 4.0;  // the first seconds: devices and the sim are being found
-            glfwWaitEventsTimeout(lively ? 1.0 / 30.0 : 0.25);
+            // Frames are paced by the clock. A wait also returns for the compositor's own events (on Wayland, every frame shown),
+            // which kept the window drawing at the screen's rate with nothing happening; only input ends the wait early.
+            {
+                const double until = std::min(lastFrameAt + (lively ? 1.0 / 30.0 : 0.25), glfwGetTime() + 0.25);  // never longer than a frame
+                const double activityBefore = g_lastActivity;
+                double end = until;
+                for (double t = glfwGetTime(); t < end; t = glfwGetTime()) {
+                    glfwWaitEventsTimeout(end - t);
+                    if (glfwWindowShouldClose(window)) break;
+                    // input draws at once, but not faster than the screen refreshes: a moving mouse sends hundreds of events a second.
+                    // Wayland: when the compositor says the window's screen is ready (100 ms at most); elsewhere: the fastest screen's rate.
+                    if (g_lastActivity != activityBefore) {
+#ifdef LR_HAVE_WAYLAND
+                        if (waylandFrames) {
+                            if (g_frameReady) break;
+                            end = std::min(end, lastFrameAt + 0.1);
+                            continue;
+                        }
+#endif
+                        end = std::min(end, lastFrameAt + 1.0 / g_screenHz);
+                    }
+                }
+                lastFrameAt = glfwGetTime();
+            }
             if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
                 if (ctx.dirty) ctx.save();
                 glfwWaitEventsTimeout(0.5);
@@ -750,6 +826,9 @@ int main(int argc, char** argv) {
             glClearColor(clear.x, clear.y, clear.z, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+#ifdef LR_HAVE_WAYLAND
+            if (waylandFrames) askForFrame(window);  // before the swap: the callback belongs to the frame it commits
+#endif
             glfwSwapBuffers(window);
         }
         winState.maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE;
@@ -758,6 +837,9 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplGlfw_Shutdown();
         ImGui::DestroyContext();
+#ifdef LR_HAVE_WAYLAND
+        forgetFrame();
+#endif
         glfwDestroyWindow(window);
         glfwTerminate();
         if (ctx.dirty) ctx.save();

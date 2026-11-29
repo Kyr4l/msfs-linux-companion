@@ -9,7 +9,7 @@ namespace lr::desktop {
 bool showInKRunner(const std::string& text);
 bool openWebAddress(const std::string& url);
 
-// The address of a search. `kind`: 0 Google, 1 YouTube, 2 Wikipedia, 3 airport charts (`text` is an airport code), 4 Steam store.
-std::string searchAddress(int kind, const std::string& text);
+// The address of a search: every %s of `address` becomes the text typed, made safe for an address (added at the end when there is none).
+std::string searchAddress(const std::string& address, const std::string& text);
 
 }  // namespace lr::desktop

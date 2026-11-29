@@ -7,6 +7,7 @@
 #include <chrono>
 #include <deque>
 #include <functional>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -83,6 +84,26 @@ public:
 
     Screen screen() const;
     ServiceStatus status() const;
+
+    // Learning the characters of an MCDU read off its pop-out (mcdu/GlyphLearn.hpp, mcdu/ScreenMirror.hpp).
+    struct TypingLearn {
+        bool running = false, failed = false;
+        int step = 0, steps = 0;  // for a progress bar
+        std::string status;       // what it does now, or how it ended
+    };
+    // Types the letters, digits and . / - into the scratchpad a row at a time, learns each row, clears it again. Only
+    // scratchpad keys and CLR are pressed, and only as many CLR as characters it typed.
+    void startTypingLearn();
+    void cancelTypingLearn();  // stops after clearing what it typed
+    TypingLearn typingLearn() const;
+    std::string screenReading() const;  // the MCDU read off a pop-out now: "Airbus" (iniBuilds), "CJ4"; "" for none
+    void holdPage() { mirror_.hold(); }
+    void releasePage() { mirror_.release(); }
+    bool heldRows(std::vector<std::u32string>& rows) const { return mirror_.heldRows(rows); }
+    void learnPage(std::map<int, std::u32string> rows);  // the held page as it really reads
+    void undoLearn() { mirror_.undoLearn(); }
+    std::optional<LearnReport> takeLearnReport();  // nothing while the typing runs: it takes them
+    SampleFileInfo sampleFile() const { return mirror_.sampleFile(); }
     // What the keys of the unit changed (BRT and DIM, the disk shown, the refresh rate ...) goes into `cfg`; true when there was something.
     bool applyRuntimePrefs(desktop::McduConfig& cfg);
     void stop();
@@ -112,6 +133,8 @@ private:
     void blankDevice();
     void applyFont();  // sends the chosen font when it is not the one the unit has
     void stepBrightness(bool up);  // BRT / DIM: one step of the screen level
+    void typingStep(Clock::time_point now);  // the typing of startTypingLearn(), a step at a time
+    bool keyWorks(Key key) const;            // the loaded aircraft has this key
 
     Hooks hooks_;
     mutable std::mutex m_;
@@ -136,12 +159,25 @@ private:
     ServiceStatus status_;
     desktop::McduConfig runtimePrefs_;
     bool runtimeChanged_ = false;
+    bool typingWanted_ = false, typingCancel_ = false;
+    TypingLearn typingStatus_;
 
     // the service thread only
     PageHost pages_;
     SimLink link_;
     ScreenMirror mirror_;  // the iniBuilds Airbuses: the text read off their pop-out window
     bool mirrorShown_ = false;
+    enum class TypePhase { Idle, Check, Press, WaitShown, WaitLearned, Settle, Clear, WaitCleared };
+    struct Typing {
+        TypePhase phase = TypePhase::Idle;
+        std::vector<std::u32string> chunks;  // what is typed, a row at a time
+        size_t chunk = 0, pressed = 0;
+        int baseline = 0, clearCount = 0, stable = 0, added = 0;
+        std::u32string lastRow;
+        std::string failure;                 // set: say this once the scratchpad is clear again
+        bool cancel = false;
+        Clock::time_point next{}, deadline{};
+    } typing_;
     AvionicsPages avionics_;  // an aircraft without an MCDU: the companion's own pages
     bool waypointsWanted_ = false;  // the F-PLN page asked the sim for the waypoint names
     bool avionicsWatched_ = false;

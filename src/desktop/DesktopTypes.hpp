@@ -62,6 +62,13 @@ struct Shortcut {
 
 inline constexpr int kShortcutSlots = 12;
 inline constexpr int kDirectApps = 6;
+inline constexpr int kWebSearches = 5;  // the Direct To page's right side keys
+
+// A web search of the Direct To page: its name on the key, and the address it opens, %s standing for the text typed.
+struct WebSearch {
+    std::string name, address;
+    bool operator==(const WebSearch&) const = default;
+};
 inline constexpr int kCommsSlots = 1;  // the Comms page: the fourth side key is yours, the others control the sound
 
 inline constexpr int kCurvePoints = 4;
@@ -101,6 +108,7 @@ struct McduConfig {
     std::vector<Shortcut> commsShortcuts;   // the Comms page (ATC COMM): the shortcut of its fourth side key
     std::string commsApp = "goofcord";      // the voice program the Comms page mutes and deafens
     std::vector<std::string> directApps;    // the Direct To page (DIR): what its left side keys open; empty = the built-in set
+    std::vector<WebSearch> webSearches;     // the Direct To page: its right side keys; empty = the built-in set
     std::string homeAirport;                // the Weather page (AIRPORT): four letters, empty = none yet
     bool netBits = false;                   // the Comms page shows Mbit/s instead of MB/s
     std::string systemLook = "list";        // the System page: "list" or "bars"
@@ -123,7 +131,7 @@ struct McduConfig {
     bool isDefault() const {
         const McduConfig d;
         return screenPercent == d.screenPercent && keysPercent == d.keysPercent && ledPercent == d.ledPercent && autoBrightness == d.autoBrightness && autoScreen == d.autoScreen && autoKeys == d.autoKeys && autoLeds == d.autoLeds &&
-               sleepMinutes == d.sleepMinutes && keyboardLayout == d.keyboardLayout && shortcuts.empty() && shortcuts2.empty() && commsShortcuts.empty() && directApps.empty() && commsApp == d.commsApp && homeAirport.empty() && !netBits && systemLook == d.systemLook && gpuView == d.gpuView &&
+               sleepMinutes == d.sleepMinutes && keyboardLayout == d.keyboardLayout && shortcuts.empty() && shortcuts2.empty() && commsShortcuts.empty() && directApps.empty() && webSearches.empty() && commsApp == d.commsApp && homeAirport.empty() && !netBits && systemLook == d.systemLook && gpuView == d.gpuView &&
                diskView == d.diskView && diskMount.empty() && gpuIndex == 0 && refreshSeconds == d.refreshSeconds && !clockUtc && !clock12h && !mediaVolumeAll && font == d.font && loadColors == d.loadColors && pageStyle == d.pageStyle && avionicsTemp == d.avionicsTemp && avionicsFuel == d.avionicsFuel &&
                switchKey == d.switchKey && switchHold == d.switchHold;
     }

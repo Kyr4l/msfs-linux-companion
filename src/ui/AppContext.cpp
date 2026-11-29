@@ -6,9 +6,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
+
+#include <linux/input.h>
 
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -35,6 +38,142 @@ void AppContext::pushProfileToEngine() {
         engine.setProfile(std::make_shared<Profile>(settings.ensureActive()));
     }
     refreshWatches();
+    pushLights();
+}
+
+const LightDevice* AppContext::lightKeyFor(const Binding& b, int& keyIndex) {
+    keyIndex = -1;
+    if (!lightDevicesLoaded) {
+        lightDevices = loadLightDevices();
+        lightDevicesLoaded = true;
+    }
+    if (b.input.kind != input::InputKind::Button) return nullptr;
+    for (const auto& d : lightDevices) {
+        if (d.keys.empty() || !d.liveColors) continue;
+        char prefix[16];
+        snprintf(prefix, sizeof prefix, "%04x:%04x:", d.vendor, d.product);
+        if (b.input.device.rfind(prefix, 0) != 0) continue;
+        int idx = input.buttonIndex(b.input.device, b.input.code);
+        if (idx < 0 && b.input.code >= BTN_JOYSTICK) idx = b.input.code - BTN_JOYSTICK;  // the device is not plugged in right now
+        for (size_t k = 0; k < d.keys.size(); ++k)
+            if (d.keys[k].button == idx + 1) {
+                keyIndex = static_cast<int>(k);
+                return &d;
+            }
+    }
+    return nullptr;
+}
+
+// The variable a binding sets, which its light's bound states read: the first L: variable it sets or toggles.
+static std::string boundVariable(const Binding& b) {
+    for (const auto& a : b.onPress)
+        if ((a.kind == ActionKind::LVarSet || a.kind == ActionKind::LVarToggle) && !a.name.empty()) return a.name;
+    return {};
+}
+
+void AppContext::pushLights() {
+    if (!lights) return;  // a one-shot run (main.cpp)
+    if (!lightDevicesLoaded) {
+        lightDevices = loadLightDevices();
+        lightDevicesLoaded = true;
+    }
+    std::vector<DynamicLights::Device> devices;
+    const Profile& p = settings.ensureActive();
+    for (const auto& b : p.bindings) {
+        if (!b.enabled || !b.light) continue;
+        int k = -1;
+        const LightDevice* d = lightKeyFor(b, k);
+        if (!d || k < 0 || d->states.empty()) continue;
+        const std::string key = [&] { char s[16]; snprintf(s, sizeof s, "%04x:%04x", d->vendor, d->product); return std::string(s); }();
+        auto dev = std::find_if(devices.begin(), devices.end(), [&](const auto& x) { return x.key == key; });
+        if (dev == devices.end()) {
+            DynamicLights::Device nd;
+            nd.key = key;
+            nd.device = d->device;
+            nd.family = d->family;
+            nd.savedOffset = d->states[d->normalState].offset;
+            nd.ledCount = d->leds.size();
+            nd.normalMode = static_cast<int>(d->normalState);
+            devices.push_back(nd);
+            dev = devices.end() - 1;
+        }
+        DynamicLights::Led led;
+        for (size_t i = 0; i < d->leds.size(); ++i)
+            if (d->leds[i].id == d->keys[static_cast<size_t>(k)].led) led.index = i;
+        const std::string bound = boundVariable(b);
+        led.states = b.light->states;
+        if (!led.states.empty() && led.states.back().variable.empty()) led.states.back().variable = bound;  // the last state (ON) reads the binding's variable; another one left empty never lights
+        led.input = b.input;
+        led.otherwise = b.light->otherwise;
+        led.other = {b.light->r, b.light->g, b.light->b, b.light->level};
+        auto same = std::find_if(dev->lit.begin(), dev->lit.end(), [&](const auto& x) { return x.index == led.index; });
+        if (same == dev->lit.end()) dev->lit.push_back(led);  // two bindings on one key: the first one lights it
+    }
+    // the profile's light profile: the colours of every LED while it flies (the state the device normally shows)
+    if (!p.lightProfile.empty()) {
+        std::error_code ec;  // every edit passes here: the file is read again only when it changed
+        const auto stamp = std::filesystem::last_write_time(configDir() + "/light-profiles.json", ec);
+        if (!ec && stamp != lightProfilesStamp_) {
+            lightProfilesCache_ = loadLightProfiles();
+            lightProfilesStamp_ = stamp;
+        }
+        for (const auto& lp : lightProfilesCache_) {
+            if (lp.name != p.lightProfile) continue;
+            for (const auto& d : lightDevices) {
+                char key[16];
+                snprintf(key, sizeof key, "%04x:%04x", d.vendor, d.product);
+                if (lp.device != key || !d.liveColors || d.states.empty() || lp.states.size() != d.states.size() || lp.states[d.normalState].size() != d.leds.size()) continue;
+                auto dev = std::find_if(devices.begin(), devices.end(), [&](const auto& x) { return x.key == key; });
+                if (dev == devices.end()) {
+                    DynamicLights::Device nd;
+                    nd.key = key;
+                    nd.device = d.device;
+                    nd.family = d.family;
+                    nd.savedOffset = d.states[d.normalState].offset;
+                    nd.ledCount = d.leds.size();
+                    nd.normalMode = static_cast<int>(d.normalState);
+                    devices.push_back(nd);
+                    dev = devices.end() - 1;
+                }
+                dev->base = lp.states[d.normalState];
+            }
+        }
+    }
+    // passed on only when it changed
+    std::string fp = settings.dynamicLights ? "1" : "0";
+    for (const auto& d : devices) {
+        fp += "|base";
+        for (const auto& c : d.base) fp += "," + std::to_string(c.r) + "." + std::to_string(c.g) + "." + std::to_string(c.b) + "." + std::to_string(c.level);
+    }
+    for (const auto& d : devices)
+        for (const auto& l : d.lit) {
+            fp += "|" + d.key + ":" + std::to_string(l.index) + ":" + l.otherwise;
+            for (const auto& s : l.states) fp += "," + s.variable + (s.invert ? "!" : "") + std::to_string(s.r) + "." + std::to_string(s.g) + "." + std::to_string(s.b) + "." + std::to_string(s.level);
+            fp += "," + std::to_string(l.other.r) + "." + std::to_string(l.other.g) + "." + std::to_string(l.other.b) + "." + std::to_string(l.other.level);
+        }
+    // lights with a brightness only (the stick): the profile's own conditions, else everyone's, else the defaults
+    std::vector<DynamicLights::LevelDevice> levels;
+    for (const auto& d : lightDevices) {
+        if (d.driver != "winwing" || d.levels.empty() || !d.keys.empty()) continue;
+        char key[16];
+        snprintf(key, sizeof key, "%04x:%04x", d.vendor, d.product);
+        const LightLevel& lv = d.levels.front();
+        DynamicLights::LevelDevice ld;
+        ld.key = key;
+        ld.device = lv.device, ld.family = lv.family, ld.index = lv.index;
+        for (const auto& s : d.settings)
+            if (s.name == lv.setting && s.kind == "percent") ld.savedDevice = s.device, ld.savedFamily = s.family, ld.savedOffset = s.offset, ld.savedByte = s.byte;
+        auto own = p.levelLights.find(key);
+        auto all = settings.levelLights.find(key);
+        ld.cfg = own != p.levelLights.end() ? own->second : all != settings.levelLights.end() ? all->second : defaultLevelLights();
+        fp += "|level:" + ld.key + ":" + ld.cfg.otherwise + std::to_string(ld.cfg.otherLevel) + (ld.cfg.followPanel ? "f" : "") + std::to_string(ld.cfg.lowest) + "s" + std::to_string(ld.cfg.strobeRate);
+        for (const auto& r : ld.cfg.rules) fp += "," + std::to_string(r.on) + r.variable + r.pattern + std::to_string(r.level) + r.name;
+        levels.push_back(ld);
+    }
+    if (fp == pushedLights_) return;
+    pushedLights_ = fp;
+    lights->setConfig(std::move(devices), settings.dynamicLights);
+    lights->setLevelConfig(std::move(levels));
 }
 
 const Guide* AppContext::guideFor(const std::string& aircraft) const {

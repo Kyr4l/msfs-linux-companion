@@ -170,6 +170,24 @@ inline void fieldLabel(const char* text) {
     ImGui::SameLine(ImGui::GetFontSize() * 11.0f);
 }
 
+// A percentage: a slider and a number field beside it, kept in sync (the field's arrows step by 5). `unknown` shows "--" on the slider
+// until the value is moved. True when the value changed.
+inline bool percentField(const char* id, int* pct, float sliderWidth, bool unknown = false) {
+    ImGui::PushID(id);
+    ImGui::SetNextItemWidth(sliderWidth);
+    bool changed = ImGui::SliderInt("##slider", pct, 0, 100, unknown ? "--" : "%d%%", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.5f);
+    if (ImGui::InputInt("##number", pct, 5, 10)) {
+        *pct = std::clamp(*pct, 0, 100);
+        changed = true;
+    }
+    ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
+    ImGui::TextUnformatted("%");
+    ImGui::PopID();
+    return changed;
+}
+
 inline bool actionKindCombo(const char* label, ActionKind& kind) {
     static const ActionKind kinds[] = {ActionKind::SimEvent, ActionKind::InputEvent, ActionKind::InputEventToggle, ActionKind::HEvent,
                                        ActionKind::LVarSet, ActionKind::LVarToggle, ActionKind::CalcCode, ActionKind::Delay, ActionKind::Plugin};

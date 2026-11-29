@@ -38,7 +38,7 @@ static void sameBindings(const Profile& a, const Profile& b) {
         const Binding &x = a.bindings[i], &y = b.bindings[i];
         CHECK(x.label == y.label);
         CHECK(x.input == y.input);
-        CHECK(x.enabled == y.enabled && x.repeat == y.repeat && x.repeatDelayMs == y.repeatDelayMs && x.repeatIntervalMs == y.repeatIntervalMs);
+        CHECK(x.enabled == y.enabled && x.repeat == y.repeat && x.repeatDelayMs == y.repeatDelayMs && x.repeatIntervalMs == y.repeatIntervalMs && x.holdMs == y.holdMs && x.allowTwice == y.allowTwice);
         CHECK(x.onPress.size() == y.onPress.size() && x.onRelease.size() == y.onRelease.size());
         for (size_t k = 0; k < x.onPress.size() && k < y.onPress.size(); ++k)
             CHECK(x.onPress[k].kind == y.onPress[k].kind && x.onPress[k].name == y.onPress[k].name && x.onPress[k].value == y.onPress[k].value);
@@ -217,6 +217,61 @@ int main(int argc, char** argv) {
         std::ofstream(f) << R"({"mcdu": {"switch_key": "menu"}})";
         Settings u;
         CHECK(loadSettings(f.string(), u, err) && u.mcdu.switchKey == 25);
+    }
+    {  // a button's dynamic light: kept with its binding, read back the same; a binding without one has none
+        std::string err;
+        const fs::path f = tmp / "light.json";
+        Settings s;
+        Profile& p = s.ensureActive();
+        Binding b;
+        b.input.device = "4098:b970:WINCTRL URSA MINOR Combat Throttle Metal.EX";
+        b.input.code = 288;
+        b.onPress.push_back({ActionKind::LVarToggle, "A32NX_OVHD_APU_START_PB_IS_ON", 0});
+        BindingLight l;
+        l.preset = "airbus_avail";
+        l.states.push_back({"AVAIL", "A32NX_OVHD_APU_START_PB_IS_AVAILABLE", false, 0x00, 0xff, 0x28, 230});
+        l.states.push_back({"ON", "", false, 0x00, 0x50, 0xff, 200});
+        l.otherwise = "colour";
+        l.r = 0x12, l.g = 0x34, l.b = 0x56, l.level = 99;
+        b.light = l;
+        p.bindings.push_back(b);
+        p.bindings.push_back(Binding{});
+        s.dynamicLights = false;
+        CHECK(saveSettings(f.string(), s, err));
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err));
+        const Profile& q = t.ensureActive();
+        CHECK(q.bindings.size() == 2 && q.bindings[0].light && *q.bindings[0].light == l && !q.bindings[1].light && !t.dynamicLights);
+    }
+    {  // the stick's dynamic light: everyone's, and one profile's own, read back the same
+        std::string err;
+        const fs::path f = tmp / "level.json";
+        Settings s;
+        LevelLights all = defaultLevelLights();
+        all.otherwise = "steady";
+        all.otherLevel = 35;
+        all.lowest = 5;
+        all.strobeRate = 60;
+        s.levelLights["4098:bc2a"] = all;
+        LevelLights own;
+        own.rules = {{false, "Beacon", "(A:LIGHT BEACON, Bool)", "beacon", 40}};
+        own.followPanel = false;
+        s.ensureActive().levelLights["4098:bc2a"] = own;
+        CHECK(saveSettings(f.string(), s, err));
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err));
+        CHECK(t.levelLights["4098:bc2a"] == all && t.ensureActive().levelLights["4098:bc2a"] == own);
+    }
+    {  // the Direct To page's web searches: kept only once changed, read back the same
+        std::string err;
+        const fs::path f = tmp / "searches.json";
+        Settings s;
+        CHECK(s.mcdu.webSearches.empty() && s.mcdu.isDefault());
+        s.mcdu.webSearches = {{"DuckDuckGo", "https://duckduckgo.com/?q=%s"}, {"", ""}, {"Wiki FR", "https://fr.wikipedia.org/w/index.php?search=%s"}};
+        CHECK(!s.mcdu.isDefault());
+        CHECK(saveSettings(f.string(), s, err));
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err) && t.mcdu.webSearches == s.mcdu.webSearches);
     }
 
     std::printf("the settings of the gates stay in the file while the gates are off\n");

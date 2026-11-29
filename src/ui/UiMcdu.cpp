@@ -11,12 +11,14 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <map>
 
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
 #include "app/Paths.hpp"
 #include "desktop/DesktopService.hpp"
+#include "mcdu/GlyphLearn.hpp"
 #include "mcdu/McduPages.hpp"
 
 namespace lr::app {
@@ -221,6 +223,39 @@ void drawCentered(ImDrawList* dl, ImFont* font, float size, ImVec2 a, ImVec2 b, 
         start = end + 1;
     }
 }
+// A character of an MCDU in a cell, as the grid of the Fix page window shows it: the font's own glyph, or a drawn one for the
+// symbols the UI font does not have (arrows, the empty box, the delta, the CJ4's diamond).
+void drawMcduGlyph(ImDrawList* dl, ImFont* font, float size, ImVec2 a, ImVec2 b, ImU32 color, char32_t ch) {
+    const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+    const float h = size * 0.34f, t = std::max(1.0f, size * 0.09f);
+    switch (ch) {
+        case 0x2190: case 0x2192: {  // left, right arrow
+            const float d = ch == 0x2190 ? -1.f : 1.f;
+            dl->AddLine(ImVec2(c.x - d * h, c.y), ImVec2(c.x + d * h, c.y), color, t);
+            dl->AddTriangleFilled(ImVec2(c.x + d * h * 1.2f, c.y), ImVec2(c.x + d * h * 0.4f, c.y - h * 0.55f), ImVec2(c.x + d * h * 0.4f, c.y + h * 0.55f), color);
+            return;
+        }
+        case 0x2191: case 0x2193: {  // up, down arrow
+            const float d = ch == 0x2191 ? -1.f : 1.f;
+            dl->AddLine(ImVec2(c.x, c.y - d * h), ImVec2(c.x, c.y + d * h), color, t);
+            dl->AddTriangleFilled(ImVec2(c.x, c.y + d * h * 1.2f), ImVec2(c.x - h * 0.55f, c.y + d * h * 0.4f), ImVec2(c.x + h * 0.55f, c.y + d * h * 0.4f), color);
+            return;
+        }
+        case 0x2610: case 0x25A1:  // the empty box
+            dl->AddRect(ImVec2(c.x - h, c.y - h), ImVec2(c.x + h, c.y + h), color, 0.0f, 0, t);
+            return;
+        case 0x0394:  // delta
+            dl->AddTriangle(ImVec2(c.x, c.y - h * 1.1f), ImVec2(c.x - h, c.y + h), ImVec2(c.x + h, c.y + h), color, t);
+            return;
+        case 0x2B21:  // the CJ4's diamond (TCAS)
+            dl->AddQuad(ImVec2(c.x, c.y - h), ImVec2(c.x + h, c.y), ImVec2(c.x, c.y + h), ImVec2(c.x - h, c.y), color, t);
+            return;
+        default: break;
+    }
+    const std::string text = mcdu::toUtf8(std::u32string(1, ch));
+    const ImVec2 ts = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
+    dl->AddText(font, size, ImVec2(c.x - ts.x * 0.5f, c.y - ts.y * 0.5f), color, text.c_str());
+}
 }  // namespace
 
 void Ui::drawMcduPanel(float width) {
@@ -286,6 +321,239 @@ void Ui::drawMcduPanel(float width) {
     ImGui::Dummy(ImVec2(width, height));
 }
 
+// "Screen reading": an MCDU read off its pop-out (an iniBuilds Airbus, the CJ4) is read with samples of its characters learned
+// on this machine (mcdu/GlyphLearn.hpp). Shown only while such an MCDU is read.
+void Ui::drawMcduLearn() {
+    mcdu::McduService& svc = ctx_.desktop->mcdu();
+    const std::string aircraft = svc.screenReading();
+    if (aircraft.empty()) {
+        if (mcduFix_.open) svc.releasePage();
+        mcduFix_ = McduFix{};
+        return;
+    }
+    const mcdu::SampleFileInfo file = svc.sampleFile();
+    const mcdu::McduService::TypingLearn typing = svc.typingLearn();
+    if (auto report = svc.takeLearnReport()) {
+        auto summary = [&] {
+            const int n = report->added + report->replaced;
+            return n > 0 ? std::to_string(n) + (n == 1 ? " sample added" : " samples added") : std::string("No new samples");
+        };
+        if (mcduAsked_ == McduAsked::Undo) {
+            mcduLearnResult_ = report->error.empty() ? "Last change undone" : report->error;
+            mcduLearnResultOk_ = report->error.empty();
+        } else if (mcduAsked_ == McduAsked::Page) {
+            McduFix& f = mcduFix_;
+            f.waiting = false;
+            std::vector<std::u32string> rows;
+            if (svc.heldRows(rows)) {  // read again with the new samples
+                std::string still;
+                for (size_t r = 0; r < rows.size() && r < f.now.size(); ++r) {
+                    auto bare = [](const std::u32string& t) { std::u32string o; for (char32_t c : t) if (c != U' ') o += c; return o; };
+                    if (bare(f.now[r]) != bare(f.read[r]) && bare(rows[r]) != bare(f.now[r]) && still.empty())
+                        still = "Row " + std::to_string(r + 1) + " still reads " + mcdu::toUtf8(rows[r]);
+                }
+                f.read = f.now = rows;
+                f.result = report->error.empty() ? (still.empty() ? summary() : summary() + ". " + still) : report->error;
+                f.resultOk = report->error.empty() && still.empty();
+            } else {
+                f.result = report->error.empty() ? summary() : report->error;
+                f.resultOk = report->error.empty();
+            }
+            if (!report->skipped.empty()) f.result += ". " + report->skipped.front() + (report->skipped.size() > 1 ? " ..." : "");
+        }
+        mcduAsked_ = McduAsked::None;
+    }
+
+    const float fs = ImGui::GetFontSize();
+    ImGui::SeparatorText("Screen reading");
+    fieldLabel("Samples");
+    if (file.known) ImGui::Text("%zu", file.samples);
+    else ImGui::TextDisabled("...");
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", aircraft.c_str());
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!file.canUndo || typing.running || mcduAsked_ != McduAsked::None);
+    if (ImGui::Button("Undo##learn")) {
+        svc.undoLearn();
+        mcduAsked_ = McduAsked::Undo;
+        mcduLearnResult_.clear();
+    }
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Back to the samples before the last change");
+
+    // nothing learned yet for this aircraft: the program learns its letters and digits by typing them in the scratchpad
+    if ((file.known && file.samples == 0) || typing.running) {
+        fieldLabel("Font");
+        if (typing.running) {
+            const float progress = typing.steps > 0 ? static_cast<float>(typing.step) / static_cast<float>(typing.steps) : 0.0f;
+            const std::string label = typing.steps > 0 ? typing.status + " (" + std::to_string(typing.step + 1) + "/" + std::to_string(typing.steps) + ")" : typing.status;
+            ImGui::ProgressBar(progress, ImVec2(fs * 12, 0), label.c_str());
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel##learnfont")) svc.cancelTypingLearn();
+        } else {
+            if (ImGui::Button("Learn font")) {
+                svc.startTypingLearn();
+                mcduLearnResult_.clear();
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("Types A-Z, 0-9 in the scratchpad");
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Parked, with the MCDU popped out and its scratchpad empty.\nOnly scratchpad keys and CLR are pressed.");
+        }
+    }
+    if (typing.running) mcduTypingSeen_ = true;
+    else if (mcduTypingSeen_) {  // it just ended: its last word, once
+        mcduTypingSeen_ = false;
+        mcduLearnResult_ = typing.status;
+        mcduLearnResultOk_ = !typing.failed;
+    }
+
+    fieldLabel("Page");
+    ImGui::BeginDisabled(typing.running);
+    if (ImGui::Button("Fix page")) {
+        svc.holdPage();
+        mcduFix_ = McduFix{};
+        mcduFix_.open = true;
+        mcduFix_.openedAt = ImGui::GetTime();
+        ImGui::OpenPopup("Fix page");
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::TextDisabled("Correct misread text");
+    if (!mcduLearnResult_.empty()) {
+        fieldLabel("");
+        ImGui::TextColored(mcduLearnResultOk_ ? kGreen : kRed, "%s", mcduLearnResult_.c_str());
+    }
+    drawMcduFixPage();
+}
+
+void Ui::drawMcduFixPage() {
+    mcdu::McduService& svc = ctx_.desktop->mcdu();
+    McduFix& f = mcduFix_;
+    bool open = true;
+    if (!ImGui::BeginPopupModal("Fix page", &open, ImGuiWindowFlags_AlwaysAutoResize)) {
+        if (f.open) {  // closed (Escape, the title bar's cross): the kept picture goes
+            svc.releasePage();
+            f = McduFix{};
+        }
+        return;
+    }
+    const float fs = ImGui::GetFontSize();
+    if (!f.rowsIn) {
+        std::vector<std::u32string> rows;
+        if (svc.heldRows(rows)) {
+            f.read = f.now = rows;
+            f.rowsIn = true;
+            for (size_t r = 0; r < rows.size() && f.row < 0; ++r)
+                for (size_t c = 0; c < rows[r].size(); ++c)
+                    if (rows[r][c] == U'?') { f.row = static_cast<int>(r), f.col = static_cast<int>(c); break; }  // the first unknown
+        }
+    }
+    if (!f.rowsIn) {
+        ImGui::TextDisabled(ImGui::GetTime() - f.openedAt > 3.0 ? "No MCDU pop-out" : "Reading...");
+    } else {
+        ImGui::TextDisabled("Click a wrong character and type. ? = unknown");
+        // the rows with text, a cell per character
+        std::vector<int> listed;
+        for (size_t r = 0; r < f.read.size(); ++r)
+            if (f.read[r].find_first_not_of(U' ') != std::u32string::npos || (r < f.now.size() && f.now[r].find_first_not_of(U' ') != std::u32string::npos))
+                listed.push_back(static_cast<int>(r));
+        if (f.row < 0 && !listed.empty()) f.row = listed.front(), f.col = 0;
+        size_t cols = 0;
+        for (const auto& t : f.read) cols = std::max(cols, t.size());
+        const float cw = std::round(fs * 0.95f), ch = std::round(fs * 1.35f), gap = 1.0f, labelW = fs * 1.6f;
+        const ImVec2 origin = ImGui::GetCursorScreenPos();
+        const ImVec2 size(labelW + static_cast<float>(cols) * (cw + gap), static_cast<float>(listed.size()) * (ch + gap));
+        ImGui::InvisibleButton("##grid", size);
+        if (ImGui::IsItemClicked()) {
+            const ImVec2 m = ImGui::GetMousePos();
+            const int c = static_cast<int>((m.x - origin.x - labelW) / (cw + gap)), i = static_cast<int>((m.y - origin.y) / (ch + gap));
+            if (c >= 0 && c < static_cast<int>(cols) && i >= 0 && i < static_cast<int>(listed.size())) f.row = listed[static_cast<size_t>(i)], f.col = c;
+        }
+        // typing: a character replaces the one at the cursor and moves on; arrows move; Backspace blanks and moves back
+        auto setCell = [&](char32_t c) {
+            if (f.row < 0 || f.row >= static_cast<int>(f.now.size())) return;
+            std::u32string& t = f.now[static_cast<size_t>(f.row)];
+            if (f.col >= 0 && f.col < static_cast<int>(t.size())) t[static_cast<size_t>(f.col)] = c;
+        };
+        auto move = [&](int dc, int dr) {
+            f.col = std::clamp(f.col + dc, 0, static_cast<int>(cols) - 1);
+            if (dr == 0) return;
+            auto it = std::find(listed.begin(), listed.end(), f.row);
+            if (it == listed.end()) return;
+            const long i = std::clamp<long>((it - listed.begin()) + dr, 0, static_cast<long>(listed.size()) - 1);
+            f.row = listed[static_cast<size_t>(i)];
+        };
+        if (!f.waiting && !ImGui::IsAnyItemActive()) {
+            ImGuiIO& io = ImGui::GetIO();
+            for (ImWchar w : io.InputQueueCharacters) {
+                char32_t c = static_cast<char32_t>(w);
+                if (c >= U'a' && c <= U'z') c -= 32;  // the MCDU has capitals only
+                if (c < 0x20 || c == 0x7f) continue;
+                setCell(c);
+                move(1, 0);
+            }
+            io.InputQueueCharacters.resize(0);
+            if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) move(-1, 0);
+            if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) move(1, 0);
+            if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) move(0, -1);
+            if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) move(0, 1);
+            if (ImGui::IsKeyPressed(ImGuiKey_Backspace)) { setCell(U' '); move(-1, 0); }
+            if (ImGui::IsKeyPressed(ImGuiKey_Delete)) setCell(U' ');
+        }
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImFont* font = ImGui::GetFont();
+        const ImU32 frame = ImGui::GetColorU32(ImGuiCol_FrameBg), text = ImGui::GetColorU32(ImGuiCol_Text), dim = ImGui::GetColorU32(ImGuiCol_TextDisabled);
+        const ImU32 changedBg = ImGui::GetColorU32(ImVec4(kYellow.x, kYellow.y, kYellow.z, 0.30f)), unknown = ImGui::GetColorU32(kRed), cursor = ImGui::GetColorU32(kAccent);
+        for (size_t i = 0; i < listed.size(); ++i) {
+            const int r = listed[i];
+            const float y = origin.y + static_cast<float>(i) * (ch + gap);
+            char num[16];
+            std::snprintf(num, sizeof num, "%d", r + 1);
+            const ImVec2 ns = ImGui::CalcTextSize(num);
+            dl->AddText(ImVec2(origin.x + labelW - fs * 0.4f - ns.x, y + (ch - ns.y) * 0.5f), dim, num);
+            const std::u32string& was = f.read[static_cast<size_t>(r)];
+            const std::u32string& is = f.now[static_cast<size_t>(r)];
+            for (size_t c = 0; c < cols; ++c) {
+                const ImVec2 a(origin.x + labelW + static_cast<float>(c) * (cw + gap), y), b(a.x + cw, a.y + ch);
+                const char32_t now = c < is.size() ? is[c] : U' ', before = c < was.size() ? was[c] : U' ';
+                dl->AddRectFilled(a, b, now != before ? changedBg : frame, 2.0f);
+                if (now == U' ') dl->AddCircleFilled(ImVec2((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f), 1.2f, dim);
+                else drawMcduGlyph(dl, font, fs * 1.05f, a, b, now == U'?' ? unknown : text, now);
+                if (r == f.row && static_cast<int>(c) == f.col) dl->AddRect(a, b, cursor, 2.0f, 0, 2.0f);
+            }
+        }
+        // the symbols the keyboard does not have
+        ImGui::TextDisabled("Symbols");
+        static const char32_t kSymbols[] = {U'☐', U'°', U'←', U'→', U'↑', U'↓', U'Δ', U'⬡'};
+        for (size_t i = 0; i < std::size(kSymbols); ++i) {
+            ImGui::SameLine();
+            ImGui::PushID(static_cast<int>(i));
+            const ImVec2 a = ImGui::GetCursorScreenPos();
+            if (ImGui::Button("##sym", ImVec2(cw + 6, ch)) && !f.waiting) { setCell(kSymbols[i]); move(1, 0); }
+            drawMcduGlyph(dl, font, fs * 1.05f, a, ImVec2(a.x + cw + 6, a.y + ch), text, kSymbols[i]);
+            ImGui::PopID();
+        }
+        if (!f.result.empty()) ImGui::TextColored(f.resultOk ? kGreen : kYellow, "%s", f.result.c_str());
+        ImGui::BeginDisabled(f.waiting);
+        if (ImGui::Button(f.waiting ? "Learning...##fix" : "Learn##fix")) {
+            std::map<int, std::u32string> rows;
+            for (int r : listed) rows[r] = f.now[static_cast<size_t>(r)];
+            svc.learnPage(std::move(rows));
+            mcduAsked_ = McduAsked::Page;
+            f.waiting = true;
+            f.result.clear();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+    }
+    if (ImGui::Button("Close##fix") || !open) {
+        svc.releasePage();
+        f = McduFix{};
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+}
+
 void Ui::drawMcduTab() {
     if (!ctx_.desktop) return;
     mcduPanelDrawn_ = true;
@@ -337,6 +605,7 @@ void Ui::drawMcduTab() {
         }
         ImGui::EndTable();
     }
+    drawMcduLearn();
 
     auto choice = [&](const char* label, std::string& value, std::initializer_list<std::pair<const char*, const char*>> options) {
         const char* preview = options.begin()->second;
@@ -507,6 +776,35 @@ void Ui::drawMcduTab() {
         }
         if (appsChanged) {
             cfg.directApps = apps;
+            apply();
+        }
+        // the right side keys: web searches, %s standing for the text typed
+        std::vector<desktop::WebSearch> searches = cfg.webSearches.empty() ? mcdu::defaultWebSearches() : cfg.webSearches;
+        searches.resize(static_cast<size_t>(desktop::kWebSearches));
+        bool searchesChanged = false;
+        for (int i = 0; i < desktop::kWebSearches; ++i) {
+            ImGui::PushID(100 + i);
+            char label[8];
+            snprintf(label, sizeof label, "R%d", i + 1);
+            fieldLabel(label);
+            desktop::WebSearch& w = searches[static_cast<size_t>(i)];
+            ImGui::SetNextItemWidth(fs * 8);
+            searchesChanged |= ImGui::InputTextWithHint("##search_name", "Name", &w.name);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(fs * 26);
+            searchesChanged |= ImGui::InputTextWithHint("##search_address", "https://...?q=%s", &w.address);
+            ImGui::PopID();
+        }
+        ImGui::TextDisabled("%%s is the text typed on the MCDU");
+        ImGui::SameLine();
+        ImGui::BeginDisabled(cfg.webSearches.empty());
+        if (ImGui::SmallButton("Default sites")) {
+            cfg.webSearches.clear();
+            apply();
+        }
+        ImGui::EndDisabled();
+        if (searchesChanged) {
+            cfg.webSearches = searches;
             apply();
         }
     }

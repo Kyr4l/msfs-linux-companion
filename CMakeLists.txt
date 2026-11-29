@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
 cmake_minimum_required(VERSION 3.20)
-project(msfs-linux-companion VERSION 0.9.28 LANGUAGES CXX)
+project(msfs-linux-companion VERSION 0.9.29 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
 set(COMPANION_VERSION_FIX "")
@@ -69,6 +69,7 @@ add_executable(msfs-linux-companion
   src/app/Guide.cpp
   src/app/CockpitWatch.cpp
   src/app/Keypad.cpp
+  src/app/DynamicLights.cpp
   src/app/Lights.cpp
   src/app/BindingView.cpp
   src/app/Engine.cpp
@@ -118,10 +119,17 @@ add_executable(msfs-linux-companion
   src/mcdu/ScreenReader.cpp
   src/mcdu/McduFont.cpp
   src/mcdu/ScreenMirror.cpp
+  src/mcdu/GlyphLearn.cpp
   src/mcdu/X11Capture.cpp
 )
 target_include_directories(msfs-linux-companion PRIVATE src third_party)
 target_link_libraries(msfs-linux-companion PRIVATE imgui Threads::Threads ${CMAKE_DL_LIBS})
+# Wayland frame callbacks: the window draws at the refresh rate of the screen it is on (src/main.cpp); without it, the fastest screen's
+pkg_check_modules(WAYLAND_CLIENT IMPORTED_TARGET wayland-client)
+if(WAYLAND_CLIENT_FOUND)
+  target_link_libraries(msfs-linux-companion PRIVATE PkgConfig::WAYLAND_CLIENT)
+  target_compile_definitions(msfs-linux-companion PRIVATE LR_HAVE_WAYLAND=1)
+endif()
 # Plugins (src/plugin/Plugin.hpp) are loaded into the program and use its functions: they are exported.
 set_target_properties(msfs-linux-companion PROPERTIES ENABLE_EXPORTS ON)
 target_compile_definitions(msfs-linux-companion PRIVATE
@@ -174,9 +182,9 @@ if(COMPANION_BUILD_TESTS)
   add_test(NAME live_catalog COMMAND live_catalog)
   # the MCDU protocol and pages, the antiMicroX import and the desktop engine: no hardware, no window
   add_executable(desktop_mcdu tests/desktop_mcdu.cpp src/mcdu/AvionicsPages.cpp src/desktop/AmgpImport.cpp src/desktop/AudioControl.cpp src/desktop/DesktopEngine.cpp src/desktop/DesktopLauncher.cpp src/desktop/ProgressTracker.cpp src/desktop/SdBus.cpp src/mcdu/McduPages.cpp src/mcdu/McduPagesAirbus.cpp src/mcdu/McduProtocol.cpp
-                 src/mcdu/McduSimLink.cpp src/mcdu/Metar.cpp src/mcdu/SystemInfo.cpp src/mcdu/ScreenReader.cpp src/mcdu/McduFont.cpp src/input/Evdev.cpp src/app/Lights.cpp src/app/Paths.cpp)
+                 src/mcdu/McduSimLink.cpp src/mcdu/Metar.cpp src/mcdu/SystemInfo.cpp src/mcdu/ScreenReader.cpp src/mcdu/GlyphLearn.cpp src/mcdu/McduFont.cpp src/input/Evdev.cpp src/app/Lights.cpp src/app/Paths.cpp src/haptics/WinwingHid.cpp)
   # reads captured pop-out pictures (.ppm) with the character samples of this machine: a developer tool, not a test
-  add_executable(mcdu_read tests/mcdu_read.cpp src/mcdu/ScreenReader.cpp src/mcdu/McduProtocol.cpp)
+  add_executable(mcdu_read tests/mcdu_read.cpp src/mcdu/ScreenReader.cpp src/mcdu/GlyphLearn.cpp src/mcdu/McduProtocol.cpp)
   target_include_directories(desktop_mcdu PRIVATE src third_party)
   target_include_directories(mcdu_read PRIVATE src)
   # shows candidate symbols and brightness steps on a plugged-in MCDU (the companion must be closed): a developer tool

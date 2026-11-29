@@ -27,6 +27,14 @@ using namespace uidetail;
 Ui::Ui(AppContext& ctx) : ctx_(ctx), startTab_(ctx.startTab) {}
 
 void Ui::closing() {
+    // the Lights page's preview ends with the window: the device gets its own light mode back, and the dynamic lights (which wait
+    // while a preview runs) take it again; left as it was, they waited for good once the window was closed to the tray
+    if (lightLiveTask_.valid()) lightLiveTask_.wait();
+    pollLightLive();
+    if (!lightLive_.key.empty() && !lightLive_.hold && lightLive_.originalMode >= 0)
+        ctx_.winwing.writeLightMode(lightLive_.key, lightLive_.device, lightLive_.family, static_cast<uint8_t>(lightLive_.originalMode));
+    lightLive_ = {};
+    syncLightEditing();
     if (cockpit_.running()) stopCockpitWatch();
     ctx_.guideProbes.clear();
     ctx_.refreshWatches();
@@ -71,6 +79,7 @@ bool Ui::inputIsPressed(const input::InputId& id) const {
 }
 
 void Ui::draw() {
+    lightsTick();
     {   // the theme: the active profile's when asked for and it has one, else the chosen one
         const Profile* ap = ctx_.settings.active();
         const std::string& want = ctx_.settings.themeFromProfile && ap && !ap->uiTheme.empty() ? ap->uiTheme : ctx_.settings.uiTheme;

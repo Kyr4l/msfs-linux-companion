@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "mcdu/ScreenReader.hpp"
@@ -42,6 +43,15 @@ void ScreenMirror::setWanted(const ScreenLayout* layout) {
         std::lock_guard<std::mutex> lock(m_);
         have_ = false;
         hint_.clear();
+        held_ = false;  // the kept picture went with the thread
+        heldRows_.clear();
+        holdWanted_ = releaseWanted_ = false;
+        if (learnWanted_ || undoWanted_) {  // asked for and never done: say so rather than leave it waiting
+            learnWanted_.reset();
+            undoWanted_ = false;
+            learnReport_ = LearnReport{};
+            learnReport_->error = "The MCDU is no longer read";
+        }
     }
     layout_ = layout;
     if (layout) {
@@ -119,30 +129,96 @@ void ScreenMirror::run() {
         if (what != logged) LOG_INFO("MCDU mirror: %s", what.c_str());
         logged = what;
     };
-    while (!bank.load(path, err)) {
-        publish(nullptr, "NO CHARACTER SAMPLES");
-        note(err);
-        if (!idle(kRetry)) return;
-    }
+    // No sample file yet: the screen is read all the same (every character a '?') so that it can be learned (mcdu/GlyphLearn.hpp).
+    auto loadBank = [&] {
+        if (!bank.load(path, err)) {
+            note(err + ": nothing learned yet");
+            bank = GlyphBank{};
+        }
+        std::lock_guard<std::mutex> lock(m_);
+        sampleFile_ = {true, bank.samples().size(), hasBankBackup(path)};
+    };
+    loadBank();
     X11Capture capture;
-    const ScreenReader prepared(bank, layout);  // the samples made ready once; every reader below is a copy sharing them
+    auto prepared = std::make_unique<ScreenReader>(bank, layout);  // the samples made ready once; every reader below is a copy sharing them
     std::unique_ptr<ScreenReader> reader;
-    std::vector<uint8_t> frame, previous;
-    int previousW = 0, previousH = 0;
+    std::vector<uint8_t> frame, previous, heldFrame;
+    int previousW = 0, previousH = 0, heldW = 0, heldH = 0;
     ReadResult last;
     uint32_t window = 0;
     auto nextScan = Clock::time_point{};
     LOG_INFO("MCDU mirror: started for the %s (%zu character samples)", layout.name, bank.samples().size());
+
+    auto readRows = [&](const std::vector<uint8_t>& img, int w, int h) {
+        ScreenReader fresh = *prepared;
+        const ReadResult r = fresh.read(img.data(), w, h, w * 4);
+        return std::vector<std::u32string>(r.rows.begin(), r.rows.begin() + layout.rows);
+    };
+    // What the UI asked for: done here, where the pictures are. `current`: the picture shown now (empty when there is none).
+    auto serveRequests = [&](const std::vector<uint8_t>& current, int w, int h) {
+        bool hold, release, undo;
+        std::optional<LearnRequest> request;
+        {
+            std::lock_guard<std::mutex> lock(m_);
+            hold = std::exchange(holdWanted_, false);
+            release = std::exchange(releaseWanted_, false);
+            undo = std::exchange(undoWanted_, false);
+            request.swap(learnWanted_);
+        }
+        if (!hold && !release && !undo && !request) return;
+        bool changedBank = false;
+        LearnReport report;
+        if (release) std::vector<uint8_t>().swap(heldFrame);  // its memory goes too
+        if (hold && !current.empty()) heldFrame = current, heldW = w, heldH = h;
+        if (undo) {
+            if (restoreBankBackup(path, report.error)) changedBank = true;
+            request.reset();
+        }
+        if (request) {
+            const std::vector<uint8_t>& img = request->fromHeld ? heldFrame : current;
+            const int iw = request->fromHeld ? heldW : w, ih = request->fromHeld ? heldH : h;
+            if (img.empty()) {
+                report.error = request->fromHeld ? "The page is no longer kept" : "No MCDU pop-out";
+            } else {
+                std::vector<DumpedCell> cells;
+                ScreenReader dumper = *prepared;
+                dumper.setDump(&cells);
+                dumper.read(img.data(), iw, ih, iw * 4);
+                report = learnRows(bank, cells, request->rows, request->smallFromLarge);
+                if (report.added + report.replaced + report.removed > 0) {
+                    std::string saveErr;
+                    if (saveBankWithBackup(bank, path, saveErr)) changedBank = true;
+                    else report.error = saveErr, changedBank = true;  // read the file again: what was not saved is not used either
+                }
+                LOG_INFO("MCDU mirror: learned %d rows: %d new samples, %d replaced, %d removed, %d small made%s%s", report.rowsUsed, report.added,
+                         report.replaced, report.removed, report.smaller, report.error.empty() ? "" : "; ", report.error.c_str());
+            }
+        }
+        if (changedBank) {
+            loadBank();
+            prepared = std::make_unique<ScreenReader>(bank, layout);
+            if (reader) reader = std::make_unique<ScreenReader>(*prepared);
+            previous.clear();  // read again with the new samples
+        }
+        std::vector<std::u32string> held;
+        if (!heldFrame.empty()) held = readRows(heldFrame, heldW, heldH);
+        std::lock_guard<std::mutex> lock(m_);
+        held_ = !heldFrame.empty();
+        heldRows_ = std::move(held);
+        if (request || undo) learnReport_ = std::move(report);
+    };
+
     for (;;) {
         if (!capture.isOpen() && !capture.open(err)) {
             note(err);
             publish(nullptr, "NO X11 ACCESS");
+            serveRequests({}, 0, 0);
             if (!idle(kRetry)) return;
             continue;
         }
         const auto now = Clock::now();
         if (!window || now >= nextScan) {
-            // several pop-outs can be open: the MCDU is the one with the most characters on the grid
+            // several pop-outs can be open: the MCDU is the one with the most characters on the grid (any character while nothing is learned)
             nextScan = now + kRescan;
             const auto windows = capture.popOuts(layout.window);
             uint32_t best = 0;
@@ -152,21 +228,22 @@ void ScreenMirror::run() {
                 if (w == window && reader) { best = w, bestGlyphs = kMinGlyphs; break; }
                 int width = 0, height = 0;
                 if (!capture.grab(w, frame, width, height)) continue;
-                ScreenReader probe = prepared;
+                ScreenReader probe = *prepared;
                 const ReadResult r = probe.read(frame.data(), width, height, width * 4);
                 if (r.scale < kMinScale) { tooSmall = true; continue; }
-                const int sure = r.glyphs - r.unsure;
+                const int sure = bank.empty() ? r.glyphs : r.glyphs - r.unsure;
                 if (sure > bestGlyphs) best = w, bestGlyphs = sure;
             }
             if (bestGlyphs < kMinGlyphs) best = 0;
             if (best != window) {
                 window = best;
-                reader = best ? std::make_unique<ScreenReader>(prepared) : nullptr;
+                reader = best ? std::make_unique<ScreenReader>(*prepared) : nullptr;
                 previous.clear();
                 note(best ? "reading the MCDU pop-out" : "no MCDU pop-out");
             }
             if (!window) {
                 publish(nullptr, tooSmall ? "POP-OUT TOO SMALL" : layout.popOutHint);
+                serveRequests({}, 0, 0);
                 if (!idle(kRescan)) return;
                 continue;
             }
@@ -190,10 +267,17 @@ void ScreenMirror::run() {
             window = 0;  // made too small while being read
             reader.reset();
             publish(nullptr, "POP-OUT TOO SMALL");
+            serveRequests({}, 0, 0);
             if (!idle(kRescan)) return;
             continue;
         }
+        {
+            std::lock_guard<std::mutex> lock(m_);
+            rows_.assign(r.rows.begin(), r.rows.begin() + layout.rows);
+        }
         publish(&r.screen, "");
+        serveRequests(previous, previousW, previousH);  // `previous` holds the picture just read
+        if (previous.empty()) continue;                    // the samples changed: read it again at once
         bool fast;
         {
             std::lock_guard<std::mutex> lock(m_);
@@ -201,6 +285,70 @@ void ScreenMirror::run() {
         }
         if (!idle(fast ? kFastFrame : kFrame)) return;
     }
+}
+
+bool ScreenMirror::rows(std::vector<std::u32string>& out) const {
+    std::lock_guard<std::mutex> lock(m_);
+    if (!have_ || Clock::now() - latestAt_ > kStale) return false;
+    out = rows_;
+    return true;
+}
+
+void ScreenMirror::hold() {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        holdWanted_ = true;
+        releaseWanted_ = false;
+    }
+    cv_.notify_all();
+}
+
+void ScreenMirror::release() {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        releaseWanted_ = true;
+        holdWanted_ = false;
+        held_ = false;
+        heldRows_.clear();
+    }
+    cv_.notify_all();
+}
+
+bool ScreenMirror::heldRows(std::vector<std::u32string>& out) const {
+    std::lock_guard<std::mutex> lock(m_);
+    if (!held_) return false;
+    out = heldRows_;
+    return true;
+}
+
+void ScreenMirror::learn(LearnRequest request) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        learnWanted_ = std::move(request);
+        learnReport_.reset();
+    }
+    cv_.notify_all();
+}
+
+void ScreenMirror::undoLearn() {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        undoWanted_ = true;
+        learnReport_.reset();
+    }
+    cv_.notify_all();
+}
+
+std::optional<LearnReport> ScreenMirror::takeLearnReport() {
+    std::lock_guard<std::mutex> lock(m_);
+    std::optional<LearnReport> out;
+    out.swap(learnReport_);
+    return out;
+}
+
+SampleFileInfo ScreenMirror::sampleFile() const {
+    std::lock_guard<std::mutex> lock(m_);
+    return sampleFile_;
 }
 
 }  // namespace lr::mcdu

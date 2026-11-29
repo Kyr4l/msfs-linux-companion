@@ -140,6 +140,8 @@ std::vector<Report> initReports();                  // the set-up the panel want
 std::vector<Report> encodeScreen(const Screen& s, bool anyGlyph = false);  // anyGlyph: send every character as it is (to try the font)  // always the whole screen: cells cannot be addressed one by one
 
 // The UTF-8 the panel gets for a character. Its font is not known beyond ASCII and these symbols: anything else is shown as '?'.
+// An accented Latin letter (U+00C0..U+017F) as its plain letter ("é" -> 'e', "Ç" -> 'C'); anything else unchanged.
+char32_t foldToAscii(char32_t ch);
 std::string glyphBytes(char32_t ch, bool anyGlyph = false);
 
 }  // namespace lr::mcdu

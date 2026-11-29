@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
+#include <iterator>
+#include <string>
 #include <cstdio>
 #include <filesystem>
 #include <map>
@@ -973,6 +975,88 @@ int main() {
         const AxisDetents& rd = back.profiles[0].bindings[0].axis.detents;
         CHECK(rd.top == LeverTop::Full && rd.stages.size() == 3 && rd.stages[0].name == "TOGA" && rd.stages[1].at == 0.5 && rd.stages[2].value == 20 && rd.stages[0].band == 0.02);
         CHECK(back.uiScale == 1.25);
+        std::filesystem::remove(path);
+    }
+
+    // ---- a button with a hold time: nothing before it, once when held long enough, its release only after it ran
+    {
+        auto hp = std::make_shared<Profile>();
+        Binding hb;
+        hb.label = "ENG1";
+        hb.input = {"hold-dev", InputKind::Button, 288, 0};
+        hb.holdMs = 60;
+        Action on, off;
+        on.kind = ActionKind::SimEvent; on.name = "MASTER_ON";
+        off.kind = ActionKind::SimEvent; off.name = "MASTER_REL";
+        hb.onPress = {on};
+        hb.onRelease = {off};
+        hp->bindings.push_back(hb);
+        Binding rb = hb;  // the same, with a repeat after the hold
+        rb.label = "KNOB";
+        rb.input.code = 289;
+        rb.repeat = true;
+        rb.repeatDelayMs = 40;
+        rb.repeatIntervalMs = 20;
+        rb.onRelease.clear();
+        hp->bindings.push_back(rb);
+        Engine h(bridge);
+        h.setProfile(hp);
+        auto sleep = [](int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); };
+
+        h.onInput(buttonEvent("hold-dev", 288, true));
+        h.tick();
+        CHECK(firesNamed(h, "MASTER_ON") == 0 && h.holding().size() == 1);
+        sleep(15);
+        h.onInput(buttonEvent("hold-dev", 288, false));  // let go too early: nothing, its release neither
+        h.tick();
+        CHECK(firesNamed(h, "MASTER_ON") == 0 && firesNamed(h, "MASTER_REL") == 0 && firesNamed(h, "let go before 60 ms") == 1);
+        CHECK(h.holding().empty());
+
+        h.onInput(buttonEvent("hold-dev", 288, true));
+        sleep(30);
+        const int wait = h.tick();
+        CHECK(wait > 0 && wait <= 40);  // the input thread wakes up when the hold is done
+        CHECK(firesNamed(h, "MASTER_ON") == 0);
+        sleep(45);
+        h.tick();
+        CHECK(firesNamed(h, "ENG1 (held)") == 1 && h.holding().empty());
+        sleep(30);
+        h.tick();
+        CHECK(firesNamed(h, "MASTER_ON") == 1);  // once only
+        h.onInput(buttonEvent("hold-dev", 288, false));
+        CHECK(firesNamed(h, "ENG1 (release)") == 1);
+
+        h.onInput(buttonEvent("hold-dev", 289, true));
+        sleep(70);
+        h.tick();
+        CHECK(firesNamed(h, "KNOB (held)") == 1 && firesNamed(h, "KNOB (repeat)") == 0);
+        sleep(50);
+        h.tick();
+        CHECK(firesNamed(h, "KNOB (repeat)") >= 1);  // repeats after the repeat delay, counted from the hold
+        h.onInput(buttonEvent("hold-dev", 289, false));
+        const size_t before = h.recentFires().size();
+        sleep(40);
+        h.tick();
+        CHECK(h.recentFires().size() == before);
+
+        // the hold time is kept in the file, and left out when there is none
+        Settings st;
+        st.profiles.push_back(*hp);
+        st.profiles[0].bindings[1].holdMs = 0;
+        st.profiles[0].bindings[0].allowTwice = true;  // "ignore bound twice": kept, and left out when not ticked
+        const auto path = (std::filesystem::temp_directory_path() / "msfs-linux-companion-hold-test.json").string();
+        std::string err;
+        CHECK(saveSettings(path, st, err));
+        std::ifstream in(path);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        size_t count = 0;
+        for (size_t at = text.find("hold_ms"); at != std::string::npos; at = text.find("hold_ms", at + 1)) ++count;
+        CHECK(count == 1);
+        Settings back;
+        CHECK(loadSettings(path, back, err));
+        CHECK(back.profiles[0].bindings[0].holdMs == 60 && back.profiles[0].bindings[1].holdMs == 0);
+        CHECK(back.profiles[0].bindings[0].allowTwice && !back.profiles[0].bindings[1].allowTwice);
+        CHECK(text.find("allow_twice") == text.rfind("allow_twice") && text.find("allow_twice") != std::string::npos);
         std::filesystem::remove(path);
     }
 

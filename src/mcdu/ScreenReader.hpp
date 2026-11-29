@@ -32,6 +32,7 @@ public:
     bool save(const std::string& path, std::string& err) const;
     void add(const GlyphSample& s) { samples_.push_back(s); }
     const std::vector<GlyphSample>& samples() const { return samples_; }
+    std::vector<GlyphSample>& samples() { return samples_; }  // for learning (mcdu/GlyphLearn.hpp)
     bool empty() const { return samples_.empty(); }
 
 private:
@@ -67,6 +68,9 @@ struct ReadResult {
     int glyphs = 0;  // cells with a character in them
     int unsure = 0;  // of those, the ones that looked like nothing learned
     float scale = 1.f;  // the screen's size against the size the pop-out opens with: below about 0.7 characters get too small to tell apart
+    // the text as the reader's own grid has it (every row and column of the layout, '?' for a character not recognised): the unit's
+    // screen above drops some (the Airbus scratchpad's 25th column, the CJ4's message line while something is typed)
+    std::array<std::u32string, 16> rows;
 };
 
 class ScreenReader {

@@ -34,13 +34,13 @@ On the desktop:
 | MCDU MENU | Menu |
 | INIT | Clock |
 | DATA | System: CPU, memory, every GPU, temperatures, every disk |
-| PERF | Media: player, track, previous, play, next, volume, shuffle, repeat. Only what the player can do is shown (a radio stream has no previous, next, shuffle or repeat); the player is named as it names itself; a browser that shows twice (its own entry and KDE's browser integration) shows once, as KDE's, which follows the tab playing media. **Mute** mutes that player's program only (its sound streams, through the sound server), and shows Unmute while it is muted |
+| PERF | Media: player, track, previous, play, next, volume, shuffle, repeat. Only what the player can do is shown (a radio stream has no previous, next, shuffle or repeat); the player is named as it names itself; a browser that shows twice (its own entry and KDE's browser integration) shows once, as KDE's, which follows the tab playing media. **Mute** mutes that player's program only (its sound streams, through the sound server), and shows Unmute while it is muted. A title or artist too long for the screen scrolls (it rests at its start for 2 s, then moves left) |
 | F-PLN | Keys: 12 shortcuts you choose on the MCDU page |
 | RAD NAV | Type: the keys type on the PC (CLR deletes, OVFY is Enter) |
 | FUEL PRED | Power: GPU watts, fans, every temperature |
 | SEC F-PLN | Keys 2: 12 more shortcuts |
 | ATC COMM | Comms: microphone, voice app mute and deafen with their real state, download and upload speed |
-| DIR | Direct To: open your 6 apps through KRunner (press twice), or type something and search for it |
+| DIR | Direct To: open your 6 apps through KRunner (press twice), or type something and search for it on one of your 5 web searches |
 | PROG | Progress: every task that reports a progress bar to the desktop. A side key hides a task |
 | AIRPORT | Weather: the METAR of your airport. Type its four letters, then press 1L |
 | BRT / DIM | Screen brightness |
@@ -63,13 +63,13 @@ is on or measured, cyan for what you can change or press, amber boxes for an ent
 | MCDU MENU | DESKTOP (back to the last page), mute, lock the PC, screen off |
 | INIT | Local and UTC time, 24H/12H, chrono, home airport |
 | DATA | DATA INDEX: PC status, and a monitor each for CPU (and its cores), memory, GPU, disks, network and power |
-| PERF | Media: one page per player (← → between them; the title shows 1/3 and ←→ when there are several; it opens on the player that is playing): track, shuffle and repeat, play, PREV / NEXT TRACK. R1 APP / ALL picks what ↑ ↓ (5 % a press) and MUTE act on: the player's program or the PC's output; the level shows next to VOLUME, and the choice is remembered |
+| PERF | Media: one page per player (← → between them; the title shows 1/3 and ←→ when there are several; it opens on the player that is playing): track, shuffle and repeat, play, PREV / NEXT TRACK. R1 APP / ALL picks what ↑ ↓ (5 % a press) and MUTE act on: the player's program or the PC's output; the level shows next to VOLUME, and the choice is remembered. A title or artist too long for the screen scrolls |
 | F-PLN, SEC F-PLN | Keys and SEC keys: the keys each shortcut sends are shown above it |
 | RAD NAV | Text: the keys type on the PC |
 | ATC COMM | Comms: microphone, voice and sound of the voice app, your key (the network is on DATA) |
 | FUEL PRED | Power: CPU and GPU watts and temperatures, fans, every other temperature |
 | AIRPORT | Weather: type the airport, press 1L |
-| DIR | DIR TO: type in the scratchpad, then 1L or OVFY runs it; apps on the left, searches on the right |
+| DIR | DIR TO: type in the scratchpad, then 1L or OVFY runs it; apps on the left, web searches on the right (set on the MCDU page: a name and an address, `%s` is the text typed; by default Google, YouTube, Wikipedia, SkyVector with an airport code, and the Steam store in the Steam app) |
 | PROG | Progress: a side key hides a task |
 
 Typing goes to the scratchpad (line 14). A side key next to a field takes what you typed, or copies the field into an empty
@@ -162,8 +162,21 @@ characters right on pages of both aircraft.
 
 The comparison needs samples of the aircraft's characters, in `~/.local/share/msfs-linux-companion/mcdu-glyphs.bin`
 (Flatpak: `~/.var/app/io.github.Kyr4l.MsfsLinuxCompanion/data/msfs-linux-companion/`). They come from the aircraft's font, so
-they are not part of this repository; without them the unit shows "NO CHARACTER SAMPLES" and the keys still work.
+they are not part of this repository: they are learned on your machine, on the MCDU page (*Screen reading*, shown while such an
+MCDU is read). Without any, every character shows as `?` and the keys still work.
 The Flatpak needs X11 access for this (`--socket=x11`).
+
+### Learning the characters
+
+* **Learn font** (only while nothing is learned for the aircraft): parked, with the MCDU popped out and its scratchpad empty,
+  it types A-Z, 0-9 and `. / -` in the scratchpad a row at a time, learns each row and clears it again. Only scratchpad keys and
+  CLR are pressed, and only as many CLR as characters it sees. Small letters are made from the large ones until real ones are
+  learned. On CJ4 pages it never saw, this alone reads 95% of letters and digits right.
+* **Fix page**: keeps the page shown now and opens it as a grid of characters. Click a wrong character (or a `?`) and type the
+  right one; arrows move, Backspace blanks, the *Symbols* row gives the ones the keyboard has not (box, degree, arrows, delta,
+  diamond). **Learn** learns every row as it stands and reads the page again. Nothing is pressed in the aircraft: it works in
+  flight too. A sample of another character that looks the same as a corrected one is removed (it is what read it wrong).
+* **Undo** goes back to the samples before the last change (one step; the copy is `<file>.bak`).
 
 ## The CJ4: its FMC
 

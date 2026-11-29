@@ -65,18 +65,23 @@ afterburner and the engines winding down, and the real throttle.
 the stages and what the zones do, with the engine number of the lever (`{n}`); after that the lever is edited as usual, and the editor
 says *changed* (with *Back to the recipe*) when it no longer is what the recipe made. *Save as recipe...* keeps the lever in
 `my_levers.json` in the settings folder, with its engine numbers turned back into `{n}`. Shipped recipes are in `data/levers.json`:
-Airbus (iniBuilds) with reverse in the cut-off (checked on the A320neo V2), Airbus (FlyByWire), F/A-18E, business jet (Working Title CJ4).
+Airbus (iniBuilds) with reverse in the cut-off (checked on the A320neo V2), Airbus (FlyByWire), F/A-18E, business jet (Working Title CJ4),
+and *reverse in the cut-off, no stages* for aircraft that use the simulator's own reverse (suggested for the ES-30, 747-8 and 737 MAX;
+not tried on an aircraft yet). That one keeps the lever's own axis events, so a lever that moves two engines (the ES-30's 1 + 2 and
+3 + 4) keeps both.
 
 **What it does**, on the *Cut-off zone* tab: *Nothing* (the lever only sends its cut-off value), *Custom actions* (your own lists)
 or **Reverse thrust**. Reverse thrust is run by the program, for aircraft whose reverse is a switch and whose lever then sets the
 amount (the iniBuilds A320neo: `K:THROTTLE_REVERSE_THRUST_TOGGLE`, one switch for both engines):
 
 1. the lever enters the cut-off: reverse switches on (on the ground only, if ticked) when it is off;
-2. once the aircraft reports reverse (*Reverse is on when*, calculator code), the engine goes to the reverse amount;
-3. the lever leaves: the engine goes to reverse idle;
+2. once the aircraft reports reverse (*Reverse is on when*, calculator code), the lever goes to the reverse amount (every engine it moves);
+3. the lever leaves: it goes to reverse idle;
 4. reverse switches off once no lever that shares the switch is in its cut-off.
 
 The amount is never sent unless the aircraft reports reverse: on these aircraft the same axis value without reverse is forward
-thrust. The second lever acts 300 ms after the first, so two levers pulled together switch reverse once. *What it sends* lists the
+thrust. *Shared with levers* lists the other levers on the switch, by the first engine each moves (filled in from the profile's
+throttle levers); reverse stays on while any of them is in its cut-off. Levers take turns 300 ms apart by engine number, so levers
+pulled together switch reverse once. *What it sends* lists the
 exact actions; it is the sequence checked step by step on the A320neo V2 (engines at idle, parking brake set).
 
