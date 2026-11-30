@@ -407,10 +407,25 @@ static void testLights() {
 static void testCurves() {
     const desktop::McduConfig d;
     CHECK(desktop::curveAt(d.autoScreen, 0) == 35);
-    CHECK(desktop::curveAt(d.autoScreen, 100) == 100);
-    CHECK(desktop::curveAt(d.autoKeys, 200) == 100);
-    CHECK(desktop::curveAt(d.autoKeys, -5) == 70);
+    CHECK(desktop::curveAt(d.autoScreen, 100) == 90);
+    CHECK(desktop::curveAt(d.autoKeys, 200) == 0);
+    CHECK(desktop::curveAt(d.autoKeys, -5) == 50);
     CHECK(desktop::curveAt({0, 30, 60, 90}, 50) == 45);  // halfway between the dim and lit points
+
+    // BRT / DIM: an offset that comes back to 0 after as many presses the other way, however long the key was held at an end
+    using desktop::stepOffset;
+    int o = 0;
+    for (int i = 0; i < 20; ++i) o = stepOffset(33, o, false, 10, 5);
+    CHECK(o == -30);
+    for (int i = 0; i < 3; ++i) o = stepOffset(33, o, true, 10, 5);
+    CHECK(o == 0);
+    for (int i = 0; i < 20; ++i) o = stepOffset(85, o, true, 10, 5);
+    CHECK(o == 20);
+    CHECK(stepOffset(85, stepOffset(85, o, false, 10, 5), false, 10, 5) == 0);
+    CHECK(stepOffset(100, 0, true, 10, 5) == 0);
+    CHECK(stepOffset(5, 0, false, 10, 5) == 0);
+    CHECK(stepOffset(35, -90, true, 10, 5) == -20);  // dimmed in a bright room, then a dark one: the first BRT already shows
+    CHECK(stepOffset(90, 70, false, 10, 5) == 0);    // and the other way round
 }
 
 static void testFont() {

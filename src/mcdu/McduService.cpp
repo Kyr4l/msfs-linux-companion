@@ -69,6 +69,14 @@ void McduService::configure(const desktop::McduConfig& cfg) {
     wake();
 }
 
+void McduService::clearBrightnessOffset() {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        clearOffset_ = true;
+    }
+    wake();
+}
+
 void McduService::setDevice(const std::string& path, uint16_t productId) {
     {
         std::lock_guard<std::mutex> lock(m_);
@@ -152,8 +160,6 @@ bool McduService::applyRuntimePrefs(desktop::McduConfig& cfg) {
     std::lock_guard<std::mutex> lock(m_);
     if (!runtimeChanged_) return false;
     runtimeChanged_ = false;
-    cfg.screenPercent = runtimePrefs_.screenPercent;
-    cfg.autoScreen = runtimePrefs_.autoScreen;
     cfg.diskMount = runtimePrefs_.diskMount;
     cfg.gpuIndex = runtimePrefs_.gpuIndex;
     cfg.refreshSeconds = runtimePrefs_.refreshSeconds;
@@ -437,11 +443,18 @@ bool McduService::avionicsMode() const {
     return simOwns() && !activeSim_.aircraft.empty() && !activeSim_.simBridge && !activeSim_.iniBuildsKeys && !activeSim_.wt21 && activeSim_.hEventPrefix.empty();
 }
 
+int McduService::screenBase(int& lowest) const {
+    const bool curve = active_.autoBrightness && ambient_ >= 0;
+    lowest = curve ? 5 : 10;
+    return curve ? desktop::curveAt(active_.autoScreen, ambient_) : active_.screenPercent;
+}
+
 void McduService::applyLights(bool force) {
     if (fd_ < 0) return;
-    int screen = active_.screenPercent, keys = active_.keysPercent, leds = active_.ledPercent;
-    if (active_.autoBrightness && ambient_ >= 0) {  // each light on its curve; BRT / DIM move the screen curve
-        screen = std::clamp(desktop::curveAt(active_.autoScreen, ambient_), 5, 100);
+    int lowest = 0;
+    const int base = screenBase(lowest);
+    int screen = std::clamp(base + brightnessOffset_, lowest, 100), keys = active_.keysPercent, leds = active_.ledPercent;
+    if (active_.autoBrightness && ambient_ >= 0) {  // the keys and lamps on their curves too
         keys = std::clamp(desktop::curveAt(active_.autoKeys, ambient_), 0, 100);
         leds = std::clamp(desktop::curveAt(active_.autoLeds, ambient_), 0, 100);
     }
@@ -577,13 +590,13 @@ void McduService::sendScreen(Clock::time_point now) {
 }
 
 void McduService::stepBrightness(bool up) {
-    const int step = up ? kBrightnessStep : -kBrightnessStep;
-    if (active_.autoBrightness) {  // the whole screen curve up or down, its shape kept as far as it goes
-        for (int& v : active_.autoScreen) v = std::clamp(v + step, 5, 100);
-    } else {
-        active_.screenPercent = std::clamp(active_.screenPercent + step, 10, 100);
+    int lowest = 0;
+    const int base = screenBase(lowest);
+    brightnessOffset_ = desktop::stepOffset(base, brightnessOffset_, up, kBrightnessStep, lowest);
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        status_.brightnessOffset = brightnessOffset_;
     }
-    noteRuntimePrefs();
     applyLights(false);
 }
 
@@ -880,7 +893,14 @@ void McduService::run() {
             std::lock_guard<std::mutex> lock(m_);
             wanted = wantedPath_;
             keys.swap(queuedKeys_);
-            if (cfgChanged_) { active_ = cfg_; cfgChanged_ = false; reconfigure = true; }
+            if (cfgChanged_) {
+                // set anew on the MCDU page: the screen shows exactly that
+                if (active_.autoBrightness != cfg_.autoBrightness || active_.screenPercent != cfg_.screenPercent || active_.autoScreen != cfg_.autoScreen) brightnessOffset_ = 0;
+                active_ = cfg_;
+                cfgChanged_ = false;
+                reconfigure = true;
+            }
+            if (std::exchange(clearOffset_, false)) brightnessOffset_ = 0;
             if (!(activeSim_ == sim_)) {
                 SimState lampsAside = activeSim_;  // a lamp turning on or off is not another aircraft: it must not wake or reset anything
                 lampsAside.lamps = sim_.lamps;
@@ -895,6 +915,7 @@ void McduService::run() {
             status_.sleeping = sleeping_;
             status_.ambientPercent = ambient_;
             status_.screenLevelPercent = screenShown_;
+            status_.brightnessOffset = brightnessOffset_;
         }
         if (reconfigure) {
             pages_.configure(active_);

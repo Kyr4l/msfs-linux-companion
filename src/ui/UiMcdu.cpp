@@ -44,8 +44,8 @@ ImU32 cellColor(mcdu::Color c) {
 }
 
 // Automatic brightness: the screen, keys and lights levels against the room light, four points each to drag up or down.
-// pick: the curve whose points can be dragged; drag: the point held. True when a level changed.
-bool drawBrightnessCurves(desktop::McduConfig& cfg, int room, int& pick, int& drag, float fs) {
+// pick: the curve whose points can be dragged; drag: the point held; reset: Reset was clicked. True when a level changed.
+bool drawBrightnessCurves(desktop::McduConfig& cfg, int room, int& pick, int& drag, bool& reset, float fs) {
     struct Curve { const char* name; std::array<int, 4>* points; int lowest; ImU32 color; };
     const Curve curves[3] = {{"Screen", &cfg.autoScreen, 5, IM_COL32(95, 163, 255, 255)},
                              {"Keys", &cfg.autoKeys, 0, IM_COL32(102, 209, 122, 255)},
@@ -72,7 +72,7 @@ bool drawBrightnessCurves(desktop::McduConfig& cfg, int room, int& pick, int& dr
         cfg.autoScreen = d.autoScreen;
         cfg.autoKeys = d.autoKeys;
         cfg.autoLeds = d.autoLeds;
-        changed = true;
+        changed = reset = true;
     }
 
     const float width = std::min(ImGui::GetContentRegionAvail().x, fs * 32), height = fs * 12;
@@ -709,12 +709,17 @@ void Ui::drawMcduTab() {
 
     ImGui::SeparatorText("Brightness");
     if (ImGui::Checkbox("Automatic", &cfg.autoBrightness)) apply();
-    if (cfg.autoBrightness) {
-        const mcdu::ServiceStatus ms = ctx_.desktop->mcdu().status();
+    if (st.brightnessOffset) {
         ImGui::SameLine();
-        if (ms.ambientPercent >= 0) ImGui::Text("   Room light %d %%", ms.ambientPercent);
+        ImGui::Text("   BRT/DIM %+d %%", st.brightnessOffset);
+    }
+    if (cfg.autoBrightness) {
+        ImGui::SameLine();
+        if (st.ambientPercent >= 0) ImGui::Text("   Room light %d %%", st.ambientPercent);
         else ImGui::TextDisabled("   Room light: no unit");
-        if (drawBrightnessCurves(cfg, ms.ambientPercent, mcduCurve_, mcduCurveDrag_, fs)) apply();
+        bool reset = false;
+        if (drawBrightnessCurves(cfg, st.ambientPercent, mcduCurve_, mcduCurveDrag_, reset, fs)) apply();
+        if (reset) svc.clearBrightnessOffset();  // even when the curves were the default ones
     } else {
         ImGui::SetNextItemWidth(fs * 14);
         if (ImGui::SliderInt("Screen", &cfg.screenPercent, 10, 100, "%d %%")) apply();

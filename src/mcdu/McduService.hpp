@@ -35,6 +35,7 @@ struct ServiceStatus {
     bool bindingKey = false;    // waiting for a key to bind (bindKey())
     int ambientPercent = -1;
     int screenLevelPercent = -1;  // the screen level sent last (Automatic included)
+    int brightnessOffset = 0;     // what BRT and DIM add to the screen level, in %
     uint64_t screensSent = 0;
     SideLabels sideLabels;  // what the side keys do on the page on screen
     LampState lamps{};      // in the order of kLamps
@@ -72,7 +73,8 @@ public:
     explicit McduService(Hooks hooks);
     ~McduService() override;
 
-    void configure(const desktop::McduConfig& cfg);
+    void configure(const desktop::McduConfig& cfg);  // a changed screen brightness also clears the BRT / DIM offset
+    void clearBrightnessOffset();
     void setDevice(const std::string& hidrawPath, uint16_t productId);  // "" when no unit is plugged in
     void setSim(const SimState& sim);
     void setPanelOpen(bool open);  // the on-screen panel of the MCDU page
@@ -104,7 +106,7 @@ public:
     void undoLearn() { mirror_.undoLearn(); }
     std::optional<LearnReport> takeLearnReport();  // nothing while the typing runs: it takes them
     SampleFileInfo sampleFile() const { return mirror_.sampleFile(); }
-    // What the keys of the unit changed (BRT and DIM, the disk shown, the refresh rate ...) goes into `cfg`; true when there was something.
+    // What the keys of the unit changed (the disk shown, the refresh rate ...; not BRT and DIM) goes into `cfg`; true when there was something.
     bool applyRuntimePrefs(desktop::McduConfig& cfg);
     void stop();
 
@@ -132,7 +134,8 @@ private:
     void applyLights(bool force);
     void blankDevice();
     void applyFont();  // sends the chosen font when it is not the one the unit has
-    void stepBrightness(bool up);  // BRT / DIM: one step of the screen level
+    void stepBrightness(bool up);  // BRT / DIM: one step of brightnessOffset_
+    int screenBase(int& lowest) const;  // the screen level as set (manual or on its curve), and the lowest one allowed
     void typingStep(Clock::time_point now);  // the typing of startTypingLearn(), a step at a time
     bool keyWorks(Key key) const;            // the loaded aircraft has this key
 
@@ -145,6 +148,7 @@ private:
     // set by other threads, read by the service thread under m_
     desktop::McduConfig cfg_;
     bool cfgChanged_ = true;
+    bool clearOffset_ = false;
     std::string wantedPath_;
     uint16_t productId_ = 0;
     SimState sim_;
@@ -216,6 +220,7 @@ private:
     int ambient_ = -1;
     int lastLevels_[3] = {-1, -1, -1};
     int screenShown_ = -1;
+    int brightnessOffset_ = 0;  // BRT / DIM, on top of the set level: never saved, 0 when the companion starts
     Clock::time_point holdStart_{}, nextRepeat_{};  // BRT / DIM held down
     Clock::time_point clrLongAt_{};  // the CJ4: CLR held until then clears the whole scratchpad (CLR_LONG); {} when not held
     LampState lastLamps_{};

@@ -79,6 +79,15 @@ inline int curveAt(const std::array<int, 4>& c, int room) {
     return static_cast<int>(c[i] + (c[i + 1] - c[i]) * (p - i) + 0.5f);
 }
 
+// One press of BRT or DIM: the new offset on a screen level of `base` %. A press at the end of the range changes nothing; any
+// other press changes what is shown, even when the offset was made in another room light and reaches past the range.
+inline int stepOffset(int base, int offset, bool up, int step, int lowest) {
+    if (up ? base + offset >= 100 : base + offset <= lowest) return offset;
+    do offset += up ? step : -step;
+    while (up ? base + offset <= lowest : base + offset >= 100);
+    return offset;
+}
+
 // The colour of a load (CPU, memory, GPU, disk) on the MCDU's desktop pages: one colour, or another above each stage.
 // Colours by name: green, amber, red, yellow, cyan, white, magenta.
 struct LoadStage {
@@ -99,8 +108,8 @@ struct McduConfig {
     int screenPercent = 80, keysPercent = 60, ledPercent = 80;
     bool autoBrightness = false;  // follow the panel's light sensors
     // Automatic: each light's level at room light 0, 33, 67 and 100 % (dark, dim, lit, bright), straight lines between.
-    // Made for an average desk: the screen dims well in the dark, the key labels and lamps stay readable.
-    std::array<int, 4> autoScreen{35, 60, 90, 100}, autoKeys{70, 85, 100, 100}, autoLeds{60, 80, 100, 100};
+    // Calibrated by hand on a real unit (2026-11-30); the key labels need no light in a bright room.
+    std::array<int, 4> autoScreen{35, 60, 85, 90}, autoKeys{50, 75, 100, 0}, autoLeds{25, 50, 75, 100};
     int sleepMinutes = 30;        // screen and lights off after this long without a key; 0 = never
     std::string keyboardLayout = "qwerty";  // "qwerty" or "azerty": the Type page sends physical keys
     std::vector<Shortcut> shortcuts;        // the Keys page; empty = the built-in set

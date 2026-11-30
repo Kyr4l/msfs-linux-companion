@@ -43,7 +43,7 @@ On the desktop:
 | DIR | Direct To: open your 6 apps through KRunner (press twice), or type something and search for it on one of your 5 web searches |
 | PROG | Progress: every task that reports a progress bar to the desktop. A side key hides a task |
 | AIRPORT | Weather: the METAR of your airport. Type its four letters, then press 1L |
-| BRT / DIM | Screen brightness |
+| BRT / DIM | Screen brightness, on top of the set level or curve. Not saved: cleared when the companion restarts or the screen brightness is changed on the MCDU page |
 
 The side keys work on every page; the MCDU page of the program lists what they do on the page on screen. Under **System page** you choose the look (list or bars), how
 GPUs are shown (both, one with a switch key, or on their own page) and how disks are shown (a switch key, a list to pick from, or all on a page). NVIDIA cards need the NVIDIA driver to show numbers.

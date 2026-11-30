@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.20)
 project(msfs-linux-companion VERSION 0.9.29 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
-set(COMPANION_VERSION_FIX "")
+set(COMPANION_VERSION_FIX "b")
 set(COMPANION_VERSION "${PROJECT_VERSION}${COMPANION_VERSION_FIX}")
 
 set(CMAKE_CXX_STANDARD 20)
