@@ -90,6 +90,9 @@ struct AppContext {
     void syncLive();                                                // folds the sim's current lists into the catalog, saves the cache
     // When the loaded aircraft changes and the active profile is not made for it: the first profile with "switch automatically" that is.
     void autoSwitchProfile();
+    // After a device was plugged or unplugged: moves the bindings of a device that now reports another name (app/Profile.hpp)
+    void adoptRenamedDevices();
+    int devicesScanSeen = -1;
     std::string autoSwitchSeen;  // the aircraft the last check was for
     std::string autoSwitchedTo;  // the profile the last automatic switch chose (Home says "switched automatically")
     std::vector<MsfsControlProfile> msfsProfiles;  // the sim's own control profiles (app/MsfsControls.hpp), read when first needed
@@ -122,7 +125,6 @@ private:
     void drawHomeTab();      // status, "bind a control", what needs a look
     void drawRail();         // the pages, as icons down the left
     void drawTopBar();       // the brand, the state of everything, the profile, the bindings switch
-    bool bindingChecked(const Binding& b) const;            // every action matches a catalog entry tried on the aircraft
     std::vector<DoubleBinding> doubleBindings();             // buttons the sim's own control profile also binds
     void drawBindingsTab();
     void drawProfilesTab();  // every profile in a table: its aircraft, the automatic switch, its theme
@@ -304,7 +306,7 @@ private:
     bool draftChanged() const;    // the open binding differs from what is saved
     void saveDraft();             // writes the open binding into the profile and keeps it open
     void selectBinding(int index);  // opens it in the inspector, asking first when the open one has changes
-    std::string bindingsFilter_;  // the Bindings list shows only: "" all, "twice", "reverse" (set from Home)
+    std::string bindingsFilter_;  // the Bindings list shows only: "" all, "twice"
     int editIndex_ = -1;      // the binding being edited, or -1 for a new one
     int insertAt_ = -1;       // where a new binding goes in the list (a copy goes right after its original); -1 = the end
     bool draftIsCopy_ = false;

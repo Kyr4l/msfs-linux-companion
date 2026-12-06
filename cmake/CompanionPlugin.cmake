@@ -37,4 +37,8 @@ function(companion_add_plugin name)
     "${COMPANION_SOURCE_DIR}/third_party/imgui" "${COMPANION_SOURCE_DIR}/third_party/imgui/misc/cpp")
   target_compile_definitions(${name} PRIVATE COMPANION_VERSION="${COMPANION_PLUGIN_FOR_VERSION}")
   target_compile_options(${name} PRIVATE -Wall -Wextra -Wno-unused-parameter)
+  # GCC marks some inline statics "unique": such a library can never leave memory, so Reload plugins would keep its old code
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(${name} PRIVATE -fno-gnu-unique)
+  endif()
 endfunction()

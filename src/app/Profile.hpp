@@ -227,6 +227,14 @@ struct Settings {
     Profile& ensureActive();
 };
 
+// A device that now reports another name keeps its vendor:product: a firmware update turned "4098:bc2a:Winwing WINCTRL URSA MINOR
+// Combat Joystick R" into "4098:bc2a:WINCTRL WINCTRL URSA MINOR ...", and every binding made before stopped working. Given the keys
+// of the plugged devices, moves the bindings (profiles, desktop) and lever calibrations of an old name that is not plugged to the
+// plugged device of the same vendor:product. Only the manufacturer part of the name may differ (the first word): a left and a right
+// stick of one vendor:product are never merged. Not done when two plugged devices share it, nor for vendor:product 0000:0000.
+struct DeviceRename { std::string from, to; };
+std::vector<DeviceRename> adoptRenamedDevices(Settings& s, const std::vector<std::string>& plugged);
+
 // Whether the profile is made for this aircraft: its own aircraft or one of alsoAircraft (spelling does not matter).
 // The binding as it would be saved, to tell whether an edited copy differs from it.
 std::string bindingFingerprint(const Binding& b);

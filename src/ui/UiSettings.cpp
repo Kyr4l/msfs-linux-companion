@@ -379,7 +379,15 @@ void Ui::drawPluginsSection() {
         }
         ImGui::EndTable();
     }
-    if (pluginsChanged_) ImGui::TextColored(kYellow, "Restart to apply");
+    if (pm && ImGui::Button("Reload plugins")) {  // between two frames (main()), not while this list is drawn
+        ctx_.plugins->requestReload();
+        pluginsChanged_ = false;
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Loads the plugins again from their folders, without restarting");
+    if (pluginsChanged_) {
+        ImGui::SameLine();
+        ImGui::TextColored(kYellow, "Reload to apply");
+    }
     ImGui::TextDisabled("Folder: %s/plugins", configDir().c_str());
     if (pm)
         for (const auto& h : pm->settingsSections()) {

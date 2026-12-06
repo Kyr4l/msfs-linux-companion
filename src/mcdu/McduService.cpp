@@ -51,6 +51,10 @@ McduService::McduService(Hooks hooks) : hooks_(std::move(hooks)), pages_(*this),
 
 McduService::~McduService() {
     stop();
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        for (PluginPages& p : addedPages_) p.app->attach(nullptr);
+    }
     if (wakeFd_ >= 0) ::close(wakeFd_);
 }
 
@@ -59,6 +63,48 @@ void McduService::wake() {
     const uint64_t one = 1;
     const ssize_t n = ::write(wakeFd_, &one, sizeof one);
     (void)n;
+}
+
+void McduService::addApp(const std::string& name, std::shared_ptr<McduApp> app) {
+    if (!app) return;
+    app->attach([this] { wake(); });
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        addedPages_.push_back({nextPagesId_++, name, std::move(app)});
+        ++pagesVersion_;
+    }
+    wake();
+}
+
+void McduService::removeApp(const McduApp* app) {
+    if (!app) return;
+    std::lock_guard<std::mutex> apps(appsMutex_);  // the service thread is waiting (or not running): not in any pages
+    if (const McduApp* shown = ownerPages(); shown == app) {
+        for (const PluginPages& p : pluginPages_)
+            if (p.app.get() == app) lostPages_ = p.name;
+        lostUntil_ = Clock::now() + std::chrono::seconds(10);
+    }
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        for (auto it = addedPages_.begin(); it != addedPages_.end();) {
+            if (it->app.get() == app) {
+                it->app->attach(nullptr);
+                it = addedPages_.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        ++pagesVersion_;
+    }
+    std::erase_if(pluginPages_, [app](const PluginPages& p) { return p.app.get() == app; });  // its next loop hands the screen on
+    wake();
+}
+
+McduApp* McduService::ownerPages() const {
+    if (owner_ != Owner::Plugin) return nullptr;
+    for (const PluginPages& p : pluginPages_)
+        if (p.id == ownerApp_) return p.app.get();
+    return nullptr;
 }
 
 void McduService::configure(const desktop::McduConfig& cfg) {
@@ -379,6 +425,7 @@ std::vector<McduService::Mode> McduService::modes() const {
         for (char& c : name) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
         out.push_back(Mode{Owner::App, s.id, name});
     }
+    for (const PluginPages& p : pluginPages_) out.push_back(Mode{Owner::Plugin, p.id, p.name});
     out.push_back(Mode{Owner::Desktop, 0, "DESKTOP"});
     return out;
 }
@@ -390,9 +437,11 @@ void McduService::setOwner(const Mode& m) {
         systemInfo_.release();
         mediaShown_ = false;
     }
+    if (McduApp* before = ownerPages()) before->shown(false);
     owner_ = m.owner;
-    ownerApp_ = m.owner == Owner::App ? m.app : 0;
-    if (api_) api_->setShown(ownerApp_);
+    ownerApp_ = m.owner == Owner::App || m.owner == Owner::Plugin ? m.app : 0;
+    if (api_) api_->setShown(owner_ == Owner::App ? ownerApp_ : 0);
+    if (McduApp* after = ownerPages()) after->shown(true);
     LOG_INFO("MCDU: %s has the screen", m.name.c_str());
     menuOpen_ = false;
     sleeping_ = false;
@@ -410,6 +459,8 @@ void McduService::publishOwner() {
     status_.owner = owner_ == Owner::Sim ? "MSFS" : "Desktop";
     for (const api::Source& s : sources_)
         if (owner_ == Owner::App && s.id == ownerApp_) status_.owner = s.name;
+    for (const PluginPages& p : pluginPages_)
+        if (owner_ == Owner::Plugin && p.id == ownerApp_) status_.owner = p.name;
 }
 
 // What changed in the modes there are: MSFS starting takes the screen, a program connecting takes it from the desktop pages, and an
@@ -511,6 +562,12 @@ void McduService::handleKey(Key key) {
         }
         return;
     }
+    if (McduApp* pages = ownerPages()) {  // a plugin's: the same keys as a program's
+        if (key == Key::Menu) menuOpen_ = true;
+        else pages->onKey(key);
+        nextRefresh_ = Clock::time_point{};
+        return;
+    }
     if (avionicsMode()) {
         const auto read = [this](const std::string& code) { return hooks_.readCode ? hooks_.readCode(code) : std::nullopt; };
         for (const auto& code : avionics_.onKey(key, read))
@@ -549,6 +606,11 @@ void McduService::handleKey(Key key) {
         return;
     }
     pages_.onKey(key);
+    if (const int pick = pages_.takeModePick(); pick >= 0) {  // MCDU MENU of the desktop pages: another mode
+        std::vector<Mode> others = modes();
+        std::erase_if(others, [](const Mode& m) { return m.owner == Owner::Desktop; });
+        if (pick < static_cast<int>(others.size())) setOwner(others[static_cast<size_t>(pick)]);
+    }
     if (pages_.takePrefsChanged()) noteRuntimePrefs();
     nextRefresh_ = Clock::time_point{};  // the page shows the key at once
 }
@@ -614,6 +676,8 @@ void McduService::renderScreen(Clock::time_point now) {
         renderMenu(next);
     } else if (owner_ == Owner::App && api_) {
         api_->render(ownerApp_, next);
+    } else if (McduApp* pages = ownerPages()) {
+        pages->render(next);
     } else if (simOwns()) {
         mirrorShown_ = false;
         if (link_.hasScreen()) next = link_.screen();
@@ -704,7 +768,7 @@ void McduService::renderScreen(Clock::time_point now) {
     } else if (menuOpen_) {
         const std::vector<Mode> list = modes();
         for (size_t i = 0; i < list.size() && i < 6; ++i) labels[i] = list[i].name;
-    } else if (!sleeping_ && !simOwns() && owner_ != Owner::App) {
+    } else if (!sleeping_ && !simOwns() && owner_ != Owner::App && owner_ != Owner::Plugin) {
         labels = pages_.sideLabels();
     }
     std::lock_guard<std::mutex> lock(m_);
@@ -1020,6 +1084,7 @@ void McduService::run() {
         cfgChanged_ = true;
     }
     while (running_) {
+        std::unique_lock<std::mutex> apps(appsMutex_);  // let go only while waiting: removeApp() waits for that
         const auto now = Clock::now();
         std::string wanted;
         std::deque<Key> keys;
@@ -1060,9 +1125,32 @@ void McduService::run() {
                 nextRefresh_ = Clock::time_point{};
             }
         }
+        // the plugins' pages: new ones, a redraw they asked for, and the screen when something they wait for happened
+        {
+            std::lock_guard<std::mutex> lock(m_);
+            if (pagesVersion_ != pagesSeen_) {
+                pluginPages_ = addedPages_;
+                pagesSeen_ = pagesVersion_;
+            }
+        }
+        for (const PluginPages& p : pluginPages_) {
+            if (p.app->takeDirty() && p.app.get() == ownerPages()) nextRefresh_ = Clock::time_point{};
+            if (p.app->takeScreenRequest() && owner_ == Owner::Desktop && !activeSim_.active) setOwner(Mode{Owner::Plugin, p.id, p.name});
+        }
         if (const std::vector<Mode> now_modes = modes(); now_modes != lastModes_) {
             reconcileOwner(lastModes_, now_modes);
             lastModes_ = now_modes;
+            std::vector<std::string> names;
+            for (const Mode& m : now_modes)
+                if (m.owner != Owner::Desktop) names.push_back(m.name);
+            pages_.setModes(std::move(names));
+            nextRefresh_ = Clock::time_point{};
+            if (!lostPages_.empty() && now > lostUntil_) lostPages_.clear();
+            for (const PluginPages& p : pluginPages_)
+                if (!lostPages_.empty() && p.name == lostPages_ && !activeSim_.active) {  // reloaded: the screen is theirs again
+                    setOwner(Mode{Owner::Plugin, p.id, p.name});
+                    lostPages_.clear();
+                }
         }
         publishOwner();
         if (reconfigure) {
@@ -1113,7 +1201,7 @@ void McduService::run() {
         typingStep(now);
 
         // sleep: never while the aircraft or a game owns the unit
-        const bool canSleep = !simOwns() && owner_ != Owner::App && active_.sleepMinutes > 0;
+        const bool canSleep = !simOwns() && owner_ != Owner::App && !(ownerPages() && ownerPages()->keepAwake()) && active_.sleepMinutes > 0;
         const auto sleepAt = lastKey_ + std::chrono::minutes(active_.sleepMinutes);
         if (canSleep && !sleeping_ && now >= sleepAt) {
             sleeping_ = true;
@@ -1148,8 +1236,9 @@ void McduService::run() {
         if (now >= nextRefresh_) {
             renderScreen(now);
             applyLights(false);
-            const bool own = !simOwns() && owner_ != Owner::App && !menuOpen_ && !(prompt_ && owner_ != Owner::Sim);  // the desktop pages
-            const int refresh = sleeping_ ? 0 : avionicsMode() ? kAvionicsRefreshMs : own ? pages_.refreshMs() : 0;
+            const bool own = !simOwns() && owner_ != Owner::App && owner_ != Owner::Plugin && !menuOpen_ && !(prompt_ && owner_ != Owner::Sim);  // the desktop pages
+            const bool plugin = ownerPages() && !menuOpen_ && !(prompt_ && owner_ != Owner::Sim);
+            const int refresh = sleeping_ ? 0 : avionicsMode() ? kAvionicsRefreshMs : own ? pages_.refreshMs() : plugin ? ownerPages()->refreshMs() : 0;
             nextRefresh_ = refresh > 0 ? now + std::chrono::milliseconds(refresh) : Clock::time_point::max();
             if (now < toastUntil_) nextRefresh_ = std::min(nextRefresh_, toastUntil_);  // the toast goes away again
         }
@@ -1206,7 +1295,9 @@ void McduService::run() {
         const int linkIndex = link_.fd() >= 0 ? static_cast<int>(count) : -1;
         if (link_.fd() >= 0) pfds[count++] = {link_.fd(), link_.pollEvents(), 0};
         if (progress_.fd() >= 0) pfds[count++] = {progress_.fd(), progress_.events(), 0};
+        apps.unlock();
         const int rc = ::poll(pfds, count, timeout);
+        apps.lock();
         if (rc > 0 && (pfds[0].revents & POLLIN)) {
             uint64_t drained;
             const ssize_t n = ::read(wakeFd_, &drained, sizeof drained);

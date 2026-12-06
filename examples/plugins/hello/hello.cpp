@@ -3,6 +3,7 @@
 // The example plugin: one of everything a plugin can add. Build it with cmake/CompanionPlugin.cmake (see CMakeLists.txt of this folder and
 // docs/PLUGINS.md), copy hello.so to ~/.config/msfs-linux-companion/plugins/hello/ and start the program.
 #include <atomic>
+#include <memory>
 #include <string>
 
 #include <imgui.h>
@@ -14,6 +15,21 @@ namespace {
 std::atomic<double> g_count{0};          // what the "count" command added up (input thread, read by the window)
 std::atomic<float> g_level{0};           // the vibration level last seen by the output (haptics thread)
 std::atomic<unsigned> g_inputEvents{0};  // joystick events seen (input thread)
+
+// Pages of its own on the MCDU (listed in MCDU MENU as HELLO): drawn and pressed on the MCDU's thread.
+class HelloPages final : public lr::mcdu::McduApp {
+public:
+    void render(lr::mcdu::Screen& s) override {
+        s.clear();
+        s.putCentered(0, "HELLO");
+        s.put(1, 1, "COUNT", lr::mcdu::Color::White, true);
+        s.put(2, 0, std::to_string(static_cast<long>(g_count.load())), lr::mcdu::Color::Green);
+        s.put(12, 0, "<COUNT", lr::mcdu::Color::Cyan);
+    }
+    void onKey(lr::mcdu::Key key) override {
+        if (key == lr::mcdu::Key::L6) g_count = g_count.load() + 1;
+    }
+};
 
 }  // namespace
 
@@ -71,6 +87,9 @@ COMPANION_PLUGIN("hello", "Hello", "1.0", "Example plugin: a tab, a menu, a comm
 
     // something else to vibrate: here only remembered for the tab
     host.addVibrationOutput([](const lr::plugin::HapticsFrame& f) { g_level = std::max(f.left, f.right); });
+
+    // pages on the MCDU
+    host.addMcduPages("Hello", std::make_shared<HelloPages>());
 
     // the raw joystick events
     host.addInputListener([](const lr::input::InputEvent&) { ++g_inputEvents; });

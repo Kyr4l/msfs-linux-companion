@@ -7,6 +7,7 @@
 #include <ctime>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "desktop/AudioControl.hpp"
@@ -55,6 +56,10 @@ public:
     void setWeather(const WeatherResult& w) { weather_ = w; }
     void setAudio(const desktop::AudioState& a) { audio_ = a; }
     void setTasks(std::vector<desktop::ProgressTask> tasks, bool available) { tasks_ = std::move(tasks); tasksAvailable_ = available; }
+
+    // The other modes MCDU MENU lists (MSFS, games, plugins' pages), and the one picked there: its index, once (-1 for none).
+    void setModes(std::vector<std::string> names) { modes_ = std::move(names); }
+    int takeModePick() { return std::exchange(modePick_, -1); }
 
     void onKey(Key key);
     void render(Screen& out, const std::tm& now);
@@ -131,6 +136,8 @@ private:
 
     PageActions& actions_;
     PageId page_ = PageId::Menu;
+    std::vector<std::string> modes_;
+    int modePick_ = -1;
     bool airbus_ = false;
     PageId lastPage_ = PageId::DataIndex;  // where DESKTOP in MCDU MENU goes back to (Airbus style)
     std::vector<desktop::Shortcut> shortcuts_, shortcuts2_, comms_;

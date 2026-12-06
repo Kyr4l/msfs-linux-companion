@@ -429,6 +429,72 @@ int main(int argc, char** argv) {
         fs::remove(work);
     }
 
+    {   // a device that now reports another name keeps its bindings (the stick's firmware turned "Winwing WINCTRL" into "WINCTRL WINCTRL")
+        const std::string oldStick = "4098:bc2a:Winwing WINCTRL URSA MINOR Combat Joystick R", newStick = "4098:bc2a:WINCTRL WINCTRL URSA MINOR Combat Joystick R";
+        const std::string throttle = "4098:b970:WINCTRL WINCTRL URSA MINOR Combat Throttle Metal.EX";
+        auto bind = [](const std::string& dev, int code, const char* label) {
+            Binding b;
+            b.input = {dev, lr::input::InputKind::Button, code, 0};
+            b.label = label;
+            return b;
+        };
+        Settings s;
+        Profile a321, a320;
+        a321.name = "A321LR";
+        a321.bindings = {bind(oldStick, 707, "AP disconnect"), bind(oldStick, 715, "A/THR"), bind(throttle, 300, "throttle")};
+        a320.name = "A320neo v2";
+        a320.bindings = {bind(oldStick, 707, "old AP disconnect"), bind(newStick, 707, "AP disconnect, bound again"), bind(oldStick, 288, "HDG")};
+        s.profiles = {a321, a320};
+        AxisCalibration cal;
+        cal.device = oldStick;
+        cal.code = 3;
+        s.calibrations = {cal};
+        lr::desktop::Binding db;
+        db.input = {oldStick, lr::input::InputKind::Button, 290, 0};
+        s.desktop.bindings = {db};
+
+        // whichever name is plugged wins: the old one plugged takes the one binding made under the new name
+        {
+            Settings t = s;
+            const auto back = adoptRenamedDevices(t, {oldStick, throttle});
+            CHECK(back.size() == 1 && back[0].from == newStick && back[0].to == oldStick);
+            CHECK(t.profiles[1].bindings.size() == 2 && t.profiles[1].bindings[0].label == "old AP disconnect");
+        }
+        // two devices share the vendor:product, or it is 0000:0000: nothing moves
+        CHECK(adoptRenamedDevices(s, {newStick, "4098:bc2a:another stick", throttle}).empty());
+        CHECK(adoptRenamedDevices(s, {"0000:0000:a", "0000:0000:b"}).empty());
+        CHECK(s.profiles[0].bindings[0].input.device == oldStick);
+
+        const auto renamed = adoptRenamedDevices(s, {newStick, throttle});
+        CHECK(renamed.size() == 1 && renamed[0].from == oldStick && renamed[0].to == newStick);
+        CHECK(s.profiles[0].bindings.size() == 3 && s.profiles[0].bindings[0].input.device == newStick && s.profiles[0].bindings[1].input.device == newStick);
+        CHECK(s.profiles[0].bindings[2].input.device == throttle);  // another device: untouched
+        // bound again under the new name: that one stays, the old one goes (one press must not act twice)
+        CHECK(s.profiles[1].bindings.size() == 2 && s.profiles[1].bindings[0].label == "AP disconnect, bound again");
+        CHECK(s.profiles[1].bindings[1].input.device == newStick && s.profiles[1].bindings[1].input.code == 288);
+        CHECK(s.calibrations.size() == 1 && s.calibrations[0].device == newStick);
+        CHECK(s.desktop.bindings.size() == 1 && s.desktop.bindings[0].input.device == newStick);
+        CHECK(adoptRenamedDevices(s, {newStick, throttle}).empty());  // done once
+    }
+    {   // a left and a right stick that share a vendor:product: with only the left one plugged, the right one keeps its bindings
+        const std::string left = "1234:5678:Acme Combat Stick L", right = "1234:5678:Acme Combat Stick R";
+        Settings s;
+        Profile p;
+        Binding b;
+        b.input = {right, lr::input::InputKind::Button, 288, 0};
+        p.bindings = {b};
+        s.profiles = {p};
+        CHECK(adoptRenamedDevices(s, {left}).empty());
+        CHECK(s.profiles[0].bindings[0].input.device == right);
+        // the manufacturer came or went (a device without one is named by its product alone): one device
+        CHECK(adoptRenamedDevices(s, {"1234:5678:Acme Combat Stick R v2"}).empty());   // another product
+        CHECK(adoptRenamedDevices(s, {"1234:5678:Combat Stick R", right}).empty());    // the old name is plugged too
+        Settings t = s;
+        CHECK(adoptRenamedDevices(t, {"1234:5678:Combat Stick R"}).size() == 1);       // the manufacturer went
+        t = s;
+        CHECK(adoptRenamedDevices(t, {"1234:5678:Other Combat Stick R"}).size() == 1); // the manufacturer changed
+    }
+
     std::printf(failures ? "\n%d check(s) FAILED\n" : "\nall checks passed\n", failures);
     return failures ? 1 : 0;
 }

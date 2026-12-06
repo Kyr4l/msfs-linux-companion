@@ -15,12 +15,14 @@
 //     refuses a plugin built for another plugin API or another Dear ImGui, and warns about one built for another version of the program.
 //   * A plugin is never unloaded while the program runs: callbacks stay valid until the shutdown hooks have run.
 #include <functional>
+#include <memory>
 #include <string>
 
 #include <imgui.h>
 #include <nlohmann/json.hpp>
 
 #include "input/Evdev.hpp"
+#include "mcdu/McduApp.hpp"
 #include "sim/SimBridge.hpp"
 #include "ui/Ui.hpp"
 #include "util/Log.hpp"
@@ -28,7 +30,7 @@
 namespace lr::plugin {
 
 // Raised whenever Host, HapticsFrame or the way plugins are loaded changes in a way an already built plugin would not survive.
-constexpr int kApiVersion = 1;
+constexpr int kApiVersion = 2;  // 2: addMcduPages
 
 struct Info {
     int api = kApiVersion;
@@ -83,6 +85,10 @@ public:
                                   std::function<float(const sim::Telemetry&)> level) = 0;
     // Something else to vibrate, or anything that wants the flight data: gets every frame of the vibration engine (see HapticsFrame). Haptics thread.
     virtual void addVibrationOutput(std::function<void(const HapticsFrame&)> output) = 0;
+    // Pages of its own on the MCDU: `name` is listed in MCDU MENU and reached with the switch key (after MSFS and the Game API's programs,
+    // before the desktop pages). The pages draw and take keys on the MCDU's thread (see mcdu/McduApp.hpp); refresh() and askForScreen()
+    // may be called from any thread. Only runs while an MCDU is plugged in or the MCDU page's panel is open.
+    virtual void addMcduPages(const std::string& name, std::shared_ptr<mcdu::McduApp> pages) = 0;
     // After every plugin is loaded, the data files are read and the threads run, before the window opens. Main thread.
     virtual void onStart(std::function<void()> fn) = 0;
     // When the program ends, after the input and haptics threads stopped, before the bridge to the sim stops. Main thread.

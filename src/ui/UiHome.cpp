@@ -186,29 +186,6 @@ void Ui::drawTopBar() {
 
 // ---------------------------------------------------------------- status of bindings
 
-bool Ui::bindingChecked(const Binding& b) const {
-    if (b.cutoffMode == ZoneMode::Reverse) {  // a lever from a checked recipe
-        for (const auto& r : ctx_.leverRecipes) if (r.id == b.recipe) return r.verified;
-        return false;
-    }
-    const Catalog* cat = ctx_.catalogFor(ctx_.settings.ensureActive().aircraft);
-    if (!cat || b.onPress.empty()) return false;
-    auto same = [](const std::string& x, const std::string& y) {
-        if (x.size() != y.size()) return false;
-        for (size_t i = 0; i < x.size(); ++i)
-            if (std::tolower(static_cast<unsigned char>(x[i])) != std::tolower(static_cast<unsigned char>(y[i]))) return false;
-        return true;
-    };
-    for (const Action& a : b.onPress) {
-        if (a.kind == ActionKind::Delay) continue;
-        bool ok = false;
-        for (const auto& e : cat->entries)
-            if (e.verified && (same(e.name, a.name) || same(e.api, a.name))) { ok = true; break; }
-        if (!ok) return false;
-    }
-    return true;
-}
-
 std::vector<DoubleBinding> Ui::doubleBindings() {
     if (!ctx_.msfsProfilesRead) {
         ctx_.msfsProfiles = readMsfsControlProfiles();
@@ -339,11 +316,6 @@ void Ui::drawHomeTab() {
         items.push_back({kRed, std::to_string(twice.size()) + (twice.size() == 1 ? " button bound twice" : " buttons bound twice"),
                          "your MSFS control profile \"" + twice[0].msfsProfile + "\" also uses button" + (twice.size() == 1 ? " " : "s ") + which, "Show", 3, "twice"});
     }
-    for (const auto& b : p.bindings)
-        if (b.cutoffMode == ZoneMode::Reverse && bindingChecked(b)) {
-            items.push_back({kGreen, "Reverse in the cut-off is ready", "\"" + b.label + "\" and its pair, from a checked recipe", "Open", 3, "reverse"});
-            break;
-        }
     if (items.empty()) ImGui::TextDisabled("Nothing: everything looks fine.");
     for (size_t i = 0; i < items.size(); ++i) {
         const Item& it = items[i];

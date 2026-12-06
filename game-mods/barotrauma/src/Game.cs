@@ -23,11 +23,42 @@ internal static class Game
     public static Steering Steering { get; private set; }
     public static Reactor Reactor { get; private set; }
     // The game's Sonar class is internal: its component is found by name and read through reflection (twice a second, cached members).
+    // The nav terminal's sonar first: a sub can also have a sonar monitor, which nobody may be using.
     public static ItemComponent Sonar { get; private set; }
-    private static System.Reflection.PropertyInfo sonarMode, sonarRange;
+    private static System.Reflection.PropertyInfo sonarMode, sonarRange, sonarZoom;
+    private static System.Reflection.FieldInfo sonarUnsent, sonarCorrection;
     public static bool SonarActive => Sonar != null && sonarMode?.GetValue(Sonar)?.ToString() == "Active";
     public static float SonarRange => Sonar != null && sonarRange?.GetValue(Sonar) is float r ? r : 0;
+    public static float SonarZoom => Sonar != null && sonarZoom?.GetValue(Sonar) is float z ? z : 1;
+    // Without power the sonar does not ping (what noise shows still does).
+    public static bool SonarPowered => Sonar is not Powered p || p.Voltage >= p.MinVoltage;
     public static readonly List<PowerContainer> Batteries = new();
+
+    // Active <-> passive, as the switch on the sonar screen does: in multiplayer the game sends it to the server while the player uses
+    // the terminal (CanUse). Returns what to say when it can't.
+    public static string ToggleSonarMode()
+    {
+        if (Sonar == null || sonarMode == null) return "NO SONAR";
+        if (!CanUse(Sonar.Item)) return "USE THE NAV TERMINAL";
+        sonarMode.SetValue(Sonar, Enum.Parse(sonarMode.PropertyType, SonarActive ? "Passive" : "Active"));
+        if (GameMain.Client != null)
+        {
+            if (sonarUnsent == null) return "MODE NOT SENT";
+            sonarUnsent.SetValue(Sonar, true);
+            sonarCorrection?.SetValue(Sonar, 1.0f);  // the game's CorrectionDelay: the server's answer doesn't switch it back meanwhile
+        }
+        return null;
+    }
+
+    private static System.Reflection.FieldInfo FindField(Type type, string name)
+    {
+        for (Type t = type; t != null; t = t.BaseType)
+        {
+            var f = t.GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly);
+            if (f != null) return f;
+        }
+        return null;
+    }
 
     public static void Refresh()
     {
@@ -41,17 +72,28 @@ internal static class Game
         Sonar = null;
         if (Sub == null) return;
         items.AddRange(Sub.GetItems(false));
+        ItemComponent anySonar = null, navSonar = null;
         foreach (Item item in items)
         {
             Steering ??= item.GetComponent<Steering>();
             Reactor ??= item.GetComponent<Reactor>();
-            Sonar ??= item.Components.FirstOrDefault(c => c.GetType().Name == "Sonar");
+            ItemComponent sonar = item.Components.FirstOrDefault(c => c.GetType().Name == "Sonar");
+            if (sonar != null)
+            {
+                anySonar ??= sonar;
+                if (item.HasTag("primarynavterminal".ToIdentifier()) || (navSonar == null && item.HasTag("navterminal".ToIdentifier()))) navSonar = sonar;
+            }
             if (item.HasTag("battery".ToIdentifier()) && item.GetComponent<PowerContainer>() is { } pc) Batteries.Add(pc);
         }
+        Sonar = navSonar ?? anySonar;
         if (Sonar != null && sonarMode == null)
         {
-            sonarMode = Sonar.GetType().GetProperty("CurrentMode");
-            sonarRange = Sonar.GetType().GetProperty("Range");
+            Type type = Sonar.GetType();
+            sonarMode = type.GetProperty("CurrentMode");
+            sonarRange = type.GetProperty("Range");
+            sonarZoom = type.GetProperty("Zoom");
+            sonarUnsent = FindField(type, "unsentChanges");
+            sonarCorrection = FindField(type, "correctionTimer");
         }
     }
 

@@ -75,11 +75,31 @@ The full interface with comments is [`src/plugin/Plugin.hpp`](../src/plugin/Plug
 | `addInputListener(fn)` | input | every joystick event, before the bindings |
 | `addVibrationRule(id, label, description, level)` | haptics | a rule in the Vibration tab: flight data to a level 0..1 |
 | `addVibrationOutput(fn)` | haptics | something else to vibrate: gets the computed levels, the level of each rule and the flight data about 30 times a second while flying (the flight data also while vibration is off) |
-| `onStart(fn)` / `onShutdown(fn)` | main | after everything has started / when the program ends |
+| `addMcduPages(name, pages)` | MCDU | pages on the Winwing MCDU (below), listed in its MCDU MENU and on the switch key |
+| `onStart(fn)` / `onShutdown(fn)` | main | after everything has started / when the program ends (and before a reload) |
 | `settings()` / `setSettings(json)` | window | the plugin's settings, saved in `config.json` under `plugins` |
 | `app()` | any | the whole program (`app::AppContext`): `bridge` (send events, read L: vars and input events, flight data), `engine`, `catalogs`, `guides`, `settings`, `haptics`, `winwing`, `input` |
 
 A draw function, a command or a rule that throws is logged and switched off until the next start; the window carries on.
+
+### MCDU pages
+
+`addMcduPages(name, pages)` takes a `std::shared_ptr<lr::mcdu::McduApp>` ([`src/mcdu/McduApp.hpp`](../src/mcdu/McduApp.hpp)). The
+MCDU thread calls `render(screen)` (24 columns by 14 rows) and `onKey(key)` (every key but MCDU MENU) while the pages have the screen,
+and `shown(bool)` when they get it or lose it. From any other thread, `refresh()` asks for a redraw and `askForScreen()` asks for the
+screen (granted only while no aircraft has it). `refreshMs()` redraws on a timer; `keepAwake()` keeps the screen from sleeping.
+The unit draws ASCII, `°`, the arrows `←↑→↓`, `☐`, `Δ`, `▶`, `◀` and `⬡`; accented Latin letters lose their accents, anything else shows `?`.
+[`plugins/league`](../plugins/league) is a full example.
+
+### Reloading
+
+**Settings > Plugins > Reload plugins**, `msfs-linux-companion --reload-plugins` while the program runs (the Flatpak too), or
+`kill -USR1 <pid>`, loads
+every plugin again without restarting: what they registered is taken off, their `onShutdown` hooks run, the libraries are closed,
+the folders are read again (switched-off plugins stay off) and the `onStart` hooks run. So a plugin must stop its own threads in
+`onShutdown`. A vibration rule or output the plugin did not have at the first start works after a restart; data plugins' catalogs
+and guides are read again at the next start. The helper builds with `-fno-gnu-unique`, without which a library can stay in memory;
+the program then loads a copy of the new build.
 
 ### Commands in bindings
 

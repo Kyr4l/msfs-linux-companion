@@ -12,7 +12,13 @@ public:
     // True: this is the only copy. False: another one runs and was told to show its window.
     bool acquire();
     int fd() const { return fd_; }
-    bool showRequested();  // call when fd() is readable (or regularly): true when another start asked for the window
+    struct Requests {
+        bool show = false;           // another start asked for the window
+        bool reloadPlugins = false;  // --reload-plugins
+    };
+    Requests take();  // call when fd() is readable (or regularly)
+    // Sends a request ("show", "reload") to the copy that runs; false when none does.
+    static bool tell(const char* request);
 
 private:
     int fd_ = -1;

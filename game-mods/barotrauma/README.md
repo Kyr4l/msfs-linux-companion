@@ -31,11 +31,16 @@ To pair again, delete `~/.local/share/Daedalic Entertainment GmbH/Barotrauma/Mod
 | INIT       | MISSIONS | Missions, rewards, balance, reputation where you are                    |
 | DATA       | INDEX    | Every page and its key                                                  |
 | F-PLN      | ROUTE    | From, biome, progress, destination                                      |
-| RAD NAV    | SONAR    | Contacts while the sonar is active. R6 zoom                             |
+| RAD NAV    | SONAR    | Map of walls and contacts. Press again: CONTACTS list. L6 active / passive, R6 range |
 | FUEL PRED  | SUPPLIES | Fuel rods, oxygen, welding fuel, extinguishers, ammo, diving suits      |
 | SEC F-PLN  | SECURITY | Fires, leaks, intruders, flooded rooms                                  |
 | ATC COMM   | COMMS    | Chat and orders. Type with the letter keys, R6 sends                    |
 | AIRPORT    | OUTPOST  | Next outpost, faction, reputation                                       |
+
+The sonar pages follow the nav terminal's sonar, with the game's rules: active shows everything within its range, passive only
+what noise reveals (the walls near your sub, loud creatures and what is around them). Map: `▶` your sub, `*` small creature,
+`⬡` large, `Δ` huge, `H` diver, `→` a big creature further away, walls in grey, other subs in cyan. The line below gives the
+distance to the walls above, below, left and right.
 
 Key 18 (the companion's switch key) cycles MSFS, the game and the desktop pages.
 

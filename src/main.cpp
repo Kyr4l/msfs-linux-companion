@@ -107,6 +107,8 @@ void noteActivity(int kind) {
     ++g_eventCount[kind];
 }
 void onSignal(int) { g_signalled = 1; }
+volatile std::sig_atomic_t g_reloadPlugins = 0;
+void onReloadSignal(int) { g_reloadPlugins = 1; }  // SIGUSR1: load the plugins again
 
 void usage() {
     std::puts(
@@ -123,6 +125,7 @@ void usage() {
         "  --edit-binding N       open the editor on binding N (from 0) of the active profile\n"
         "  --plugin PATH          load this plugin too (a .so, a plugin folder, or a folder of plugins); see docs/PLUGINS.md\n"
         "  --no-plugins           do not load the plugins of the user's and the installed plugin folders\n"
+        "  --reload-plugins       tell the running copy to load its plugins again (after rebuilding one), then exit\n"
         "  --quiet                do not echo the log to stderr\n"
         "  --probe-winwing        list Winwing HID devices and the controllers behind them, then exit\n"
         "  --motor-sweep [DEV]    buzz every SET_LEDX index (0..31) on each controller (or only device byte DEV, e.g. 0x04)\n"
@@ -188,7 +191,7 @@ int main(int argc, char** argv) {
     int sweepDevice = -1;
     std::string hostOverride, profileOverride, configPath, catalogPath, startTab;
     std::vector<std::string> pluginPaths;
-    bool noPlugins = false;
+    bool noPlugins = false, reloadPlugins = false;
     int portOverride = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -236,6 +239,7 @@ int main(int argc, char** argv) {
         }
         else if (a == "--plugin") { std::string v; next(v); pluginPaths.push_back(v); }
         else if (a == "--no-plugins") noPlugins = true;
+        else if (a == "--reload-plugins") reloadPlugins = true;
         else if (a == "--quiet" || a == "-q") Log::instance().echoToStderr = false;
         else if (a == "--version") {
             std::printf("msfs-linux-companion %s\nLicense GPL-3.0-only: free software, no warranty. Source: https://github.com/Kyr4l/msfs-linux-companion\n", COMPANION_VERSION);
@@ -246,11 +250,17 @@ int main(int argc, char** argv) {
     }
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
+    std::signal(SIGUSR1, onReloadSignal);
     mallopt(M_ARENA_MAX, 2);  // the program runs for days: its threads share their memory pools instead of keeping one each
 
     // One copy with a window or a tray icon per user: a second one would send every joystick movement to the desktop twice.
     const bool oneShot = dumpConfig || motorSweep || probeWinwing || !fireSpecs.empty() || !readNames.empty() || !readInputs.empty() || listControls ||
                          !paramNames.empty() || !scriptPath.empty();
+    if (reloadPlugins) {
+        const bool told = desktop::SingleInstance::tell("reload");
+        std::puts(told ? "The running copy reloads its plugins (see its log)" : "msfs-linux-companion is not running");
+        return told ? 0 : 1;
+    }
     desktop::SingleInstance instance;
     if (!oneShot && !headless && (!isolatedRun() || std::getenv("MSFS_LINUX_COMPANION_TEST_TRAY")) && !instance.acquire()) {
         std::puts("msfs-linux-companion is already running: its window was asked to open");
@@ -622,6 +632,8 @@ int main(int argc, char** argv) {
     if (headless) {
         LOG_INFO("Headless mode: press Ctrl+C to quit");
         while (!g_signalled) {
+            ctx.adoptRenamedDevices();
+            if (ctx.dirty) ctx.save();
             ctx.autoSwitchProfile();
             std::this_thread::sleep_for(std::chrono::milliseconds(250));
         }
@@ -642,11 +654,19 @@ int main(int argc, char** argv) {
         }
         // What runs with or without the window. All of it returns at once when nothing is due.
         auto serviceTick = [&] {
+            ctx.adoptRenamedDevices();  // before the desktop service and the engine act on a button of a renamed device
             desktopService.poll();
             tray.setDesktopControls(ctx.settings.desktop.enabled);
             tray.setIcon(ctx.settings.trayIcon);
             tray.process();
-            if (instance.showRequested()) wantWindow = true;
+            const desktop::SingleInstance::Requests asked = instance.take();
+            if (asked.show) wantWindow = true;
+            if (asked.reloadPlugins || g_reloadPlugins) plugins.requestReload();
+            g_reloadPlugins = 0;
+            if (plugins.takeReloadRequest()) {  // here, between two frames: no plugin code is running on this thread
+                plugins.reload();
+                app::setPluginDataDirs(plugins.dataDirs());
+            }
             if (desktopService.mcdu().applyRuntimePrefs(ctx.settings.mcdu)) ctx.dirty = true;
             if (desktopService.api().takeConfig(ctx.settings.api)) ctx.save();  // a program was paired: its token must not be lost
             // The last line of defence for a program that runs all the time: leaking memory ends it, it never takes the machine down.

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
 cmake_minimum_required(VERSION 3.20)
-project(msfs-linux-companion VERSION 0.9.30 LANGUAGES CXX)
+project(msfs-linux-companion VERSION 0.9.31 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
-set(COMPANION_VERSION_FIX "a")
+set(COMPANION_VERSION_FIX "")
 set(COMPANION_VERSION "${PROJECT_VERSION}${COMPANION_VERSION_FIX}")
 
 set(CMAKE_CXX_STANDARD 20)
@@ -116,6 +116,7 @@ add_executable(msfs-linux-companion
   src/mcdu/McduService.cpp
   src/mcdu/Metar.cpp
   src/mcdu/WeatherClient.cpp
+  src/util/Http.cpp
   src/mcdu/McduSimLink.cpp
   src/mcdu/SystemInfo.cpp
   src/mcdu/ScreenReader.cpp

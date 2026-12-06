@@ -116,6 +116,68 @@ void Settings::clearCalibration(const input::InputId& axis) {
                        calibrations.end());
 }
 
+// "4098:bc2a" of "4098:bc2a:Name"; empty when the key has no vendor:product or it is 0000:0000 (a virtual device: only its name tells it apart)
+static std::string vendorProduct(const std::string& key) {
+    if (key.size() < 10 || key[4] != ':' || key[9] != ':' || key.compare(0, 9, "0000:0000") == 0) return {};
+    return key.substr(0, 9);
+}
+
+// Whether two keys of the same vendor:product can be one device that changed its name. The kernel names a USB device "<manufacturer>
+// <product>": a firmware update changed the manufacturer ("Winwing" -> "WINCTRL"), the product stayed. A left and a right stick that
+// share a vendor:product differ in the product ("... Joystick L" / "... Joystick R"): never one device.
+static bool sameProduct(const std::string& a, const std::string& b) {
+    auto name = [](const std::string& k) { return k.size() > 10 ? k.substr(10) : std::string(); };
+    auto product = [](const std::string& n) { const size_t sp = n.find(' '); return sp == std::string::npos ? std::string() : n.substr(sp + 1); };
+    const std::string na = name(a), nb = name(b), pa = product(na), pb = product(nb);
+    return (!pa.empty() && pa == pb) || (!pa.empty() && pa == nb) || (!pb.empty() && na == pb);  // the manufacturer changed, came or went
+}
+
+// Moves the bindings of device `from` to `to`. One made again under the new name wins over the old one: kept both, one press would
+// act twice (a toggle twice: nothing).
+template <class B>
+static void moveBindings(std::vector<B>& bindings, const std::string& from, const std::string& to) {
+    std::vector<input::InputId> already;
+    for (const auto& b : bindings) if (b.input.device == to) already.push_back(b.input);
+    bindings.erase(std::remove_if(bindings.begin(), bindings.end(), [&](const B& b) {
+        if (b.input.device != from) return false;
+        input::InputId id = b.input;
+        id.device = to;
+        return std::find(already.begin(), already.end(), id) != already.end();
+    }), bindings.end());
+    for (auto& b : bindings) if (b.input.device == from) b.input.device = to;
+}
+
+std::vector<DeviceRename> adoptRenamedDevices(Settings& s, const std::vector<std::string>& plugged) {
+    std::vector<DeviceRename> out;
+    for (const auto& now : plugged) {
+        const std::string vp = vendorProduct(now);
+        if (vp.empty()) continue;
+        // two plugged devices of that vendor:product: which one an old name was is not known
+        if (std::count_if(plugged.begin(), plugged.end(), [&](const std::string& k) { return vendorProduct(k) == vp; }) > 1) continue;
+        auto stale = [&](const std::string& k) {
+            return k != now && vendorProduct(k) == vp && sameProduct(k, now) && std::find(plugged.begin(), plugged.end(), k) == plugged.end();
+        };
+        std::vector<std::string> old;
+        auto note = [&](const std::string& k) { if (stale(k) && std::find(old.begin(), old.end(), k) == old.end()) old.push_back(k); };
+        for (const auto& p : s.profiles) for (const auto& b : p.bindings) note(b.input.device);
+        for (const auto& c : s.calibrations) note(c.device);
+        for (const auto& b : s.desktop.bindings) note(b.input.device);
+        for (const auto& from : old) {
+            for (auto& p : s.profiles) moveBindings(p.bindings, from, now);
+            moveBindings(s.desktop.bindings, from, now);
+            // a lever calibrated again under the new name keeps that calibration
+            std::vector<int> calibratedNow;
+            for (const auto& c : s.calibrations) if (c.device == now) calibratedNow.push_back(c.code);
+            s.calibrations.erase(std::remove_if(s.calibrations.begin(), s.calibrations.end(), [&](const AxisCalibration& c) {
+                return c.device == from && std::find(calibratedNow.begin(), calibratedNow.end(), c.code) != calibratedNow.end();
+            }), s.calibrations.end());
+            for (auto& c : s.calibrations) if (c.device == from) c.device = now;
+            out.push_back({from, now});
+        }
+    }
+    return out;
+}
+
 Profile* Settings::active() {
     for (auto& p : profiles)
         if (p.name == activeProfile) return &p;

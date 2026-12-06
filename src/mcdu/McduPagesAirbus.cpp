@@ -261,6 +261,10 @@ void PageHost::buildAMenu(Frame& f) {
     f.side(4, "Lock PC", [this] { actions_.tapKeys({KEY_LEFTMETA, KEY_L}); say("PC LOCKED"); });
     s.putRight(10, "SCREEN OFF>");
     f.side(10, "Screen off", [this] { actions_.sleepScreen(); });
+    for (size_t i = 0; i < modes_.size() && i < 3; ++i) {  // L2..L4: MSFS, games, plugins' pages
+        s.put(4 + 2 * static_cast<int>(i), 0, "<" + modes_[i]);
+        f.side(1 + static_cast<int>(i), modes_[i], [this, i] { modePick_ = static_cast<int>(i); });
+    }
     if (toast_.empty() && scratch_.empty()) s.put(13, 0, "SELECT DESIRED SYSTEM");
 }
 

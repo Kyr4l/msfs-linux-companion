@@ -5,6 +5,7 @@
 #include <dlfcn.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -12,6 +13,7 @@
 #include <imgui_internal.h>
 
 #include "app/Paths.hpp"
+#include "desktop/DesktopService.hpp"
 
 namespace lr::plugin {
 
@@ -80,6 +82,9 @@ public:
     void addVibrationOutput(std::function<void(const HapticsFrame&)> output) override {
         if (open("addVibrationOutput")) outputs.push_back(std::move(output));
     }
+    void addMcduPages(const std::string& name, std::shared_ptr<mcdu::McduApp> pages) override {
+        if (open("addMcduPages") && pages) mcduPages.emplace_back(name, std::move(pages));
+    }
     void onStart(std::function<void()> fn) override { if (open("onStart")) startHooks.push_back(std::move(fn)); }
     void onShutdown(std::function<void()> fn) override { if (open("onShutdown")) shutdownHooks.push_back(std::move(fn)); }
 
@@ -92,23 +97,20 @@ public:
         move(status, mgr_.status_);
         move(sections, mgr_.sections_);
         move(windows, mgr_.windows_);
-        for (auto& c : commands) mgr_.commands_.push_back(std::move(c));
-        for (auto& l : inputListeners) mgr_.inputListeners_.emplace_back(id_, std::move(l));
+        {
+            std::unique_lock<std::shared_mutex> lock(mgr_.callMutex_);
+            for (auto& c : commands) mgr_.commands_.push_back(std::move(c));
+            for (auto& l : inputListeners) mgr_.inputListeners_.emplace_back(id_, std::move(l));
+        }
         for (auto& f : startHooks) mgr_.startHooks_.emplace_back(id_, std::move(f));
         for (auto& f : shutdownHooks) mgr_.shutdownHooks_.emplace_back(id_, std::move(f));
-        for (auto& r : rules) ctx_.haptics.addRule(std::move(r));
-        for (auto& o : outputs) {
-            ctx_.haptics.addOutput([id = id_, out = std::move(o)](const haptics::HapticsOutputFrame& f) {
-                HapticsFrame frame;
-                frame.enabled = f.enabled;
-                frame.flying = f.flying;
-                frame.fresh = f.fresh;
-                frame.left = f.left;
-                frame.right = f.right;
-                frame.contrib = &f.contrib;
-                frame.telemetry = &f.telemetry;
-                out(frame);
-            });
+        for (auto& r : rules) mgr_.attachRule(ctx_, id_, std::move(r));
+        for (auto& o : outputs) mgr_.attachOutput(ctx_, id_, std::move(o));
+        for (auto& [name, pages] : mcduPages) {
+            std::string shown = name;
+            for (char& c : shown) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            mgr_.mcduPages_.emplace_back(id_, pages);
+            if (ctx_.desktop) ctx_.desktop->mcdu().addApp(shown, std::move(pages));
         }
         commands.clear();
         inputListeners.clear();
@@ -116,6 +118,7 @@ public:
         shutdownHooks.clear();
         rules.clear();
         outputs.clear();
+        mcduPages.clear();
     }
     void discard() {
         frozen_ = true;
@@ -126,6 +129,7 @@ public:
         shutdownHooks.clear();
         rules.clear();
         outputs.clear();
+        mcduPages.clear();
     }
 
 private:
@@ -145,6 +149,7 @@ private:
     std::vector<haptics::ExtraRule> rules;
     std::vector<std::function<void(const HapticsFrame&)>> outputs;
     std::vector<std::function<void()>> startHooks, shutdownHooks;
+    std::vector<std::pair<std::string, std::shared_ptr<mcdu::McduApp>>> mcduPages;
 };
 
 // ---------------------------------------------------------------- PluginManager
@@ -153,6 +158,13 @@ PluginManager::PluginManager() = default;
 PluginManager::~PluginManager() = default;  // the libraries stay loaded: the program ends right after this
 
 void PluginManager::load(app::AppContext& ctx, const std::vector<std::string>& extra, bool scanDefault) {
+    ctx_ = &ctx;
+    extra_ = extra;
+    scanDefault_ = scanDefault;
+    if (!loadedOnce_) {  // the copies a reload made last time
+        std::error_code ec;
+        fs::remove_all(fs::path(app::stateDir()) / "plugin-copies", ec);
+    }
     // in the order they are loaded; ownFolder: the folder is the plugin's own (its data/ is the plugin's), not a root of several plugins
     struct Found { fs::path folder, library; bool ownFolder; };
     std::vector<Found> found;
@@ -211,6 +223,7 @@ void PluginManager::load(app::AppContext& ctx, const std::vector<std::string>& e
         const auto loaded = std::count_if(records_.begin(), records_.end(), [](const PluginRecord& r) { return r.state == PluginState::Loaded; });
         LOG_INFO("Plugins: %ld loaded, %zu found", static_cast<long>(loaded), records_.size());
     }
+    loadedOnce_ = true;
 }
 
 void PluginManager::loadOne(app::AppContext& ctx, const std::string& folder, const std::string& library, bool ownFolder) {
@@ -257,8 +270,16 @@ void PluginManager::loadOne(app::AppContext& ctx, const std::string& folder, con
         return;
     }
 
+    // A reload, and the old library could not leave memory (or a failed one stays): dlopen() would give the old code back.
+    std::string path = library;
+    if (loadedOnce_) {
+        if (void* still = dlopen(library.c_str(), RTLD_NOW | RTLD_NOLOAD)) {
+            dlclose(still);
+            path = loadableCopy(library);
+        }
+    }
     // RTLD_NOW: a function the plugin needs and this build does not have is reported here, not as a crash when it is first called
-    void* handle = dlopen(library.c_str(), RTLD_NOW | RTLD_LOCAL);
+    void* handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!handle) return fail(std::string("cannot load: ") + dlerror());
     using InfoFn = const Info* (*)();
     using LoadFn = bool (*)(Host&);
@@ -311,6 +332,7 @@ void PluginManager::loadOne(app::AppContext& ctx, const std::string& folder, con
     }
     host->commit();
     hosts_.push_back(std::move(host));
+    libraries_.push_back({rec.id, path, handle});
     rec.state = PluginState::Loaded;
     records_.push_back(rec);
     LOG_INFO("Plugin %s %s loaded from %s", rec.id.c_str(), rec.version.c_str(), library.c_str());
@@ -352,6 +374,7 @@ const Command* PluginManager::findCommand(const std::string& name) const {
 }
 
 bool PluginManager::runCommand(const std::string& name, double value, const std::string& origin) const {
+    std::shared_lock<std::shared_mutex> lock(callMutex_);
     const Command* c = findCommand(name);
     if (!c) return false;
     try {
@@ -363,6 +386,7 @@ bool PluginManager::runCommand(const std::string& name, double value, const std:
 }
 
 void PluginManager::onInput(const input::InputEvent& ev) const {
+    std::shared_lock<std::shared_mutex> lock(callMutex_);
     for (const auto& [id, fn] : inputListeners_) {
         try {
             fn(ev);
@@ -370,6 +394,118 @@ void PluginManager::onInput(const input::InputEvent& ev) const {
             LOG_ERROR("Plugin %s: input listener threw: %s", id.c_str(), e.what());
         }
     }
+}
+
+void PluginManager::attachRule(app::AppContext& ctx, const std::string& plugin, haptics::ExtraRule rule) {
+    const std::string key = plugin + "/" + rule.id;
+    if (auto it = ruleSlots_.find(key); it != ruleSlots_.end()) {
+        std::lock_guard<std::mutex> lock(it->second->m);
+        it->second->fn = std::move(rule.level);
+        return;
+    }
+    if (loadedOnce_) {
+        LOG_WARN("Plugin %s: the new vibration rule %s works after a restart", plugin.c_str(), rule.id.c_str());
+        return;
+    }
+    auto slot = std::make_shared<RuleSlot>();
+    slot->fn = std::move(rule.level);
+    ruleSlots_[key] = slot;
+    rule.level = [slot](const sim::Telemetry& t) {
+        std::lock_guard<std::mutex> lock(slot->m);
+        return slot->fn ? slot->fn(t) : 0.0f;
+    };
+    ctx.haptics.addRule(std::move(rule));
+}
+
+void PluginManager::attachOutput(app::AppContext& ctx, const std::string& plugin, std::function<void(const HapticsFrame&)> output) {
+    if (!outputSlots_) {
+        if (loadedOnce_) {
+            LOG_WARN("Plugin %s: its vibration output works after a restart", plugin.c_str());
+            return;
+        }
+        outputSlots_ = std::make_shared<OutputSlots>();
+        ctx.haptics.addOutput([slots = outputSlots_](const haptics::HapticsOutputFrame& f) {
+            HapticsFrame frame;
+            frame.enabled = f.enabled;
+            frame.flying = f.flying;
+            frame.fresh = f.fresh;
+            frame.left = f.left;
+            frame.right = f.right;
+            frame.contrib = &f.contrib;
+            frame.telemetry = &f.telemetry;
+            std::lock_guard<std::mutex> lock(slots->m);
+            for (auto it = slots->list.begin(); it != slots->list.end();) {
+                try {
+                    it->second(frame);
+                    ++it;
+                } catch (const std::exception& e) {  // one plugin's output that throws is dropped, the others go on
+                    LOG_ERROR("Plugin %s: vibration output threw (%s): switched off until it is reloaded", it->first.c_str(), e.what());
+                    it = slots->list.erase(it);
+                }
+            }
+        });
+    }
+    std::lock_guard<std::mutex> lock(outputSlots_->m);
+    outputSlots_->list.emplace_back(plugin, std::move(output));
+}
+
+std::string PluginManager::loadableCopy(const std::string& library) {
+    std::error_code ec;
+    const fs::path dir = fs::path(app::stateDir()) / "plugin-copies";
+    fs::create_directories(dir, ec);
+    const fs::path copy = dir / (fs::path(library).stem().string() + "-" + std::to_string(++copies_) + ".so");
+    fs::copy_file(library, copy, fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        LOG_WARN("Plugin %s: no copy to load (%s): the old build stays", library.c_str(), ec.message().c_str());
+        return library;
+    }
+    return copy.string();
+}
+
+void PluginManager::reload() {
+    if (!ctx_) return;
+    LOG_INFO("Plugins: reloading");
+    // first what the other threads call: the MCDU, the vibration engine, the input thread
+    if (ctx_->desktop)
+        for (auto& [id, pages] : mcduPages_) ctx_->desktop->mcdu().removeApp(pages.get());
+    mcduPages_.clear();
+    for (auto& [key, slot] : ruleSlots_) {
+        std::function<float(const sim::Telemetry&)> gone;
+        std::lock_guard<std::mutex> lock(slot->m);
+        gone.swap(slot->fn);
+    }
+    if (outputSlots_) {
+        std::lock_guard<std::mutex> lock(outputSlots_->m);
+        outputSlots_->list.clear();
+    }
+    {
+        std::unique_lock<std::shared_mutex> lock(callMutex_);
+        inputListeners_.clear();
+        commands_.clear();
+    }
+    // then the plugins' own threads, then everything else they gave
+    shutdown();
+    tabs_.clear();
+    menus_.clear();
+    status_.clear();
+    sections_.clear();
+    windows_.clear();
+    startHooks_.clear();
+    shutdownHooks_.clear();
+    hosts_.clear();
+    for (const Library& lib : libraries_) {
+        dlclose(lib.handle);
+        if (void* still = dlopen(lib.path.c_str(), RTLD_NOW | RTLD_NOLOAD)) {
+            dlclose(still);
+            LOG_INFO("Plugin %s stays in memory (built without -fno-gnu-unique?): its new build is loaded from a copy", lib.id.c_str());
+        }
+    }
+    libraries_.clear();
+    records_.clear();
+    shutDown_ = false;
+    load(*ctx_, extra_, scanDefault_);
+    start();
+    LOG_INFO("Plugins: reloaded");
 }
 
 void PluginManager::draw(const Hook& h) {

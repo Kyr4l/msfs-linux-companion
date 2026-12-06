@@ -19,6 +19,7 @@
 #include "desktop/DesktopTypes.hpp"
 #include "desktop/ProgressWatcher.hpp"
 #include "mcdu/AvionicsPages.hpp"
+#include "mcdu/McduApp.hpp"
 #include "mcdu/McduPages.hpp"
 #include "mcdu/McduProtocol.hpp"
 #include "mcdu/McduSimLink.hpp"
@@ -79,6 +80,10 @@ public:
     // The Game API whose programs can have the screen (set once, before the first device or panel; it outlives this service's thread).
     void setApi(api::GameApi* api) { api_ = api; }
     void notifyApi() { wake(); }  // the API changed something the screen may show
+    // Pages of a plugin (Host::addMcduPages): listed in MCDU MENU under `name`. Any thread.
+    void addApp(const std::string& name, std::shared_ptr<McduApp> app);
+    // Takes them off again (a plugin being reloaded): when it returns, the MCDU's thread is not in them and never calls them again.
+    void removeApp(const McduApp* app);
     void clearBrightnessOffset();
     void setDevice(const std::string& hidrawPath, uint16_t productId);  // "" when no unit is plugged in
     void setSim(const SimState& sim);
@@ -193,10 +198,10 @@ private:
     bool avionicsMode() const;
     // Who has the screen: MSFS, a Game API program or the desktop pages, in that order of priority. The switch key goes through the
     // ones there are, in that order (MSFS, the programs in the order they connected, the desktop).
-    enum class Owner { Sim, App, Desktop };
+    enum class Owner { Sim, App, Plugin, Desktop };
     struct Mode {
         Owner owner = Owner::Desktop;
-        int app = 0;  // Owner::App: the program's id in the API
+        int app = 0;  // Owner::App: the program's id in the API; Owner::Plugin: the pages' id
         std::string name;
         bool operator==(const Mode& o) const { return owner == o.owner && app == o.app; }
     };
@@ -215,6 +220,19 @@ private:
     api::GameApi* api_ = nullptr;
     uint64_t apiVersion_ = 0;
     std::vector<api::Source> sources_;
+    struct PluginPages {
+        int id = 0;  // stays the same while the pages are there (Mode::app)
+        std::string name;
+        std::shared_ptr<McduApp> app;
+    };
+    std::vector<PluginPages> addedPages_;  // under m_: what addApp() was given
+    uint64_t pagesVersion_ = 0, pagesSeen_ = 0;  // pagesVersion_ under m_
+    int nextPagesId_ = 1;
+    std::vector<PluginPages> pluginPages_;  // the service thread's copy
+    std::string lostPages_;          // pages that had the screen when they were removed (a plugin reload): theirs again if they come back
+    Clock::time_point lostUntil_{};
+    std::mutex appsMutex_;  // held by the service thread while it may call plugin pages (every loop but its wait)
+    McduApp* ownerPages() const;            // the plugin pages on screen, or nullptr
     std::optional<api::PairRequest> prompt_;  // a program asks for access: on the screen (not over MSFS) until answered
     bool menuOpen_ = false;                   // MCDU MENU over a program's pages: the list of modes
     std::string toast_;                       // the mode switched to, a moment on the scratchpad row

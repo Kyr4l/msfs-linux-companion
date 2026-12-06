@@ -9,8 +9,8 @@ using Microsoft.Xna.Framework;
 namespace McduCompanion;
 
 // The MCDU pages. Each one is a template sent once after connecting (text at places, some of it fields); then only the fields that
-// changed are sent, four times a second, and only while the companion shows them. The sonar's picture changes as a whole: its page
-// is sent again twice a second.
+// changed are sent, four times a second, and only while the companion shows them. The sonar's map and contact list change as a
+// whole: their page is sent again twice a second.
 internal sealed class Pages
 {
     private const float FieldEvery = 0.25f, SonarEvery = 0.5f;
@@ -35,7 +35,7 @@ internal sealed class Pages
     private string page = "crew";
     private float fieldTimer = FieldEvery, sonarTimer = SonarEvery, toastLeft;
     private string toast = "", typed = "";
-    private int crewPage, person, orderTarget, zoom = 1;
+    private int crewPage, person, orderTarget, zoom = 1, contactPage;
     private bool powerArmed, warned;
 
     public Pages(Link link) => this.link = link;
@@ -53,10 +53,11 @@ internal sealed class Pages
         }
         if (!ready || !shown) return;
         Game.Refresh();
-        if (page == "sonar" && (sonarTimer += deltaTime) >= SonarEvery)
+        if (page is "sonar" or "contacts" && (sonarTimer += deltaTime) >= SonarEvery)
         {
             sonarTimer = 0;
-            link.Send(new JsonObject { ["t"] = "page", ["id"] = "sonar", ["rows"] = SonarRows() });
+            SonarScan.Update(ViewRadius);
+            link.Send(new JsonObject { ["t"] = "page", ["id"] = page, ["rows"] = page == "sonar" ? SonarRows() : ContactRows() });
         }
         if ((fieldTimer += deltaTime) < FieldEvery) return;
         fieldTimer = 0;
@@ -131,7 +132,7 @@ internal sealed class Pages
     private void SendFields(string id)
     {
         var fields = Fields(id);
-        fields["sp"] = toastLeft > 0 ? toast : id == "comms" ? Tail(typed) : "";
+        fields["sp"] = toastLeft > 0 ? toast : id == "comms" ? Tail(typed) : fields.GetValueOrDefault("sp") ?? "";
         var changed = new JsonObject();
         foreach (var (name, value) in fields)
         {
@@ -152,6 +153,7 @@ internal sealed class Pages
     {
         if (FunctionKeys.TryGetValue(k, out string target))
         {
+            if (target == "sonar" && page == "sonar") target = "contacts";  // RAD NAV again: the map, then the list
             Show(target);
             return;
         }
@@ -187,9 +189,11 @@ internal sealed class Pages
             case "nav": NavKey(k); break;
             case "reactor": ReactorKey(k); break;
             case "sonar":
-                if (k == "L5") Show("crew");
-                else if (k == "R5") Show("ship");
+            case "contacts":
+                if (k == "L6") { if (Game.ToggleSonarMode() is { } why) Say(why); }
                 else if (k == "R6") zoom = zoom >= 4 ? 1 : zoom * 2;
+                else if (k == "DOWN" && page == "contacts") contactPage++;  // limited when drawn
+                else if (k == "UP" && contactPage > 0) contactPage--;
                 break;
             case "comms": CommsKey(k); break;
         }
@@ -397,6 +401,7 @@ internal sealed class Pages
         yield return ("index", index.Done());
 
         yield return ("sonar", SonarRows());
+        yield return ("contacts", ContactRows());
     }
 
     // ---------------------------------------------------------------- values
@@ -564,6 +569,15 @@ internal sealed class Pages
                 f["batt"] = batt < 0 ? V("NONE", "grey") : V(Pct(batt), Hp(batt));
                 break;
             }
+            case "sonar":
+            case "contacts":
+            {
+                if (!round || !SonarScan.Scanned) break;
+                bool closing = SonarScan.Contacts.Any(c => !c.Far && c.Size is SonarScan.Size.Large or SonarScan.Size.Huge && c.ClosingMs > 0.5f &&
+                                                          c.At.Length() < SonarScan.Range / 2);
+                f["sp"] = Game.SonarActive && !Game.SonarPowered ? V("SONAR: NO POWER", "a") : closing ? V("LARGE CONTACT CLOSING", "a") : "";
+                break;
+            }
             case "security":
             {
                 if (!round) break;
@@ -572,8 +586,9 @@ internal sealed class Pages
                 f["leak"] = HoleValue();
                 int intr = Game.Intruders;
                 f["intr"] = intr == 0 ? V("NONE", "g") : V(intr.ToString(CultureInfo.InvariantCulture), "r");
-                int host = SonarView.Contacts().Count(c => c.kind == '*');
-                f["host"] = !SonarView.Active ? V("SONAR OFF", "grey") : host == 0 ? V("NONE", "g") : V(host + " NEAR", "a");
+                SonarScan.Update(ViewRadius);
+                int host = SonarScan.Contacts.Count(c => !c.Far && c.Size != SonarScan.Size.Diver);
+                f["host"] = !SonarScan.Scanned ? V("NO SONAR", "grey") : host == 0 ? V("NONE", "g") : V(host + " NEAR", "a");
                 var flooded = Game.Flooded(3);
                 for (int i = 0; i < 3; i++)
                 {
@@ -608,77 +623,177 @@ internal sealed class Pages
         return f;
     }
 
-    // ---------------------------------------------------------------- the sonar's picture
+    // ---------------------------------------------------------------- the sonar
+
+    private const int MapTop = 1, MapRows = 9, MapMiddle = 5, MaxSegments = 240;
+    private const float CellAspect = 1.8f;  // an MCDU character cell is about 1.8 times as tall as it is wide
+
+    // what the map shows from the sub to its left and right edge: the game's sonar range, divided by R6's 1, 2 or 4
+    private float ViewRadius => Math.Max(Game.SonarRange / Math.Max(Game.SonarZoom, 1f), 100f) / zoom;
+
+    private static string Metres(float m) => m < 0 ? "--" : m < 1000 ? ((int)m).ToString(CultureInfo.InvariantCulture) + "M"
+        : (m / 1000f).ToString("0.0", CultureInfo.InvariantCulture) + "KM";
+
+    private static float ToMetres(float worldUnits) => worldUnits * Physics.DisplayToRealWorldRatio;
+
+    // → ↗ ↑ ... as one or two arrows (the unit's font has only the four)
+    private static string Direction(Vector2 d)
+    {
+        float a = MathHelper.ToDegrees(MathF.Atan2(d.Y, d.X));
+        int sector = (int)MathF.Round((a + 360f) % 360f / 45f) % 8;
+        return sector switch { 0 => "→", 1 => "→↑", 2 => "↑", 3 => "←↑", 4 => "←", 5 => "←↓", 6 => "↓", _ => "→↓" };
+    }
+
+    private static (string glyph, string colour) ContactMark(SonarScan.Contact c) => c.Size switch
+    {
+        SonarScan.Size.Diver => ("H", "m"),
+        SonarScan.Size.Small => ("*", "r"),
+        SonarScan.Size.Large => ("⬡", "r"),  // the unit's diamond
+        _ => ("Δ", "r"),
+    };
+
+    private static string SizeName(SonarScan.Size s) => s switch
+    {
+        SonarScan.Size.Diver => "DIVER", SonarScan.Size.Small => "SMALL", SonarScan.Size.Large => "LARGE", _ => "HUGE",
+    };
+
+    // the rows below the map or the list: wall distances, then mode and range
+    private void SonarFooter(JsonArray rows)
+    {
+        var (up, down, left, right) = SonarScan.Scanned ? SonarScan.Clearance() : (-1f, -1f, -1f, -1f);
+        rows.Add(Seg(10, Text.Fit($"↑{Metres(up)} ↓{Metres(down)} ←{Metres(left)} →{Metres(right)}", W), a: "c", small: true, c: "g"));
+        rows.Add(Seg(11, "MODE", x: 1, small: true));
+        rows.Add(Seg(11, "RANGE", x: 22, a: "r", small: true));
+        bool active = Game.SonarActive;
+        rows.Add(Seg(12, active ? "<ACTIVE" : "<PASSIVE", c: active ? "g" : "a"));
+        rows.Add(Seg(12, Metres(ToMetres(ViewRadius)) + ">", a: "r", c: "c"));
+        rows.Add(Seg(13, f: "sp"));
+    }
 
     private JsonArray SonarRows()
     {
-        const int cy = 5, cx = 12, rings = 4;
-        const float aspect = 2.5f;  // a character is about 2.5 times as tall as it is wide
+        bool active = Game.SonarActive;
         var rows = new JsonArray
         {
+            Seg(0, active ? "ACT" : "PAS", x: 1, small: true, c: active ? "g" : "a"),
             Seg(0, "SONAR", a: "c"),
-            Seg(0, SonarView.Active ? "ACT" : "OFF", x: 1, small: true, c: SonarView.Active ? "c" : "a"),
-            Seg(0, Km(SonarView.RangeKm / zoom), a: "r", small: true),
         };
-        for (int r = 1; r <= 9; r++)
+        var cells = new (string ch, string colour)[MapRows, W];
+        float view = ViewRadius, cw = 2f * view / W, ch = cw * CellAspect;
+
+        bool Cell(Vector2 d, out int r, out int c)
         {
-            var line = new char[W];
+            c = (int)MathF.Floor(W / 2f + d.X / cw);
+            r = MapMiddle - (int)MathF.Round(d.Y / ch);
+            return r >= MapTop && r < MapTop + MapRows && c >= 0 && c < W;
+        }
+        void Put(Vector2 d, string glyph, string colour, bool over)
+        {
+            if (Cell(d, out int r, out int c) && (over || cells[r - MapTop, c].ch == null)) cells[r - MapTop, c] = (glyph, colour);
+        }
+
+        if (SonarScan.Scanned)
+        {
+            foreach (var (at, along, ofSub) in SonarScan.Walls)
+            {
+                float gx = MathF.Abs(along.X / cw), gy = MathF.Abs(along.Y / ch);
+                float slope = MathHelper.ToDegrees(MathF.Atan2(gy, gx));
+                string glyph = slope < 22.5f ? "-" : slope > 67.5f ? "|" : along.X * along.Y > 0 ? "/" : "\\";
+                Put(at, glyph, ofSub ? "c" : "grey", false);
+            }
+            foreach (var c in SonarScan.Contacts)
+            {
+                if (!c.Far)
+                {
+                    var (glyph, colour) = ContactMark(c);
+                    Put(c.At, glyph, colour, true);
+                    continue;
+                }
+                // further than the screen: an arrow on the map's edge, towards it
+                float halfW = (W / 2f - 0.5f) * cw, halfH = (MapRows / 2f - 0.5f) * ch;
+                float t = Math.Min(c.At.X == 0 ? float.MaxValue : halfW / MathF.Abs(c.At.X), c.At.Y == 0 ? float.MaxValue : halfH / MathF.Abs(c.At.Y));
+                string arrow = MathF.Abs(c.At.X / cw) >= MathF.Abs(c.At.Y / ch) ? (c.At.X > 0 ? "→" : "←") : (c.At.Y > 0 ? "↑" : "↓");
+                Put(c.At * t, arrow, "r", true);
+            }
+            cells[MapMiddle - MapTop, W / 2] = ((Game.Sub?.Velocity.X ?? 0) < -0.1f ? "◀" : "▶", "g");
+        }
+        else
+        {
+            rows.Add(Seg(MapMiddle, "NO SONAR", a: "c", c: "grey"));
+        }
+
+        // one segment per run of one colour (spaces join a run), within the companion's limit
+        int segments = rows.Count;
+        for (int r = 0; r < MapRows && segments < MaxSegments; r++)
+        {
+            int start = -1;
+            string colour = null;
+            var text = new System.Text.StringBuilder();
+            void Flush()
+            {
+                if (start < 0 || segments >= MaxSegments) return;
+                rows.Add(Seg(r + MapTop, text.ToString().TrimEnd(), x: start, c: colour));
+                segments++;
+                start = -1;
+                text.Clear();
+            }
             for (int c = 0; c < W; c++)
             {
-                float d = MathF.Sqrt(MathF.Pow((c - cx) / aspect, 2) + MathF.Pow(r - cy, 2));
-                line[c] = MathF.Abs(d - rings) < 0.3f || MathF.Abs(d - rings / 2f) < 0.22f ? '.' : ' ';
+                var (glyph, cellColour) = cells[r, c];
+                if (glyph == null)
+                {
+                    if (start >= 0) text.Append(' ');
+                    continue;
+                }
+                if (start >= 0 && cellColour != colour) Flush();
+                if (start < 0) { start = c; colour = cellColour; }
+                text.Append(glyph);
             }
-            rows.Add(Seg(r, new string(line), small: true, c: "grey"));
+            Flush();
         }
-        foreach (var (dx, dy, kind) in SonarView.Contacts())
-        {
-            float range = SonarView.Range / zoom;
-            if (range <= 0) continue;
-            float fx = dx / range * rings, fy = dy / range * rings;
-            if (fx * fx + fy * fy > rings * rings) continue;
-            int row = cy - (int)MathF.Round(fy), col = cx + (int)MathF.Round(fx * aspect);
-            if (row < 1 || row > 9 || col < 0 || col >= W) continue;
-            rows.Add(Seg(row, kind.ToString(), x: col, c: kind == 'S' ? "c" : kind == 'H' ? "m" : "r"));
-        }
-        rows.Add(Seg(cy, "+", x: cx, c: "g"));
-        rows.Add(Seg(10, "<CREW"));
-        rows.Add(Seg(10, "SHIP>", a: "r"));
-        rows.Add(Seg(11, "MODE", x: 1, small: true));
-        rows.Add(Seg(11, "SCALE", x: 22, a: "r", small: true));
-        rows.Add(Seg(12, SonarView.Active ? "ACTIVE" : "PASSIVE", c: "c"));
-        rows.Add(Seg(12, "1/" + zoom + ">", a: "r", c: "c"));
-        rows.Add(Seg(13, f: "sp"));
+        SonarFooter(rows);
         return rows;
     }
-}
 
-// What the sub's sonar shows: contacts only while it pings (active), within its range. In passive mode nothing: the MCDU never knows
-// more than the sonar screen would.
-internal static class SonarView
-{
-    public static bool Active => Game.SonarActive;
-    public static float Range => Game.SonarRange;  // display units
-    public static float RangeKm => Range * Physics.DisplayToRealWorldRatio / 1000f;
-
-    public static List<(float dx, float dy, char kind)> Contacts()
+    // Contacts nearest first, then those further than the screen, then the markers. Four a page (↑ ↓).
+    private JsonArray ContactRows()
     {
-        var list = new List<(float, float, char)>();
-        Submarine sub = Game.Sub;
-        if (!Active || sub == null) return list;
-        Vector2 at = sub.WorldPosition;
-        float range = Range;
-        foreach (Character c in Character.CharacterList)
+        bool active = Game.SonarActive;
+        var entries = new List<(string what, string colour, string label, string dist, string dir, string move)>();
+        if (SonarScan.Scanned)
         {
-            if (c == null || c.IsDead || c.Removed || c.IsPet || c.TeamID == Game.Team || c.Submarine == sub) continue;
-            Vector2 d = c.WorldPosition - at;
-            if (d.Length() <= range) list.Add((d.X, d.Y, c.IsHuman ? 'H' : '*'));
+            foreach (var c in SonarScan.Contacts.OrderBy(c => c.Far).ThenBy(c => c.At.LengthSquared()))
+            {
+                string move = c.Far ? "" : c.ClosingMs > 0.5f ? "CLOSE" : c.ClosingMs < -0.5f ? "AWAY" : "";
+                entries.Add((SizeName(c.Size), ContactMark(c).colour, null, c.Far ? "FAR" : Metres(ToMetres(c.At.Length())), Direction(c.At), move));
+            }
+            foreach (var m in SonarScan.Markers.OrderBy(m => m.At.LengthSquared()))
+            {
+                string name = Text.Upper(m.Label);
+                entries.Add((Text.Fit(name, 9), "c", name.Length > 9 ? Text.Fit(name, W - 1) : null, Metres(ToMetres(m.At.Length())), Direction(m.At), ""));
+            }
         }
-        foreach (Submarine s in Submarine.Loaded)
+        int pages = Math.Max(1, (entries.Count + 3) / 4);
+        contactPage = Math.Min(contactPage, pages - 1);
+        var rows = new JsonArray
         {
-            if (s == sub || sub.DockedTo.Contains(s)) continue;
-            Vector2 d = s.WorldPosition - at;
-            if (d.Length() <= range) list.Add((d.X, d.Y, 'S'));
+            Seg(0, active ? "ACT" : "PAS", x: 1, small: true, c: active ? "g" : "a"),
+            Seg(0, "CONTACTS", a: "c"),
+        };
+        if (pages > 1) rows.Add(Seg(0, $"{contactPage + 1}/{pages}", a: "r", small: true));
+        if (!SonarScan.Scanned) rows.Add(Seg(2, "NO SONAR", c: "grey"));
+        else if (entries.Count == 0) rows.Add(Seg(2, "NOTHING SEEN", c: "grey"));
+        for (int i = 0; i < 4 && contactPage * 4 + i < entries.Count; i++)
+        {
+            var e = entries[contactPage * 4 + i];
+            int r = 2 + 2 * i;
+            if (e.label != null) rows.Add(Seg(r - 1, e.label, x: 1, small: true, c: "c"));
+            rows.Add(Seg(r, e.what, c: e.colour));
+            rows.Add(Seg(r, e.dist, x: Math.Max(10, 15 - e.dist.Length)));
+            rows.Add(Seg(r, e.dir, x: 16, c: "g"));
+            if (e.move != "") rows.Add(Seg(r, e.move, x: 19, c: e.move == "CLOSE" ? "a" : null));
         }
-        return list;
+        SonarFooter(rows);
+        return rows;
     }
 }

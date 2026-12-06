@@ -794,10 +794,9 @@ void Ui::drawBindingsTab() {
     };
     const float fsz = ImGui::GetFontSize();
     {   // what the list shows
-        const char* names[] = {"All", "Bound twice", "Reverse"};
-        const char* keys[] = {"", "twice", "reverse"};
-        for (int k = 0; k < 3; ++k) {
-            if (k == 2 && bindingsFilter_ != "reverse") continue;  // only reached from Home
+        const char* names[] = {"All", "Bound twice"};
+        const char* keys[] = {"", "twice"};
+        for (int k = 0; k < 2; ++k) {
             if (k) ImGui::SameLine(0, fsz * 0.3f);
             const bool on = bindingsFilter_ == keys[k];
             if (on) ImGui::PushStyleColor(ImGuiCol_Button, ui::palette::kAccentSoft);
@@ -815,7 +814,6 @@ void Ui::drawBindingsTab() {
         const Binding& b = prof.bindings[static_cast<size_t>(i)];
         if (!bindingMatches(b, filterWords)) return false;
         if (bindingsFilter_ == "twice") return twiceFor(i) != nullptr;
-        if (bindingsFilter_ == "reverse") return b.cutoffMode == ZoneMode::Reverse;
         return true;
     };
 

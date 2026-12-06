@@ -301,6 +301,19 @@ void AppContext::autoSwitchProfile() {
     }
 }
 
+void AppContext::adoptRenamedDevices() {
+    const int scans = input.scanCount();
+    if (scans == 0 || scans == devicesScanSeen) return;
+    devicesScanSeen = scans;
+    std::vector<std::string> plugged;
+    for (const auto& d : input.devices()) plugged.push_back(d.key);
+    const auto renamed = app::adoptRenamedDevices(settings, plugged);
+    if (renamed.empty()) return;
+    for (const auto& r : renamed) LOG_INFO("Device renamed: the bindings of \"%s\" now use \"%s\"", r.from.c_str(), r.to.c_str());
+    markDirty();
+    pushDesktopConfig();
+}
+
 void AppContext::syncLive() {
     const uint64_t rev = bridge.liveRevision();
     if (rev == liveSeen) return;

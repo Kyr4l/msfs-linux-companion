@@ -52,6 +52,8 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 * On the desktop: time, PC load, media, shortcuts, web searches and weather.
 * Other games, through a local [Game API](docs/GAME_API.md) for mods: a client-only Barotrauma connector (`game-mods/barotrauma`)
   shows crew health, the sub, sonar and missions, and its keys give orders and set the autopilot.
+* League of Legends, through a plugin (`plugins/league`): your live game's players (rank, mastery, recent games), your history,
+  LP, mastery, a watch list and server status, from Riot's web API with your own key.
 
 ### And also
 * **Vibration** for Winwing URSA MINOR devices, from flight data, helicopter rotors included.

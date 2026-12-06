@@ -376,26 +376,40 @@
   {
    "panel": "Overhead",
    "section": "APU",
-   "function": "APU MASTER SW: toggle",
+   "function": "APU MASTER SW: on / off",
+   "api": "INI_APU_MASTER_SWITCH_CMD",
+   "name": "INI_APU_MASTER_SWITCH_CMD",
+   "kind": "lvar",
+   "type": "LVAR",
+   "rw": "R/W",
+   "value": 1,
+   "verified": true,
+   "note": "One press of the switch: the aircraft takes the 1 and puts the variable back to 0. Checked on the A319 (2026-12-06, MSFS 2024, on the ground): on, then off with the APU at 100 %, which ran down to 0 in a minute. The switch state is L:INI_APU_MASTER_SWITCH (1 = on). B:AIRLINER_APU_MASTER = 1 did not move the switch."
+  },
+  {
+   "panel": "Overhead",
+   "section": "APU",
+   "function": "APU MASTER SW: switch only",
    "api": "INI_APU_MASTER_SWITCH",
    "name": "INI_APU_MASTER_SWITCH",
    "kind": "lvar",
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "Switch state of the APU MASTER SW (1 = on). Written the same way as APU BLEED, which works; not tried."
+   "note": "Switch state of the APU MASTER SW (1 = on). Writing 0 turns the switch off but the APU keeps running at 100 % (A319, 2026-12-06): use INI_APU_MASTER_SWITCH_CMD."
   },
   {
    "panel": "Overhead",
    "section": "APU",
-   "function": "APU START: toggle",
-   "api": "INI_APU_START_BUTTON",
-   "name": "INI_APU_START_BUTTON",
+   "function": "APU START: push",
+   "api": "INI_APU_START_BUTTON_CMD",
+   "name": "INI_APU_START_BUTTON_CMD",
    "kind": "lvar",
    "type": "LVAR",
    "rw": "R/W",
-   "values": "0|1",
-   "note": "State of the APU START button. Written the same way as APU BLEED, which works; not tried."
+   "value": 1,
+   "verified": true,
+   "note": "One press of the button: the aircraft puts the variable back to 0. Checked on the A319 (2026-12-06): the APU started (N1 to 100 %, AVAIL). The button state is L:INI_APU_START_BUTTON."
   },
   {
    "panel": "Pedestal",

@@ -6,8 +6,12 @@
 // A plugin is a folder (or a single .so file). In the folder: at most one library (*.so) exporting companion_plugin_info() and
 // companion_plugin_load(), and / or a data/ folder with catalogs, guides and keypads, read like the program's own data. A folder with only
 // data/ is a plugin too (an aircraft without code); its id is the folder name, or "id" in an optional plugin.json.
+#include <atomic>
 #include <functional>
+#include <map>
 #include <memory>
+#include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <vector>
 
@@ -53,6 +57,13 @@ public:
     void start();     // the onStart hooks
     void shutdown();  // the onShutdown hooks, last loaded first (once)
 
+    // Loading the plugins again without restarting the program (Settings > Plugins, --reload-plugins): everything they registered is
+    // taken off, their shutdown hooks run, the libraries are closed, then the folders are read again and the start hooks run.
+    // A vibration rule a plugin did not have at the first start needs a restart (the Vibration tab's list is fixed).
+    void requestReload() { reloadWanted_ = true; }  // any thread
+    bool takeReloadRequest() { return reloadWanted_.exchange(false); }
+    void reload();  // the main thread, between two frames
+
     const std::vector<PluginRecord>& plugins() const { return records_; }
     const std::vector<Hook>& tabs() const { return tabs_; }
     const std::vector<Hook>& menus() const { return menus_; }
@@ -72,6 +83,9 @@ private:
     class HostImpl;
     friend class HostImpl;
     void loadOne(app::AppContext& ctx, const std::string& folder, const std::string& library, bool ownFolder);
+    void attachRule(app::AppContext& ctx, const std::string& plugin, haptics::ExtraRule rule);
+    void attachOutput(app::AppContext& ctx, const std::string& plugin, std::function<void(const HapticsFrame&)> output);
+    std::string loadableCopy(const std::string& library);  // a library still in memory: a copy of the new one, under another name
     std::vector<PluginRecord> records_;
     std::vector<std::unique_ptr<HostImpl>> hosts_;
     std::vector<Hook> tabs_, menus_, status_, sections_, windows_;
@@ -79,6 +93,30 @@ private:
     std::vector<std::pair<std::string, std::function<void(const input::InputEvent&)>>> inputListeners_;
     std::vector<std::pair<std::string, std::function<void()>>> startHooks_, shutdownHooks_;
     bool shutDown_ = false;
+
+    struct Library {
+        std::string id, path;
+        void* handle = nullptr;
+    };
+    std::vector<Library> libraries_;  // loaded and started: closed again by reload()
+    app::AppContext* ctx_ = nullptr;
+    std::vector<std::string> extra_;
+    bool scanDefault_ = false, loadedOnce_ = false;
+    int copies_ = 0;
+    std::atomic<bool> reloadWanted_{false};
+    mutable std::shared_mutex callMutex_;  // commands_ and inputListeners_: the input thread calls them while reload() may change them
+    std::vector<std::pair<std::string, std::shared_ptr<mcdu::McduApp>>> mcduPages_;
+    // The vibration engine keeps what it was given at the start: each rule, and all the outputs together, go through a slot reload() empties.
+    struct RuleSlot {
+        std::mutex m;
+        std::function<float(const sim::Telemetry&)> fn;
+    };
+    std::map<std::string, std::shared_ptr<RuleSlot>> ruleSlots_;  // "<plugin>/<rule id>"
+    struct OutputSlots {
+        std::mutex m;
+        std::vector<std::pair<std::string, std::function<void(const HapticsFrame&)>>> list;
+    };
+    std::shared_ptr<OutputSlots> outputSlots_;
 };
 
 }  // namespace lr::plugin
