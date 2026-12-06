@@ -30,11 +30,12 @@ private:
     bool connect();
     void disconnect();
     void handle(sdbus::Message* m);
+    void listJobs(bool connected, Clock::time_point now);  // asks Plasma which jobs it has
 
     const sdbus::Api* api_ = nullptr;
     sdbus::Bus* bus_ = nullptr;
     bool wanted_ = false;
-    Clock::time_point nextAttempt_{};
+    Clock::time_point nextAttempt_{}, nextList_{};
     ProgressTracker tracker_;
 };
 

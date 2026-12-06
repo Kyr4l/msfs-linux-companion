@@ -796,9 +796,9 @@ void PageHost::buildAProgress(Frame& f) {
         const desktop::ProgressTask& t = tasks_[i];
         const int line = static_cast<int>(i) + 1;
         const bool done = t.percent >= 100;
-        label(s, line, t.name);
-        s.put(line * 2, 0, "<" + barText(t.percent, 17), done ? Color::White : Color::Green);
-        s.putRight(line * 2, done ? "DONE" : std::to_string(t.percent) + "%", done ? Color::White : Color::Green);
+        s.put(line * 2 - 1, 1, fit(t.name, 23), Color::White, true);
+        s.put(line * 2, 0, "<" + taskBar(t.percent, 17) + ">", done ? Color::White : Color::Green);
+        s.putRight(line * 2, done ? "DONE" : taskPercent(t.percent), done ? Color::White : Color::Green);
         f.side(line - 1, "Hide " + t.name, [this, key = t.key] { actions_.dismissTask(key); });
     }
     if (tasks_.size() > 6) s.putRight(0, "+" + std::to_string(tasks_.size() - 6), Color::White, true);

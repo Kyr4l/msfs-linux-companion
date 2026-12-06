@@ -78,8 +78,14 @@ scratchpad. CLR takes a message away, then deletes. ← → go through the monit
 With MSFS running the unit belongs to the aircraft. Hold key 18 (the blank key above MCDU MENU) for about a second to get the
 desktop pages anyway, and hold it again to go back to the aircraft, whose MCDU shows its current page. While the desktop pages are
 on, the aircraft's lamps are off, its pop-out is not read, and what the desktop pages use (media players, PC status, the keyboard of
-the KEYS pages) runs as without MSFS; a shortcut of the KEYS pages goes to the window that has the focus, often MSFS. **Desktop in
-flight › Switch key** on the MCDU page sets the key: click it, then press the key on the unit or on the on-screen panel (BRT and
+the KEYS pages) runs as without MSFS; a shortcut of the KEYS pages goes to the window that has the focus, often MSFS.
+
+A game connected to the [Game API](GAME_API.md) (Barotrauma, with `game-mods/barotrauma`) is a third mode. The order is MSFS, then the
+games in the order they connected, then the desktop pages, and key 18 goes through the ones there are. A game that connects while
+the desktop pages are on takes the screen; one that leaves hands it to the next mode down. Over a game's pages MCDU MENU lists the
+modes. The mode switched to shows on the scratchpad row for a moment. The unit does not go to sleep while a game has it.
+
+**Switch key › Key** on the MCDU page sets the key: click it, then press the key on the unit or on the on-screen panel (BRT and
 DIM stay the brightness); **Clear** turns the switch off. The key is kept by its number on the unit, so any key works. A key that
 has a job (MCDU MENU, a letter ...) is always held, so that a short press keeps doing its job; for a key that does nothing else
 (18, or 28 next to AIRPORT) **Switch with** offers a long or a short press. On the on-screen panel such a key switches on a click.
@@ -145,7 +151,7 @@ The Weather page asks aviationweather.gov for the report of your airport while t
 The Comms page mutes through the sound server, so it works whichever window has the focus. **Mic** is the default microphone for every program. **Voice** and **Deafen** act on the audio
 streams of the voice app set on the MCDU page (GoofCord by default). The voice app does not know about it: its own mute icon stays as it is, and the others simply hear silence.
 
-The Progress page reads the name of the program and the percentage. It does not read or keep the text of notifications. Programs that do not report progress to the desktop do not appear.
+The Progress page reads the name of the program, the title of a KDE job (such as "Copying") and the percentage. A task that has no percentage yet shows a bar that goes back and forth and `--%`. A KDE job stays until it ends or its program closes. A job that was already running when the companion started watching (at its start) is listed as `TASK`: Plasma does not say which program it belongs to, so its title shows once the program reports it. Progress is also watched while the aircraft has the unit, so a job started in flight has its name when you switch to the desktop pages. The page does not read or keep the text of notifications. Programs that do not report progress to the desktop do not appear.
 
 ## What has been tested
 

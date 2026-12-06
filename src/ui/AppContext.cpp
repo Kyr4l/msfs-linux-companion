@@ -366,6 +366,7 @@ void AppContext::pushHapticsConfig() {
 
 void AppContext::pushDesktopConfig() {
     if (desktop) desktop->configure(settings.desktop, settings.mcdu);
+    if (desktop) desktop->configureApi(settings.api);
 }
 
 void AppContext::markDirty() {

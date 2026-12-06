@@ -14,6 +14,7 @@
 #include <imgui_stdlib.h>
 
 #include "app/Paths.hpp"
+#include "desktop/DesktopService.hpp"
 #include "plugin/PluginManager.hpp"
 #include "util/Log.hpp"
 
@@ -159,6 +160,8 @@ void Ui::drawSettingsTab() {
     if (ImGui::Button("Disconnect")) ctx_.bridge.disconnect();
     ImGui::TextDisabled("Port 0 scans for the port.");
 
+    drawGameApiSection();
+
     ImGui::SeparatorText("Files");
     ImGui::TextWrapped("Config:  %s", ctx_.configPath.c_str());
     for (const auto& c : ctx_.catalogs) ImGui::TextWrapped("Catalog (%s): %s", c.aircraft.c_str(), c.sourcePath.empty() ? "from the sim / cache" : c.sourcePath.c_str());
@@ -170,6 +173,166 @@ void Ui::drawSettingsTab() {
     ImGui::SeparatorText("About");
     ImGui::Text("msfs-linux-companion %s (Dear ImGui %s)", COMPANION_VERSION, IMGUI_VERSION);
     ImGui::TextDisabled("GPL-3.0-only. github.com/Kyr4l/msfs-linux-companion");
+}
+
+namespace {
+// A frame around the widget just drawn, while its value differs from the saved one.
+void markChanged(bool changed) {
+    if (!changed) return;
+    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax(), pad(3, 2);
+    ImGui::GetWindowDrawList()->AddRect(ImVec2(a.x - pad.x, a.y - pad.y), ImVec2(b.x + pad.x, b.y + pad.y), ImGui::GetColorU32(kAccent), ImGui::GetStyle().FrameRounding, 0, 1.5f);
+}
+}  // namespace
+
+void Ui::drawGameApiSection() {
+    ImGui::SeparatorText("Game API");
+    const api::ApiConfig& saved = ctx_.settings.api;
+    if (!apiInit_) {
+        apiDraft_ = apiBase_ = saved;
+        apiInit_ = true;
+    } else if (!(saved == apiBase_)) {  // saved elsewhere (a program was paired): its apps join the edits
+        for (const api::ApiApp& a : saved.apps) {
+            auto it = std::find_if(apiDraft_.apps.begin(), apiDraft_.apps.end(), [&](const api::ApiApp& x) { return x.name == a.name; });
+            if (it == apiDraft_.apps.end()) apiDraft_.apps.push_back(a);
+            else if (it->token != a.token) *it = a;
+        }
+        if (apiDraft_.enabled == apiBase_.enabled) apiDraft_.enabled = saved.enabled;
+        if (apiDraft_.port == apiBase_.port) apiDraft_.port = saved.port;
+        if (apiDraft_.network == apiBase_.network) apiDraft_.network = saved.network;
+        apiBase_ = saved;
+    }
+    const auto savedApp = [&](const std::string& name) -> const api::ApiApp* {
+        for (const auto& a : apiBase_.apps)
+            if (a.name == name) return &a;
+        return nullptr;
+    };
+    const float fs = ImGui::GetFontSize();
+    const api::ApiStatus st = ctx_.desktop ? ctx_.desktop->api().status() : api::ApiStatus{};
+
+    fieldLabel("Enable");
+    toggleSwitch("##api_on", &apiDraft_.enabled);
+    markChanged(apiDraft_.enabled != apiBase_.enabled);
+    if (saved.enabled) {
+        ImGui::SameLine(0, fs);
+        if (st.listening) ImGui::TextDisabled("Listening on %s:%d", saved.network ? "every interface" : "127.0.0.1", st.port);
+        else if (!st.error.empty()) ImGui::TextColored(kRed, "%s", st.error.c_str());
+    }
+    fieldLabel("Port");
+    ImGui::SetNextItemWidth(fs * 9);
+    if (ImGui::InputInt("##api_port", &apiDraft_.port, 0, 0)) apiDraft_.port = std::clamp(apiDraft_.port, 1, 65535);
+    markChanged(apiDraft_.port != apiBase_.port);
+    const bool portOk = apiDraft_.port >= 1024;
+    if (!portOk) {
+        ImGui::SameLine();
+        ImGui::TextColored(kRed, "1024 to 65535");
+    }
+    fieldLabel("Allow from");
+    ImGui::BeginGroup();
+    if (ImGui::RadioButton("This computer", !apiDraft_.network)) apiDraft_.network = false;
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Network", apiDraft_.network)) apiDraft_.network = true;
+    ImGui::EndGroup();
+    markChanged(apiDraft_.network != apiBase_.network);
+
+    if (st.pending) {  // answered at once, like on the MCDU
+        ImGui::Spacing();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(kYellow, "%s asks for access", st.pending->name.c_str());
+        ImGui::SameLine(0, fs);
+        ImGui::Text("Code %s", st.pending->code.c_str());
+        ImGui::SameLine(0, fs);
+        if (ImGui::Button("Allow##api_pair")) ctx_.desktop->api().answer(true);
+        ImGui::SameLine();
+        if (ImGui::Button("Deny##api_pair")) ctx_.desktop->api().answer(false);
+    }
+
+    ImGui::Spacing();
+    if (apiDraft_.apps.empty()) {
+        ImGui::TextDisabled("No apps yet");
+    } else if (ImGui::BeginTable("api_apps", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("App", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Status");
+        ImGui::TableSetupColumn("MCDU screen");
+        ImGui::TableSetupColumn("MCDU keys");
+        ImGui::TableSetupColumn("##actions");
+        ImGui::TableHeadersRow();
+        for (api::ApiApp& a : apiDraft_.apps) {
+            ImGui::PushID(a.name.c_str());
+            const bool removed = std::find(apiRemoved_.begin(), apiRemoved_.end(), a.name) != apiRemoved_.end();
+            const api::ApiApp* base = savedApp(a.name);
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::BeginDisabled(removed);
+            ImGui::TextUnformatted(a.name.c_str());
+            if (!a.paired.empty()) {
+                ImGui::SameLine();
+                ImGui::TextDisabled("Paired %s", a.paired.c_str());
+            }
+            ImGui::TableSetColumnIndex(1);
+            const bool connected = std::find(st.connected.begin(), st.connected.end(), a.name) != st.connected.end();
+            if (connected) ImGui::TextColored(kGreen, "Connected");
+            else ImGui::TextDisabled("Offline");
+            int column = 2;
+            for (const char* scope : api::kScopes) {
+                ImGui::TableSetColumnIndex(column++);
+                bool on = a.has(scope);
+                if (ImGui::Checkbox((std::string("##") + scope).c_str(), &on)) {
+                    if (on) a.scopes.emplace_back(scope);
+                    else a.scopes.erase(std::remove(a.scopes.begin(), a.scopes.end(), scope), a.scopes.end());
+                }
+                markChanged(base && on != base->has(scope));
+            }
+            ImGui::EndDisabled();
+            ImGui::TableSetColumnIndex(4);
+            if (apiConfirmRemove_ == a.name) {
+                ImGui::AlignTextToFramePadding();
+                ImGui::Text("Remove \"%s\"?", a.name.c_str());
+                ImGui::SameLine();
+                if (ImGui::Button("Remove")) {
+                    apiRemoved_.push_back(a.name);
+                    apiConfirmRemove_.clear();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel")) apiConfirmRemove_.clear();
+            } else if (removed) {
+                if (ImGui::Button("Undo")) apiRemoved_.erase(std::remove(apiRemoved_.begin(), apiRemoved_.end(), a.name), apiRemoved_.end());
+                markChanged(true);
+            } else if (ImGui::Button("Remove")) {
+                apiConfirmRemove_ = a.name;
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+
+    int changes = (apiDraft_.enabled != apiBase_.enabled) + (apiDraft_.port != apiBase_.port) + (apiDraft_.network != apiBase_.network) + static_cast<int>(apiRemoved_.size());
+    for (const auto& a : apiDraft_.apps)
+        if (const api::ApiApp* base = savedApp(a.name))
+            for (const char* scope : api::kScopes) changes += a.has(scope) != base->has(scope);
+    ImGui::BeginDisabled(changes == 0 || !portOk);
+    if (ImGui::Button("Save##api")) {
+        api::ApiConfig next = apiDraft_;
+        next.apps.erase(std::remove_if(next.apps.begin(), next.apps.end(), [&](const api::ApiApp& a) {
+                            return std::find(apiRemoved_.begin(), apiRemoved_.end(), a.name) != apiRemoved_.end();
+                        }), next.apps.end());
+        ctx_.settings.api = next;
+        apiDraft_ = apiBase_ = next;
+        apiRemoved_.clear();
+        if (ctx_.desktop) ctx_.desktop->configureApi(next);
+        ctx_.save();
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(changes == 0);
+    if (ImGui::Button("Revert##api")) {
+        apiDraft_ = apiBase_;
+        apiRemoved_.clear();
+        apiConfirmRemove_.clear();
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (changes) ImGui::TextColored(kYellow, "%d %s", changes, changes == 1 ? "change" : "changes");
+    else ImGui::TextDisabled("Saved");
 }
 
 void Ui::drawPluginsSection() {

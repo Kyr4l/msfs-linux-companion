@@ -139,6 +139,12 @@ private:
     void drawSettingsTab();
     void drawPluginsSection();
     bool pluginsChanged_ = false;  // a plugin was switched on or off: takes effect at the next start
+    // Settings > Game API: edited here, highlighted while changed, applied by one Save
+    void drawGameApiSection();
+    api::ApiConfig apiDraft_, apiBase_;
+    bool apiInit_ = false;
+    std::vector<std::string> apiRemoved_;  // apps to remove on Save, by name
+    std::string apiConfirmRemove_;
     void drawVibrationTab();
     void drawDesktopTab();   // joystick to mouse and keyboard while the simulator is not running
     void drawMcduTab();      // the WINCTRL MCDU and a panel on screen

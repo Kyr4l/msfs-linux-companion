@@ -14,6 +14,8 @@ namespace {
 constexpr auto kRetry = std::chrono::seconds(30);
 constexpr uint64_t kCallTimeoutUs = 2'000'000;
 constexpr int kMaxMessagesPerCall = 64;
+constexpr uint64_t kListTimeoutUs = 300'000;  // the MCDU waits for it
+constexpr auto kListInterval = std::chrono::seconds(10);
 
 constexpr const char* kRules[] = {
     "type='method_call',interface='org.freedesktop.Notifications',member='Notify'",
@@ -22,6 +24,7 @@ constexpr const char* kRules[] = {
     "type='method_call',interface='org.kde.JobViewServer',member='requestView'",
     "type='method_call',interface='org.kde.JobViewV3'",
     "type='method_call',interface='org.kde.JobViewV2'",
+    "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg2=''",  // a program left
 };
 
 // The number inside a variant, whichever integer type the sender chose. False: it is something else, and it was skipped.
@@ -55,6 +58,20 @@ void readDictionary(const sdbus::Api& a, sdbus::Message* m, Field&& field) {
     }
     a.message_exit_container(m);
 }
+
+// What a KDE job says about itself: its title and percentage, nothing else.
+void readJob(const sdbus::Api& a, sdbus::Message* m, std::string& title, double& percent) {
+    readDictionary(a, m, [&](const char* key) {
+        if (std::strcmp(key, "percent") == 0) return readVariantNumber(a, m, percent);
+        if (std::strcmp(key, "title") == 0) {
+            const char* text = nullptr;
+            if (a.message_read(m, "v", "s", &text) <= 0) return false;
+            if (text) title = text;
+            return true;
+        }
+        return false;
+    });
+}
 }  // namespace
 
 void ProgressWatcher::setWanted(bool wanted) {
@@ -75,6 +92,7 @@ short ProgressWatcher::events() const {
 void ProgressWatcher::disconnect() {
     if (bus_) api_->flush_close_unref(bus_);
     bus_ = nullptr;
+    tracker_.connectionLost();
 }
 
 bool ProgressWatcher::connect() {
@@ -114,13 +132,36 @@ bool ProgressWatcher::connect() {
     return true;
 }
 
+// A monitor may not call anything: a short connection of its own asks.
+void ProgressWatcher::listJobs(bool connected, Clock::time_point now) {
+    nextList_ = now + kListInterval;
+    sdbus::Bus* bus = nullptr;
+    if (api_->open_user(&bus) < 0) return;
+    sdbus::Message* m = nullptr, *reply = nullptr;
+    sdbus::Error err;
+    if (api_->message_new_method_call(bus, &m, "org.kde.JobViewServer", "/org/kde/notificationmanager/jobs", "org.freedesktop.DBus.Introspectable", "Introspect") >= 0) {
+        const char* xml = nullptr;
+        if (api_->call(bus, m, kListTimeoutUs, &err, &reply) >= 0) {
+            if (api_->message_read(reply, "s", &xml) > 0 && xml) tracker_.jobsListed(jobPaths(xml), connected, now);
+        } else if (err.name && std::strcmp(err.name, "org.freedesktop.DBus.Error.UnknownObject") == 0) {
+            tracker_.jobsListed({}, connected, now);  // there are none
+        }
+        if (reply) api_->message_unref(reply);
+        api_->message_unref(m);
+        api_->error_free(&err);
+    }
+    api_->flush_close_unref(bus);
+}
+
 void ProgressWatcher::process() {
     if (!wanted_) return;
+    bool connected = false;
     if (!bus_) {
         const auto now = Clock::now();
         if (now < nextAttempt_) return;
         nextAttempt_ = now + kRetry;
         if (!connect()) return;
+        connected = true;
     }
     for (int i = 0; i < kMaxMessagesPerCall; ++i) {
         sdbus::Message* m = nullptr;
@@ -140,6 +181,7 @@ void ProgressWatcher::process() {
         }
         if (r == 0) break;
     }
+    if (const auto now = Clock::now(); connected || (tracker_.hasFoundJobs() && now >= nextList_)) listJobs(connected, now);
 }
 
 void ProgressWatcher::handle(sdbus::Message* m) {
@@ -168,28 +210,32 @@ void ProgressWatcher::handle(sdbus::Message* m) {
         });
         if (visible == 0) tracker_.launcher(sender, uri, -1, false, now);
         else if (visible > 0 || progress >= 0) tracker_.launcher(sender, uri, progress, true, now);
-    } else if (a.message_is_method_call(m, "org.kde.JobViewServerV2", "requestView") > 0 || a.message_is_method_call(m, "org.kde.JobViewServer", "requestView") > 0) {
+    } else if (a.message_is_signal(m, "org.freedesktop.DBus", "NameOwnerChanged") > 0) {
+        const char* name = nullptr, *before = nullptr, *after = nullptr;
+        if (a.message_read(m, "sss", &name, &before, &after) > 0 && name && after && !*after) {
+            if (name[0] == ':') tracker_.senderGone(name);
+            else if (std::strcmp(name, "org.kde.JobViewServer") == 0) tracker_.jobServerGone();
+        }
+    } else if (const bool v2 = a.message_is_method_call(m, "org.kde.JobViewServerV2", "requestView") > 0; v2 || a.message_is_method_call(m, "org.kde.JobViewServer", "requestView") > 0) {
         const char* application = nullptr;
-        if (a.message_read(m, "s", &application) > 0 && application) tracker_.jobRequested(sender, application);
+        if (a.message_read(m, "s", &application) <= 0 || !application) return;
+        const std::string app = application;
+        std::string title;
+        double percent = -1;
+        if (v2 && a.message_skip(m, "i") > 0) readJob(a, m, title, percent);  // the first state can be here only
+        tracker_.jobRequested(sender, app, title, static_cast<int>(percent), now);
     } else if (a.message_is_method_call(m, "org.kde.JobViewV3", "update") > 0) {
         double percent = -1;
         std::string title;
-        readDictionary(a, m, [&](const char* key) {
-            if (std::strcmp(key, "percent") == 0) return readVariantNumber(a, m, percent);
-            if (std::strcmp(key, "title") == 0) {
-                const char* text = nullptr;
-                if (a.message_read(m, "v", "s", &text) <= 0) return false;
-                if (text) title = text;
-                return true;
-            }
-            return false;
-        });
+        readJob(a, m, title, percent);
         tracker_.jobUpdate(sender, path, title, static_cast<int>(percent), now);
     } else if (a.message_is_method_call(m, "org.kde.JobViewV2", "setPercent") > 0) {
         uint32_t percent = 0;
         if (a.message_read(m, "u", &percent) > 0) tracker_.jobUpdate(sender, path, "", static_cast<int>(percent), now);
     } else if (a.message_is_method_call(m, "org.kde.JobViewV3", "terminate") > 0 || a.message_is_method_call(m, "org.kde.JobViewV2", "terminate") > 0) {
         tracker_.jobEnded(sender, path);
+    } else if (a.message_is_method_call(m, "org.kde.JobViewV2", nullptr) > 0) {
+        tracker_.jobUpdate(sender, path, "", -1, now);  // anything else it says (its text is not read): it runs
     }
 }
 

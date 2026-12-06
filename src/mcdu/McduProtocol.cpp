@@ -227,7 +227,14 @@ char32_t foldToAscii(char32_t ch) {
     // U+00C0..U+017F: the plain letter of each (from Unicode's decompositions; Æ, Ø, ß, Ł ... by hand)
     static constexpr char kFold[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuytyAaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs";
     static_assert(sizeof(kFold) - 1 == 0x180 - 0xc0);
-    return ch >= 0xc0 && ch < 0x180 ? static_cast<char32_t>(kFold[ch - 0xc0]) : ch;
+    if (ch >= 0xc0 && ch < 0x180) return static_cast<char32_t>(kFold[ch - 0xc0]);
+    // what text set with care uses: special spaces (the French thousands are U+202F), quotes, dashes
+    if (ch == 0xa0 || (ch >= 0x2000 && ch <= 0x200a) || ch == 0x202f || ch == 0x205f || ch == 0x3000) return U' ';
+    if (ch == 0x02bc || (ch >= 0x2018 && ch <= 0x201b)) return U'\'';
+    if (ch == 0xab || ch == 0xbb || (ch >= 0x201c && ch <= 0x201f)) return U'"';
+    if ((ch >= 0x2010 && ch <= 0x2015) || ch == 0x2212) return U'-';
+    if (ch == 0x2026) return U'.';
+    return ch;
 }
 
 std::string glyphBytes(char32_t ch, bool anyGlyph) {

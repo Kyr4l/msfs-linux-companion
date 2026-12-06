@@ -158,7 +158,7 @@ int PageHost::refreshMs() const {
     if (wantsSystem()) return std::clamp(refreshSeconds_, 1, 5) * 1000;
     switch (page_) {
         case PageId::Clock: return 1000;
-        case PageId::Progress: return 1000;
+        case PageId::Progress: return std::any_of(tasks_.begin(), tasks_.end(), [](const auto& t) { return t.percent < 0; }) ? kTickerMs : 1000;  // a sliding bar
         case PageId::Media: return tickerOn_ ? kTickerMs : 1500;
         default: return 0;
     }
@@ -667,8 +667,9 @@ void PageHost::buildProgress(Frame& f) {
         const int line = static_cast<int>(i) + 1;
         f.tag(line, t.name);
         s.put(line * 2, 0, "<", Color::Cyan);
-        s.put(line * 2, 1, barText(t.percent, 17), t.percent >= 100 ? Color::Green : Color::Cyan);
-        s.putRight(line * 2, std::to_string(t.percent) + "%", t.percent >= 100 ? Color::Green : Color::White);
+        s.put(line * 2, 1, taskBar(t.percent, 17), t.percent >= 100 ? Color::Green : Color::Cyan);
+        s.put(line * 2, 18, ">", Color::Cyan);
+        s.putRight(line * 2, taskPercent(t.percent), t.percent >= 100 ? Color::Green : Color::White);
         f.side(line - 1, "Hide " + t.name, [this, key = t.key] { actions_.dismissTask(key); });
     }
     if (tasks_.size() > 5) s.put(11, 0, "+" + std::to_string(tasks_.size() - 5) + " MORE", Color::White, true);

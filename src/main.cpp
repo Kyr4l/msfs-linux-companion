@@ -450,6 +450,7 @@ int main(int argc, char** argv) {
         desktopService.setKeypads(std::move(prefixes));
     }
     desktopService.configure(ctx.settings.desktop, ctx.settings.mcdu);
+    desktopService.configureApi(ctx.settings.api);
     input.start([&engine, &plugins, &desktopService](const input::InputEvent& ev) { plugins.onInput(ev); engine.onInput(ev); desktopService.onInput(ev); },
                 [&engine, &desktopService] {
                     const int a = engine.tick(), b = desktopService.tick();
@@ -647,6 +648,7 @@ int main(int argc, char** argv) {
             tray.process();
             if (instance.showRequested()) wantWindow = true;
             if (desktopService.mcdu().applyRuntimePrefs(ctx.settings.mcdu)) ctx.dirty = true;
+            if (desktopService.api().takeConfig(ctx.settings.api)) ctx.save();  // a program was paired: its token must not be lost
             // The last line of defence for a program that runs all the time: leaking memory ends it, it never takes the machine down.
             static auto nextCheck = std::chrono::steady_clock::now();
             if (std::chrono::steady_clock::now() >= nextCheck) {

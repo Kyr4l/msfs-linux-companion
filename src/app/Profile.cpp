@@ -485,6 +485,21 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
         if (j.contains("level_lights")) s.levelLights = levelLightsFromJson(j["level_lights"]);
         if (const std::string t = j.value("tray_icon", ""); t == "light") s.trayIcon = desktop::TrayIcon::Light;
         else if (t == "dark") s.trayIcon = desktop::TrayIcon::Dark;
+        if (const auto a = j.find("game_api"); a != j.end() && a->is_object()) {
+            s.api.enabled = a->value("enabled", false);
+            s.api.port = std::clamp(a->value("port", api::kDefaultPort), 0, 65535);
+            s.api.network = a->value("network", false);
+            for (const auto& e : a->value("apps", json::array())) {
+                if (!e.is_object() || s.api.apps.size() >= api::kMaxApps) continue;
+                api::ApiApp app;
+                app.name = e.value("name", "");
+                app.token = e.value("token", "");
+                app.paired = e.value("paired", "");
+                for (const auto& sc : e.value("scopes", json::array()))
+                    if (sc.is_string()) app.scopes.push_back(sc.get<std::string>());
+                if (!app.name.empty() && app.token.size() == 32) s.api.apps.push_back(std::move(app));
+            }
+        }
         if (j.contains("desktop") && j["desktop"].is_object()) {
             const json& d = j["desktop"];
             s.desktop.enabled = d.value("enabled", false);
@@ -685,6 +700,11 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
     if (!s.dynamicLights) j["dynamic_lights"] = false;
     if (!s.levelLights.empty()) j["level_lights"] = levelLightsJson(s.levelLights);
     if (s.trayIcon != desktop::TrayIcon::Colour) j["tray_icon"] = s.trayIcon == desktop::TrayIcon::Light ? "light" : "dark";
+    if (!s.api.isDefault()) {
+        json apps = json::array();
+        for (const auto& a : s.api.apps) apps.push_back(json{{"name", a.name}, {"token", a.token}, {"paired", a.paired}, {"scopes", a.scopes}});
+        j["game_api"] = json{{"enabled", s.api.enabled}, {"port", s.api.port}, {"network", s.api.network}, {"apps", apps}};
+    }
     if (!s.desktop.isDefault()) {
         json bindingsJ = json::array();
         for (const auto& b : s.desktop.bindings) {

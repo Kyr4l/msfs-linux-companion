@@ -34,6 +34,7 @@ public:
     // Which aircraft's MCDU keys are known: aircraft id and the prefix of its H events (data/*_keypads.json).
     void setKeypads(std::vector<std::pair<std::string, std::string>> prefixes);
     void configure(const Config& cfg, const McduConfig& mcdu);
+    void configureApi(const api::ApiConfig& cfg) { api_.configure(cfg); }
     void stop();
 
     void onInput(const input::InputEvent& ev) { engine_.onInput(ev); }  // input thread
@@ -42,6 +43,7 @@ public:
     void poll();
     ServiceStatus status() const;
     mcdu::McduService& mcdu() { return mcdu_; }
+    api::GameApi& api() { return api_; }
 
 private:
     using Clock = std::chrono::steady_clock;
@@ -53,6 +55,7 @@ private:
     UinputSink sink_;
     DesktopEngine engine_{sink_};
     mcdu::McduService mcdu_;
+    api::GameApi api_;  // after mcdu_: gone before it (stop() stops the MCDU's thread first)
 
     mutable std::mutex m_;
     bool enabled_ = false;

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <functional>
@@ -90,6 +91,23 @@ inline std::string barText(int percent, int width) {
     const int filled = std::clamp(static_cast<int>(std::lround(percent * width / 100.0)), 0, width);
     return std::string(static_cast<size_t>(filled), '|') + std::string(static_cast<size_t>(width - filled), '.');
 }
+
+// A task without a percentage: a block that goes from one side to the other and back, one character per step.
+inline std::string slidingBar(long step, int width) {
+    const int block = std::min(5, width), travel = width - block;
+    const int at = travel > 0 ? static_cast<int>(step % (2L * travel)) : 0;
+    std::string bar(static_cast<size_t>(width), '.');
+    bar.replace(static_cast<size_t>(at <= travel ? at : 2 * travel - at), static_cast<size_t>(block), static_cast<size_t>(block), '|');
+    return bar;
+}
+
+inline std::string taskBar(int percent, int width) {
+    if (percent >= 0) return barText(percent, width);
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    return slidingBar(static_cast<long>(ms / kTickerMs), width);
+}
+
+inline std::string taskPercent(int percent) { return percent < 0 ? "--%" : std::to_string(percent) + "%"; }
 
 // a METAR wrapped between words, small and cyan, from one row to another
 inline void putWrapped(Screen& s, const std::string& text, int row, int lastRow) {

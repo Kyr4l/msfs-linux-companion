@@ -5,6 +5,7 @@
 #include "mcdu/ScreenReader.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <cmath>
 #include <cstring>
@@ -349,8 +350,8 @@ void McduService::readDevice() {
         for (int k = 0; k < kKeyCount; ++k) {
             const Key key = static_cast<Key>(k);
             if (pressed.test(static_cast<size_t>(k)) && tryBind(key)) continue;
-            if (activeSim_.active && switch_.is(key) && !sleeping_) {  // the switch key exists only while MSFS runs
-                if (pressed.test(static_cast<size_t>(k)) && switch_.down(Clock::now()) == SwitchKey::Action::Toggle) toggleDesktop();
+            if (switchable() && switch_.is(key) && !sleeping_) {  // the switch key exists only while there is more than one mode
+                if (pressed.test(static_cast<size_t>(k)) && switch_.down(Clock::now()) == SwitchKey::Action::Toggle) cycleOwner();
                 // let go before it switched: an ordinary press (MCDU MENU stays the aircraft's; a blank key does nothing)
                 if (released.test(static_cast<size_t>(k)) && switch_.up() == SwitchKey::Action::Press) handleKey(key);
                 continue;
@@ -370,18 +371,113 @@ void McduService::readDevice() {
     ambient_ = static_cast<int>(std::lround(100.0 * std::log1p(std::max(raw, 0.0)) / std::log1p(4095.0)));
 }
 
-void McduService::toggleDesktop() {
-    if (!activeSim_.active) return;
-    desktopInSim_ = !desktopInSim_;
-    LOG_INFO("MCDU: %s", desktopInSim_ ? "desktop pages while MSFS runs" : "back to the aircraft");
-    if (!desktopInSim_) {  // what the desktop pages used is let go again
+std::vector<McduService::Mode> McduService::modes() const {
+    std::vector<Mode> out;
+    if (activeSim_.active) out.push_back(Mode{Owner::Sim, 0, "MSFS"});
+    for (const api::Source& s : sources_) {
+        std::string name = s.name;
+        for (char& c : name) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        out.push_back(Mode{Owner::App, s.id, name});
+    }
+    out.push_back(Mode{Owner::Desktop, 0, "DESKTOP"});
+    return out;
+}
+
+void McduService::setOwner(const Mode& m) {
+    if (m.owner == owner_ && m.app == ownerApp_) return;
+    if (owner_ == Owner::Desktop) {  // what the desktop pages used is let go again
         mediaControl_.close();
         systemInfo_.release();
         mediaShown_ = false;
     }
+    owner_ = m.owner;
+    ownerApp_ = m.owner == Owner::App ? m.app : 0;
+    if (api_) api_->setShown(ownerApp_);
+    LOG_INFO("MCDU: %s has the screen", m.name.c_str());
+    menuOpen_ = false;
     sleeping_ = false;
     lastKey_ = Clock::now();
+    toast_ = m.name;
+    toastUntil_ = lastKey_ + std::chrono::milliseconds(1500);
     nextRefresh_ = Clock::time_point{};
+    publishOwner();
+}
+
+void McduService::publishOwner() {
+    std::lock_guard<std::mutex> lock(m_);
+    status_.simMode = simOwns();
+    status_.desktopInSim = desktopInSim();
+    status_.owner = owner_ == Owner::Sim ? "MSFS" : "Desktop";
+    for (const api::Source& s : sources_)
+        if (owner_ == Owner::App && s.id == ownerApp_) status_.owner = s.name;
+}
+
+// What changed in the modes there are: MSFS starting takes the screen, a program connecting takes it from the desktop pages, and an
+// owner that went away hands it to the next mode down.
+void McduService::reconcileOwner(const std::vector<Mode>& before, const std::vector<Mode>& now) {
+    const auto has = [](const std::vector<Mode>& list, const Mode& m) { return std::find(list.begin(), list.end(), m) != list.end(); };
+    if (activeSim_.active && !has(before, now.front())) return setOwner(now.front());
+    if (owner_ == Owner::Desktop)
+        for (const Mode& m : now)
+            if (m.owner == Owner::App && !has(before, m)) return setOwner(m);
+    const Mode current{owner_, ownerApp_, ""};
+    if (has(now, current)) return;
+    const auto it = std::find(before.begin(), before.end(), current);
+    for (auto next = it == before.end() ? before.end() : it + 1; next != before.end(); ++next)
+        if (has(now, *next)) return setOwner(*std::find(now.begin(), now.end(), *next));
+    setOwner(now.back());
+}
+
+void McduService::cycleOwner() {
+    const std::vector<Mode> list = modes();
+    if (list.size() < 2) return;
+    const auto it = std::find(list.begin(), list.end(), Mode{owner_, ownerApp_, ""});
+    const size_t i = it == list.end() ? 0 : static_cast<size_t>(it - list.begin()) + 1;
+    setOwner(list[i % list.size()]);
+}
+
+void McduService::renderPrompt(Screen& s) const {
+    std::string name = prompt_->name, scopes;
+    for (char& c : name) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    for (const std::string& sc : prompt_->scopes) {
+        std::string word = sc;
+        for (char& c : word) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        scopes += (scopes.empty() ? "" : " ") + word;
+    }
+    s.putCentered(0, "API ACCESS");
+    s.put(1, 1, "APP", Color::White, true);
+    s.put(2, 0, name);
+    s.put(3, 1, "CODE", Color::White, true);
+    s.put(4, 0, prompt_->code, Color::Green);
+    s.put(5, 1, "ASKS FOR", Color::White, true);
+    s.put(6, 0, scopes.empty() ? "NOTHING" : scopes, Color::Green);
+    s.put(12, 0, "<DENY");
+    s.putRight(12, "ALLOW*", Color::Amber);
+}
+
+void McduService::renderMenu(Screen& s) const {
+    s.putCentered(0, "MCDU MENU");
+    const std::vector<Mode> list = modes();
+    for (size_t i = 0; i < list.size() && i < 6; ++i) {
+        const bool current = list[i].owner == owner_ && list[i].app == ownerApp_;
+        const std::string text = "<" + list[i].name;
+        s.put(2 + 2 * static_cast<int>(i), 0, text, current ? Color::Green : Color::White);
+        if (current) s.put(2 + 2 * static_cast<int>(i), static_cast<int>(utf8Length(text)) + 1, "(SEL)", Color::Green, true);
+    }
+    s.put(13, 0, "SELECT DESIRED SYSTEM");
+}
+
+void McduService::menuKey(Key key) {
+    nextRefresh_ = Clock::time_point{};
+    if (key == Key::Menu) {
+        menuOpen_ = false;
+        return;
+    }
+    const int index = static_cast<int>(key) - static_cast<int>(Key::L1);
+    const std::vector<Mode> list = modes();
+    if (key < Key::L1 || key > Key::L6 || index >= static_cast<int>(list.size())) return;
+    menuOpen_ = false;
+    setOwner(list[static_cast<size_t>(index)]);
 }
 
 void McduService::handleKey(Key key) {
@@ -395,6 +491,24 @@ void McduService::handleKey(Key key) {
         stepBrightness(key == Key::Brt);
         holdStart_ = Clock::now();  // held on: more steps from kRepeatDelay (see run())
         nextRepeat_ = holdStart_ + kRepeatDelay;
+        return;
+    }
+    if (prompt_ && owner_ != Owner::Sim) {  // a program asks for access: only L6 (deny) and R6 (allow) do something
+        if ((key == Key::L6 || key == Key::R6) && api_) {
+            api_->answer(key == Key::R6);
+            prompt_.reset();
+        }
+        nextRefresh_ = Clock::time_point{};
+        return;
+    }
+    if (menuOpen_) return menuKey(key);
+    if (owner_ == Owner::App) {  // the program's: every key but BRT, DIM, the switch key (handled before) and MCDU MENU
+        if (key == Key::Menu) {
+            menuOpen_ = true;
+            nextRefresh_ = Clock::time_point{};
+        } else if (api_) {
+            api_->sendKey(ownerApp_, key);
+        }
         return;
     }
     if (avionicsMode()) {
@@ -491,8 +605,15 @@ static LampState panelLamps(const SimState& simState, bool sim, const SimLink& l
 
 void McduService::renderScreen(Clock::time_point now) {
     Screen next;
+    const bool prompt = prompt_ && owner_ != Owner::Sim;
     if (sleeping_) {
         next.clear();
+    } else if (prompt) {
+        renderPrompt(next);
+    } else if (menuOpen_) {
+        renderMenu(next);
+    } else if (owner_ == Owner::App && api_) {
+        api_->render(ownerApp_, next);
     } else if (simOwns()) {
         mirrorShown_ = false;
         if (link_.hasScreen()) next = link_.screen();
@@ -571,10 +692,24 @@ void McduService::renderScreen(Clock::time_point now) {
         localtime_r(&t, &tm);
         pages_.render(next, tm);
     }
+    if (!sleeping_ && now < toastUntil_) {  // the mode just switched to, on the scratchpad row
+        for (int c = 0; c < kCols; ++c) next.at(kRows - 1, c) = Cell{};
+        next.putCentered(kRows - 1, toast_);
+    }
     desired_ = next;
+    SideLabels labels{};
+    if (prompt) {
+        labels[5] = "Deny";
+        labels[11] = "Allow";
+    } else if (menuOpen_) {
+        const std::vector<Mode> list = modes();
+        for (size_t i = 0; i < list.size() && i < 6; ++i) labels[i] = list[i].name;
+    } else if (!sleeping_ && !simOwns() && owner_ != Owner::App) {
+        labels = pages_.sideLabels();
+    }
     std::lock_guard<std::mutex> lock(m_);
     shown_ = next;
-    status_.sideLabels = sleeping_ || simOwns() ? SideLabels{} : pages_.sideLabels();
+    status_.sideLabels = labels;
     status_.lamps = panelLamps(activeSim_, simOwns(), link_);
 }
 
@@ -908,15 +1043,28 @@ void McduService::run() {
                 simChanged = !(lampsAside == sim_);
                 activeSim_ = sim_;
             }
-            if (!activeSim_.active) desktopInSim_ = false;  // MSFS gone: the desktop has the unit anyway
             status_.simMode = simOwns();
-            status_.desktopInSim = desktopInSim_;
+            status_.desktopInSim = desktopInSim();
             status_.simScreen = simOwns() && (link_.hasScreen() || mirrorShown_ || avionicsMode());
             status_.sleeping = sleeping_;
             status_.ambientPercent = ambient_;
             status_.screenLevelPercent = screenShown_;
             status_.brightnessOffset = brightnessOffset_;
         }
+        // the Game API's programs, and who has the screen now
+        if (api_) {
+            if (const uint64_t v = api_->version(); v != apiVersion_) {
+                apiVersion_ = v;
+                sources_ = api_->sources();
+                prompt_ = api_->pending();
+                nextRefresh_ = Clock::time_point{};
+            }
+        }
+        if (const std::vector<Mode> now_modes = modes(); now_modes != lastModes_) {
+            reconcileOwner(lastModes_, now_modes);
+            lastModes_ = now_modes;
+        }
+        publishOwner();
         if (reconfigure) {
             pages_.configure(active_);
             switch_.configure(switchKey(), active_.switchHold);
@@ -925,7 +1073,9 @@ void McduService::run() {
             applyLights(false);
             nextRefresh_ = Clock::time_point{};
         }
-        progress_.setWanted(!simOwns());  // nothing of this runs next to the simulator, unless the desktop pages were asked for
+        // Also while the aircraft has the unit: a job says its name only when it starts, and may say nothing more until it ends.
+        // It costs next to nothing while no program reports progress.
+        progress_.setWanted(true);
         progress_.process();
         if (simChanged) {
             link_.setWanted(activeSim_.active && activeSim_.simBridge);
@@ -955,15 +1105,15 @@ void McduService::run() {
 
         for (Key k : keys) {  // the on-screen panel: a click cannot be held, so a free switch key switches on the click
             if (tryBind(k)) continue;
-            if (activeSim_.active && switch_.is(k) && keyIsFree(k)) toggleDesktop();
+            if (switchable() && switch_.is(k) && keyIsFree(k)) cycleOwner();
             else handleKey(k);
         }
         // the switch key held long enough
-        if (switch_.tick(now) == SwitchKey::Action::Toggle) toggleDesktop();
+        if (switch_.tick(now) == SwitchKey::Action::Toggle) cycleOwner();
         typingStep(now);
 
-        // sleep: never while the aircraft owns the unit
-        const bool canSleep = !simOwns() && active_.sleepMinutes > 0;
+        // sleep: never while the aircraft or a game owns the unit
+        const bool canSleep = !simOwns() && owner_ != Owner::App && active_.sleepMinutes > 0;
         const auto sleepAt = lastKey_ + std::chrono::minutes(active_.sleepMinutes);
         if (canSleep && !sleeping_ && now >= sleepAt) {
             sleeping_ = true;
@@ -998,8 +1148,10 @@ void McduService::run() {
         if (now >= nextRefresh_) {
             renderScreen(now);
             applyLights(false);
-            const int refresh = sleeping_ ? 0 : avionicsMode() ? kAvionicsRefreshMs : simOwns() ? 0 : pages_.refreshMs();
+            const bool own = !simOwns() && owner_ != Owner::App && !menuOpen_ && !(prompt_ && owner_ != Owner::Sim);  // the desktop pages
+            const int refresh = sleeping_ ? 0 : avionicsMode() ? kAvionicsRefreshMs : own ? pages_.refreshMs() : 0;
             nextRefresh_ = refresh > 0 ? now + std::chrono::milliseconds(refresh) : Clock::time_point::max();
+            if (now < toastUntil_) nextRefresh_ = std::min(nextRefresh_, toastUntil_);  // the toast goes away again
         }
         // BRT or DIM held down: a step every kRepeatEvery after kRepeatDelay
         const bool brtHeld = keysDown_.test(static_cast<size_t>(Key::Brt)), dimHeld = keysDown_.test(static_cast<size_t>(Key::Dim));
@@ -1077,6 +1229,13 @@ void McduService::run() {
     }
     if (avionicsWatched_ && hooks_.watchCodes) hooks_.watchCodes({});
     if (waypointsWanted_ && hooks_.wantWaypoints) hooks_.wantWaypoints(false);
+    // no unit and no panel: no program is on screen any more (it stops sending its values); the modes are worked out again next time
+    if (api_) api_->setShown(0);
+    owner_ = Owner::Desktop;
+    ownerApp_ = 0;
+    lastModes_.clear();
+    apiVersion_ = 0;
+    menuOpen_ = false;
     blankDevice();
     closeDevice("stopped");
     link_.setWanted(false);

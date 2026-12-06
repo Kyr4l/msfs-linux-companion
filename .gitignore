@@ -19,3 +19,7 @@ __pycache__/
 *.pyc
 build-flatpak/
 .flatpak-builder/
+
+# build output of the game mods (game-mods/*/build.sh)
+game-mods/*/bin/
+game-mods/*/obj/

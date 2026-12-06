@@ -188,6 +188,30 @@ int main(int argc, char** argv) {
         CHECK(loadSettings(f.string(), u, err) && u.trayIcon == lr::desktop::TrayIcon::Dark);
     }
 
+    std::printf("the Game API settings and paired apps are kept; nothing is written while they are the defaults\n");
+    {
+        std::string err;
+        const fs::path f = tmp / "gameapi.json";
+        Settings s;
+        CHECK(s.api.isDefault() && !s.api.enabled && s.api.port == 52200);
+        CHECK(saveSettings(f.string(), s, err));
+        {
+            std::ifstream in(f);
+            const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            CHECK(text.find("game_api") == std::string::npos);
+        }
+        s.api.enabled = true;
+        s.api.port = 52300;
+        s.api.network = true;
+        s.api.apps.push_back({"Barotrauma", std::string(32, 'f'), "2026-12-05", {"screen", "keys"}});
+        s.api.apps.push_back({"Broken", "short", "2026-12-05", {"screen"}});  // not a real token: dropped on load
+        CHECK(saveSettings(f.string(), s, err));
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err));
+        CHECK(t.api.enabled && t.api.port == 52300 && t.api.network);
+        CHECK(t.api.apps.size() == 1 && t.api.apps[0] == s.api.apps[0]);
+    }
+
     std::printf("MCDU load colours are kept\n");
     {
         std::string err;

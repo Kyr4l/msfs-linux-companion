@@ -1540,11 +1540,26 @@ static void testProgressTracker() {
     CHECK(applicationName("firefox.desktop") == "FIREFOX");
     CHECK(applicationName("io.github.milkshiift.GoofCord") == "GOOFCORD");
     CHECK(applicationName("") == "TASK");
+    {
+        ProgressTracker names;  // titles as programs write them: special spaces, accents, quotes, marks that show nothing
+        const auto name = [&names](const std::string& title) {
+            names.jobServerGone();
+            names.jobRequested(":0.1", "org.kde.ark", title, -1, Clock::now());
+            return names.tasks(Clock::now()).at(0).name;
+        };
+        CHECK(name("Extracting 41\xe2\x80\xaf" "086 files") == "EXTRACTING 41 086 FILES");  // Ark: U+202F, 23 characters
+        CHECK(name("Extracting 41\xc2\xa0" "086 files") == "EXTRACTING 41 086 FILES");
+        CHECK(name("T\xc3\xa9l\xc3\xa9" "chargement\xe2\x80\xa6") == "TELECHARGEMENT.");
+        CHECK(name("L\xe2\x80\x99" "archive \xe2\x80\x94 \xe2\x81\xa8" "e\xcc\x81t\xc3\xa9\xe2\x81\xa9") == "L'ARCHIVE - ETE");
+        CHECK(name("\xe6\x97\xa5\xe6\x9c\xac") == "??");                // one "?" for each character, not for each byte
+        CHECK(name("a\xff" "b\xe2\x80") == "A?B??");                       // broken text
+        CHECK(name("\xe2\x80\x8b") == "ARK");                             // nothing left to show: the program
+    }
 
     ProgressTracker t;
     const auto now = Clock::now();
     CHECK(t.tasks(now).empty());
-    t.jobRequested(":1.5", "org.kde.dolphin");
+    t.jobRequested(":1.5", "org.kde.dolphin", "", -1, now);
     t.jobUpdate(":1.5", "/JobView/1", "", 10, now);
     auto list = t.tasks(now);
     CHECK(list.size() == 1 && list[0].name == "DOLPHIN" && list[0].percent == 10);
@@ -1577,7 +1592,7 @@ static void testProgressTracker() {
 
     // one program, one piece of work, reported in several ways: one bar
     ProgressTracker once;
-    once.jobRequested(":4.1", "org.kde.dolphin");
+    once.jobRequested(":4.1", "org.kde.dolphin", "", -1, now);
     once.jobUpdate(":4.1", "/JobView/7", "Copying", 30, now);
     once.launcher(":4.1", "application://org.kde.dolphin.desktop", 0.30, true, now);
     once.notification(":4.1", "Dolphin", 30, now);
@@ -1591,7 +1606,7 @@ static void testProgressTracker() {
     portal.launcher(":5.2", "application://org.mozilla.firefox.desktop", 0.40, true, now);
     CHECK(portal.tasks(now).size() == 1);
     ProgressTracker two;                                          // two real copies stay two bars
-    two.jobRequested(":6.1", "org.kde.dolphin");
+    two.jobRequested(":6.1", "org.kde.dolphin", "", -1, now);
     two.jobUpdate(":6.1", "/JobView/1", "Copying", 10, now);
     two.jobUpdate(":6.1", "/JobView/2", "Moving", 20, now);
     CHECK(two.tasks(now).size() == 2);
@@ -1600,9 +1615,75 @@ static void testProgressTracker() {
     others.launcher(":7.2", "application://firefox.desktop", 0.5, true, now);
     CHECK(others.tasks(now).size() == 2);
 
+    // a job is listed as soon as it starts, without a percentage (-1) until it has one, and it can be silent for long
+    ProgressTracker early;
+    early.jobRequested(":8.1", "org.kde.ark", "Extracting", -1, now);
+    list = early.tasks(now + seconds(600));
+    CHECK(list.size() == 1 && list[0].name == "EXTRACTING" && list[0].percent == -1);
+    early.jobUpdate(":8.1", "/JobView/1", "", 0, now);             // its first update is the same task; 0 % is no progress yet
+    list = early.tasks(now);
+    CHECK(list.size() == 1 && list[0].name == "EXTRACTING" && list[0].percent == -1);
+    early.jobUpdate(":8.1", "/JobView/1", "", 30, now);
+    list = early.tasks(now);
+    CHECK(list.size() == 1 && list[0].percent == 30);
+    early.jobUpdate(":8.1", "/JobView/1", "", 100, now);          // done: gone after a moment, and a late update does not list it again
+    CHECK(early.tasks(now + seconds(7)).empty());
+    early.jobUpdate(":8.1", "/JobView/1", "Extracting", -1, now + seconds(8));
+    CHECK(early.tasks(now + seconds(8)).empty());
+    early.jobEnded(":8.1", "/JobView/1");
+    early.jobRequested(":8.1", "org.kde.ark", "", -1, now);       // ended before its first update
+    early.jobEnded(":8.1", "/JobView/2");
+    CHECK(early.tasks(now).empty());
+    early.jobRequested(":8.1", "org.kde.ark", "", -1, now);       // hidden before its first update: it stays hidden
+    early.dismiss(early.tasks(now)[0].key);
+    early.jobUpdate(":8.1", "/JobView/3", "", 10, now);
+    CHECK(early.tasks(now).empty());
+    early.jobRequested(":8.2", "org.kde.dolphin", "", -1, now);   // the program is gone: so is its job, and only its own
+    early.jobRequested(":8.3", "org.kde.discover", "", -1, now);
+    early.senderGone(":8.2");
+    list = early.tasks(now);
+    CHECK(list.size() == 1 && list[0].name == "DISCOVER");
+    early.connectionLost();                                       // its end may have been missed: not kept for ever
+    CHECK(early.tasks(now + seconds(60)).size() == 1 && early.tasks(now + seconds(120)).empty());
+    early.launcher(":8.4", "application://firefox.desktop", -1, true, now);
+    list = early.tasks(now);
+    CHECK(list.size() == 1 && list[0].percent == -1);
+
+    // jobs that were there before the companion listened: only their paths are known
+    const std::string jobs = "/org/kde/notificationmanager/jobs/JobView_";
+    CHECK(jobPaths("<node><interface name=\"x\"/><node name=\"JobView_10\"/><node name=\"JobView_6\"/><node name=\"JobView_x\"/></node>") == (std::vector<std::string>{jobs + "6", jobs + "10"}));
+    CHECK(jobPaths("").empty() && jobPaths("<node name=\"JobView_").empty());
+    ProgressTracker late;
+    late.jobsListed({jobs + "6", jobs + "7"}, true, now);
+    list = late.tasks(now + seconds(600));
+    CHECK(list.size() == 2 && list[0].name == "TASK" && list[0].percent == -1 && late.hasFoundJobs());
+    late.jobUpdate(":10.1", jobs + "6", "Extracting", 20, now);     // its first message says whose it is
+    list = late.tasks(now);
+    CHECK(list.size() == 2 && list[0].name == "EXTRACTING" && list[0].percent == 20);
+    late.jobsListed({jobs + "6"}, false, now);                      // the other one is gone
+    CHECK(late.tasks(now).size() == 1 && !late.hasFoundJobs());
+    late.jobsListed({}, false, now);                                // a job heard of ends with its own message only
+    CHECK(late.tasks(now).size() == 1);
+    late.connectionLost();                                          // connected again: still there, however silent
+    late.jobsListed({jobs + "6"}, true, now + seconds(60));
+    CHECK(late.tasks(now + seconds(600)).size() == 1);
+    late.connectionLost();                                          // and once more: it ended meanwhile
+    late.jobsListed({}, true, now);
+    CHECK(late.tasks(now).empty());
+    late.jobRequested(":10.2", "org.kde.ark", "", -1, now);         // one that just started is not listed twice
+    late.jobsListed({jobs + "8", jobs + "9"}, true, now);
+    CHECK(late.tasks(now).size() == 2);
+    late.jobUpdate(":10.2", jobs + "9", "", 5, now);
+    late.jobEnded(":10.3", jobs + "8");                             // an unknown program ends a found job
+    list = late.tasks(now);
+    CHECK(list.size() == 1 && list[0].name == "ARK" && list[0].percent == 5 && !late.hasFoundJobs());
+    late.jobServerGone();                                           // Plasma restarts
+    CHECK(late.tasks(now).empty());
+
     ProgressTracker many;                                         // whatever a program sends, the list stays small
     for (int i = 0; i < 500; ++i) many.notification(":3." + std::to_string(i), "App" + std::to_string(i), 5, now + seconds(i % 3));
-    CHECK(many.tasks(now + seconds(3)).size() <= 32);
+    for (int i = 0; i < 500; ++i) many.jobRequested(":9." + std::to_string(i), "App", "", -1, now + seconds(4));
+    CHECK(many.tasks(now + seconds(5)).size() <= 32);
 }
 
 static void testDirectAndProgressPages() {
@@ -1673,9 +1754,26 @@ static void testDirectAndProgressPages() {
     p.setTasks({{"k1", "COPYING", 50}, {"k2", "BACKUP", 100}}, true);
     p.render(s, now);
     CHECK(rowText(s, 1).find("COPYING") == 0 && rowText(s, 2).find("<|||||||||") == 0 && rowText(s, 2).find("50%") == 21);
+    CHECK(s.at(2, 18).ch == U'>' && s.at(4, 18).ch == U'>' && s.at(4, 19).ch == U' ');  // the bar is closed, clear of "100%"
+    {
+        PageHost airbus(a);
+        desktop::McduConfig style;
+        style.pageStyle = "airbus";
+        airbus.configure(style);
+        airbus.onKey(Key::Prog);
+        airbus.setTasks({{"k1", "EXTRACTING 41 086 FILES", -1}, {"k2", "BACKUP", 100}}, true);
+        Screen as;
+        airbus.render(as, now);
+        CHECK(rowText(as, 1).find("EXTRACTING 41 086 FILES") == 1 && as.at(2, 0).ch == U'<' && as.at(2, 18).ch == U'>' && rowText(as, 2).find("--%") == 21);
+        CHECK(as.at(4, 18).ch == U'>' && as.at(4, 19).ch == U' ' && rowText(as, 4).find("DONE") == 20);
+    }
     CHECK(rowText(s, 4).find("100%") == 20 && s.at(4, 1).color == Color::Green);
     p.onKey(Key::L2);
     CHECK(a.dismissed == std::vector<std::string>{"k2"});
+    p.setTasks({{"k3", "EXTRACTING", -1}}, true);  // no percentage yet: a sliding block, redrawn more often
+    p.render(s, now);
+    CHECK(rowText(s, 2).find("|||||") != std::string::npos && rowText(s, 2).find("||||||") == std::string::npos && rowText(s, 2).find("--%") == 21 && p.refreshMs() == 400);
+    CHECK(pages::slidingBar(0, 8) == "|||||..." && pages::slidingBar(2, 8) == "..|||||." && pages::slidingBar(3, 8) == "...|||||" && pages::slidingBar(4, 8) == "..|||||." && pages::slidingBar(6, 8) == "|||||...");
 }
 
 static void testAudioStreams() {

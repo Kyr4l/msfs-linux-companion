@@ -51,7 +51,10 @@ DesktopService::DesktopService(sim::SimBridge& bridge, app::Engine& engine, hapt
           [this](const std::vector<std::string>& codes) { bridge_.watchLVars(codes, "mcdu-avionics"); },
           [this](const std::string& code) { return bridge_.lvarValue(code); },
           [this](bool on) { bridge_.setWaypointsWanted(on); },
-          [this] { return bridge_.waypoints(); }}) {}
+          [this] { return bridge_.waypoints(); }}) {
+    mcdu_.setApi(&api_);
+    api_.setOnChange([this] { mcdu_.notifyApi(); });
+}
 
 DesktopService::~DesktopService() { stop(); }
 
@@ -62,6 +65,8 @@ void DesktopService::stop() {
         stopped_ = true;
     }
     mcdu_.stop();
+    api_.setOnChange(nullptr);
+    api_.stop();
     engine_.setActive(false);
     std::lock_guard<std::mutex> lock(tapMutex_);
     tapSink_.close();

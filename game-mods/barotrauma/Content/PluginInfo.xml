@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- notsyncedinmultiplayer="true": nothing in this mod has to match between players, so servers never ask for it and the game keeps it
+     enabled when joining a server that doesn't have it. Only a client assembly: the mod does nothing on a server. -->
+<PluginInfos notsyncedinmultiplayer="true">
+  <MainAssemblyInfo assemblypath="%ModDir%/Linux/Client/McduCompanionClient.dll" platforms="Linux" targets="Client" />
+</PluginInfos>

@@ -14,6 +14,7 @@
 #include <thread>
 #include <vector>
 
+#include "api/GameApi.hpp"
 #include "desktop/AudioControl.hpp"
 #include "desktop/DesktopTypes.hpp"
 #include "desktop/ProgressWatcher.hpp"
@@ -32,6 +33,7 @@ struct ServiceStatus {
     std::string devicePath, seat, error;
     bool simMode = false, simScreen = false, sleeping = false;
     bool desktopInSim = false;  // MSFS runs but the switch key gave the unit to the desktop pages
+    std::string owner;          // who has the screen: "MSFS", "Desktop" or a Game API program's name
     bool bindingKey = false;    // waiting for a key to bind (bindKey())
     int ambientPercent = -1;
     int screenLevelPercent = -1;  // the screen level sent last (Automatic included)
@@ -74,6 +76,9 @@ public:
     ~McduService() override;
 
     void configure(const desktop::McduConfig& cfg);  // a changed screen brightness also clears the BRT / DIM offset
+    // The Game API whose programs can have the screen (set once, before the first device or panel; it outlives this service's thread).
+    void setApi(api::GameApi* api) { api_ = api; }
+    void notifyApi() { wake(); }  // the API changed something the screen may show
     void clearBrightnessOffset();
     void setDevice(const std::string& hidrawPath, uint16_t productId);  // "" when no unit is plugged in
     void setSim(const SimState& sim);
@@ -186,11 +191,38 @@ private:
     bool waypointsWanted_ = false;  // the F-PLN page asked the sim for the waypoint names
     bool avionicsWatched_ = false;
     bool avionicsMode() const;
-    // The aircraft has the unit: MSFS runs and the switch key has not given it to the desktop pages.
-    bool simOwns() const { return activeSim_.active && !desktopInSim_; }
-    bool desktopInSim_ = false;  // MSFS runs, the switch key gave the unit to the desktop pages
+    // Who has the screen: MSFS, a Game API program or the desktop pages, in that order of priority. The switch key goes through the
+    // ones there are, in that order (MSFS, the programs in the order they connected, the desktop).
+    enum class Owner { Sim, App, Desktop };
+    struct Mode {
+        Owner owner = Owner::Desktop;
+        int app = 0;  // Owner::App: the program's id in the API
+        std::string name;
+        bool operator==(const Mode& o) const { return owner == o.owner && app == o.app; }
+    };
+    std::vector<Mode> modes() const;
+    void setOwner(const Mode& m);
+    void reconcileOwner(const std::vector<Mode>& before, const std::vector<Mode>& now);
+    void cycleOwner();  // the switch key
+    void publishOwner();  // into status_, for the window
+    bool switchable() const { return lastModes_.size() > 1; }
+    void renderPrompt(Screen& s) const;
+    void renderMenu(Screen& s) const;
+    void menuKey(Key key);
+    Owner owner_ = Owner::Desktop;
+    int ownerApp_ = 0;
+    std::vector<Mode> lastModes_;
+    api::GameApi* api_ = nullptr;
+    uint64_t apiVersion_ = 0;
+    std::vector<api::Source> sources_;
+    std::optional<api::PairRequest> prompt_;  // a program asks for access: on the screen (not over MSFS) until answered
+    bool menuOpen_ = false;                   // MCDU MENU over a program's pages: the list of modes
+    std::string toast_;                       // the mode switched to, a moment on the scratchpad row
+    Clock::time_point toastUntil_{};
+    // The aircraft has the unit: MSFS runs and the switch key has not given it to something else.
+    bool simOwns() const { return activeSim_.active && owner_ == Owner::Sim; }
+    bool desktopInSim() const { return activeSim_.active && owner_ == Owner::Desktop; }
     std::optional<Key> switchKey() const { return keyFromNumber(active_.switchKey); }
-    void toggleDesktop();
     SwitchKey switch_;
     SystemInfo systemInfo_;
     desktop::MediaControl mediaControl_;

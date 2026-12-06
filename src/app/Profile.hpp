@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "api/GameApiTypes.hpp"
 #include "desktop/DesktopTypes.hpp"
 #include "haptics/Haptics.hpp"
 #include "input/Evdev.hpp"
@@ -215,6 +216,7 @@ struct Settings {
     bool dynamicLights = true;     // the lights of bound buttons follow the simulator (Lights page, Dynamic)
     std::map<std::string, LevelLights> levelLights;  // by device: the dynamic light of every profile that has none of its own
     desktop::TrayIcon trayIcon = desktop::TrayIcon::Colour;
+    api::ApiConfig api;  // the Game API: game mods that show pages on the MCDU (docs/GAME_API.md)
 
     const AxisCalibration* calibrationFor(const input::InputId& axis) const;
     void setCalibration(const AxisCalibration& c);  // replaces the one of the same axis

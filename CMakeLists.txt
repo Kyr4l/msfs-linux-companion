@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
 cmake_minimum_required(VERSION 3.20)
-project(msfs-linux-companion VERSION 0.9.29 LANGUAGES CXX)
+project(msfs-linux-companion VERSION 0.9.30 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
-set(COMPANION_VERSION_FIX "b")
+set(COMPANION_VERSION_FIX "a")
 set(COMPANION_VERSION "${PROJECT_VERSION}${COMPANION_VERSION_FIX}")
 
 set(CMAKE_CXX_STANDARD 20)
@@ -93,6 +93,8 @@ add_executable(msfs-linux-companion
   src/ui/UiMcdu.cpp
   src/ui/UiLights.cpp
   src/plugin/PluginManager.cpp
+  src/api/GameApi.cpp
+  src/api/GameApiPages.cpp
   src/desktop/AmgpImport.cpp
   src/desktop/AudioControl.cpp
   src/desktop/Autostart.cpp
@@ -180,6 +182,11 @@ if(COMPANION_BUILD_TESTS)
   target_include_directories(live_catalog PRIVATE src third_party)
   target_link_libraries(live_catalog PRIVATE Threads::Threads)
   add_test(NAME live_catalog COMMAND live_catalog)
+  # the Game API: its page model, and the server talked to over a socket of this computer as a game mod would
+  add_executable(game_api tests/game_api.cpp src/api/GameApi.cpp src/api/GameApiPages.cpp src/mcdu/McduProtocol.cpp)
+  target_include_directories(game_api PRIVATE src third_party)
+  target_link_libraries(game_api PRIVATE Threads::Threads)
+  add_test(NAME game_api COMMAND game_api)
   # the MCDU protocol and pages, the antiMicroX import and the desktop engine: no hardware, no window
   add_executable(desktop_mcdu tests/desktop_mcdu.cpp src/mcdu/AvionicsPages.cpp src/desktop/AmgpImport.cpp src/desktop/AudioControl.cpp src/desktop/DesktopEngine.cpp src/desktop/DesktopLauncher.cpp src/desktop/ProgressTracker.cpp src/desktop/SdBus.cpp src/mcdu/McduPages.cpp src/mcdu/McduPagesAirbus.cpp src/mcdu/McduProtocol.cpp
                  src/mcdu/McduSimLink.cpp src/mcdu/Metar.cpp src/mcdu/SystemInfo.cpp src/mcdu/ScreenReader.cpp src/mcdu/GlyphLearn.cpp src/mcdu/McduFont.cpp src/input/Evdev.cpp src/app/Lights.cpp src/app/Paths.cpp src/haptics/WinwingHid.cpp)

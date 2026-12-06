@@ -571,7 +571,7 @@ void Ui::drawMcduTab() {
     else pill(kGrey, "Not connected");
     ImGui::SameLine();
     if (st.simMode) pill(st.simScreen ? kGreen : kYellow, st.simScreen ? "Aircraft screen" : "MSFS running");
-    else pill(kGreen, "Desktop");
+    else pill(kGreen, st.owner.empty() ? "Desktop" : st.owner.c_str());
     if (st.sleeping) { ImGui::SameLine(); pill(kGrey, "Asleep"); }
     ImGui::Spacing();
 
@@ -624,13 +624,14 @@ void Ui::drawMcduTab() {
     ImGui::SeparatorText("Desktop pages");
     choice("Style", cfg.pageStyle, {{"classic", "Classic"}, {"airbus", "Airbus"}});
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Airbus: laid out like the aircraft's MCDU, with a scratchpad for typing");
-    ImGui::SeparatorText("Desktop in flight");
+    ImGui::SeparatorText("Switch key");
     {
         if (const int bound = svc.takeBoundKey()) {
             cfg.switchKey = bound;
             apply();
         }
-        fieldLabel("Switch key");
+        fieldLabel("Key");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Switches between MSFS, games connected to the Game API and the desktop pages");
         const std::string text = st.bindingKey ? std::string("Press a key...") : mcdu::keyNumberName(cfg.switchKey);
         if (ImGui::Button((text + "##switchkey").c_str(), ImVec2(fs * 14, 0))) svc.bindKey(!st.bindingKey);
         if (ImGui::IsItemHovered())
