@@ -85,7 +85,8 @@ private:
     void loadOne(app::AppContext& ctx, const std::string& folder, const std::string& library, bool ownFolder);
     void attachRule(app::AppContext& ctx, const std::string& plugin, haptics::ExtraRule rule);
     void attachOutput(app::AppContext& ctx, const std::string& plugin, std::function<void(const HapticsFrame&)> output);
-    std::string loadableCopy(const std::string& library);  // a library still in memory: a copy of the new one, under another name
+    // The library read into memory (a sealed memfd): its descriptor, or -1 when that is not possible.
+    static int memoryCopy(const std::string& library);
     std::vector<PluginRecord> records_;
     std::vector<std::unique_ptr<HostImpl>> hosts_;
     std::vector<Hook> tabs_, menus_, status_, sections_, windows_;
@@ -97,12 +98,12 @@ private:
     struct Library {
         std::string id, path;
         void* handle = nullptr;
+        int memFd = -1;  // the memfd the library was loaded from: open while the library is, so that no other file gets its path
     };
     std::vector<Library> libraries_;  // loaded and started: closed again by reload()
     app::AppContext* ctx_ = nullptr;
     std::vector<std::string> extra_;
     bool scanDefault_ = false, loadedOnce_ = false;
-    int copies_ = 0;
     std::atomic<bool> reloadWanted_{false};
     mutable std::shared_mutex callMutex_;  // commands_ and inputListeners_: the input thread calls them while reload() may change them
     std::vector<std::pair<std::string, std::shared_ptr<mcdu::McduApp>>> mcduPages_;

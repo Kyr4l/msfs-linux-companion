@@ -14,18 +14,25 @@ Open it with **MCDU MENU > LEAGUE**. When a game of yours starts, the MCDU switc
 |---|---|
 | INIT | Home: your rank, today's games, links to every page |
 | F-PLN | Allies / enemies: champion, rank, win rate, mastery on the champion, tags (HOT, 1ST, OTP, DUO, LOW, VET). L1-L5 rank page, R1-R5 recent games |
-| PROG | The live game: queue, clock, average rank, win rate and mastery of each team, bans |
-| DIR | Look up any player by Riot ID, and the last 5 you looked up |
-| DATA | Your last 10 games; L1-L5 opens the scoreboard |
-| PERF | Your champions over the last 20 games: games, win rate, KDA, role, CS per minute |
-| RAD NAV | Your 10 best champions by mastery |
+| PROG | The live game: queue, clock, average rank, win rate and mastery of each team, bans. PROG again (or ↑ ↓): matchups, your record on your champion against each enemy and with each ally |
+| DIR | Players: your last game's allies and enemies, who you played with most in your last 20 games, the last 5 profiles you opened; ↑ ↓ switch lists, L1-L5 open a profile |
+| DATA | Every game kept (your whole history): ↑↓ a page, ←→ ten pages; L1-L5 opens the scoreboard, where L1-L5 / R1-R5 open a player |
+| PERF | Your champions: average kills / deaths / assists, games, win rate, role, CS per minute (vision score per minute for supports). R6 switches the mode, L1-L5 open a champion |
+| RAD NAV | Your 10 best champions by mastery; L1-L5 / R1-R5 open a champion |
 | FUEL PRED | LP: to the next division, average gain, wins needed, streak, today and the season |
-| SEC F-PLN | Watch list: up to 5 players, their rank and whether they are in a game |
+| SEC F-PLN | Watch list: up to 5 players, their rank and whether they are in a game. CLR then a player's key removes them |
 | ATC COMM | Server status of your region (maintenance, incidents) |
 | AIRPORT | This week's free champions |
 
-Typing: letters and digits go to the scratchpad; `/` types `#` (the MCDU has no `#` key), so `NAME/TAG` then L6 looks a player up.
-On the watch list, L6 adds the typed Riot ID; CLR (with the scratchpad empty) then a player's key removes them.
+A champion has five pages (← → between them): **mastery** (points to the next level, marks, season milestone), **stats**
+(kill participation and, for a support, vision, wards, control wards, wards cleared, shielding and healing; for other roles CS, damage,
+gold, share of the team's damage), **against** each lane opponent, **with** each lane partner, and its **newest games** (L1-L5 open
+the scoreboard). R6 on CHAMPIONS and on these pages switches the **mode**: LAST 20 games, 30 DAYS, SEASON, ALL. Summoner's Rift
+games only (no ARAM or Arena).
+
+Nothing is typed on the MCDU: most Riot IDs have letters it has no key for. A player's profile has **WATCH>** (R1), which adds them
+to the watch list or takes them off. Any other player: **Settings > League of Legends > Find a player**, type the Riot ID with
+any characters, then **Show on MCDU** or **Add to watch list**.
 
 The MCDU draws only ASCII and a few signs. Accented Latin letters lose their accents (`É` shows `E`); other letters, such as
 Korean or Cyrillic names, show as squares (☐).
@@ -40,9 +47,32 @@ Korean or Cyrillic names, show as squares (☐).
 The key goes in **Settings > League of Legends** with your Riot ID (`Name#TAG`) and region, then **Save**. It is stored in the
 companion's `config.json`, in the plugin's settings. Never put it in this folder or in a commit.
 
+## When it asks Riot
+
+Only while LEAGUE is on the MCDU screen (a plugged-in unit or the MCDU panel open). Then it checks for a live game every 30 s
+(**Look for game** in the settings), your profile every 10 minutes, the watch list every 5 minutes, and reads the match history.
+On any other mode, or with no MCDU, it sends nothing on its own: only what you ask for in the settings (Find a player). Picking
+LEAGUE again checks for a game at once.
+
+## Your match history
+
+The stats come from your own games, kept on disk. The plugin lists every match Riot has for your account once (100 ids a request),
+then reads them newest first (while LEAGUE is on the MCDU), one request per game, using at most 60 of the 100 requests Riot allows every
+2 minutes, so a live game still loads quickly. About 1,000 games take 35 minutes the first time; then only new games are read. It goes
+on where it stopped after a restart. Settings > League of Legends shows how far it is; the mode on the MCDU is amber (and the
+scratchpad says `HISTORY 640/1371`) while that period is not all read.
+
+Riot lists only about your last 1,000 games (checked 2026-12-07: nothing past the 985th, and nothing older by date either). Games
+the plugin has kept stay, so from then on the history grows past that limit. Your games are on DATA and, per champion and mode, on the
+champion's fifth page.
+
+**SEASON** counts from the start of the newest ranked season (2026: January 8, April 29, July 29). **Season started** in Settings
+changes that, for example to January 8 for the whole year.
+
 ## Building and installing
 
-The plugin is built against the companion's source (this repository) and must match its version.
+The plugin is built against the companion's source (this repository) and must match its version: this one needs plugin API 3
+(companion 0.9.32 or newer).
 
 ```sh
 cmake -S plugins/league -B build-league -DCMAKE_BUILD_TYPE=Release
@@ -56,20 +86,27 @@ For the Flatpak, build it with the Flatpak's own SDK (the host's compiler may be
 ```sh
 flatpak run --filesystem="$PWD" --command=sh org.freedesktop.Sdk//25.08 -c \
   'cmake -S plugins/league -B build-league-flatpak -DCMAKE_BUILD_TYPE=Release && cmake --build build-league-flatpak -j2'
-mkdir -p ~/.var/app/io.github.Kyr4l.MsfsLinuxCompanion/config/msfs-linux-companion/plugins/league
-cp build-league-flatpak/league.so ~/.var/app/io.github.Kyr4l.MsfsLinuxCompanion/config/msfs-linux-companion/plugins/league/
+D=~/.var/app/io.github.Kyr4l.MsfsLinuxCompanion/config/msfs-linux-companion/plugins/league
+mkdir -p "$D"
+cp build-league-flatpak/league.so "$D/league.so.new" && mv "$D/league.so.new" "$D/league.so"
 ```
+
+Copy, then rename: companions up to 0.9.31 run the plugin straight from that file, and a plain `cp` over it while they run crashes
+them. Later versions run a copy of their own.
 
 Then **Settings > Plugins > Reload plugins** (or restart the companion).
 
 ## What it keeps
 
-In the companion's state folder (`~/.local/state/msfs-linux-companion/league/`, in the Flatpak under `~/.var/app/...`):
+In the plugin's data folder (`~/.local/state/msfs-linux-companion/plugins/league/`; in the Flatpak
+`~/.var/app/io.github.Kyr4l.MsfsLinuxCompanion/.local/state/msfs-linux-companion/plugins/league/`):
 
 * `ddragon.json`: champion, spell and rune names from Data Dragon, checked once a day;
 * `seen.json`: the rank each player had when you last met them (at most 2000 players), for SEEN BEFORE;
 * `lp.json`: your solo/duo rank each time it changed (at most 300 entries), for the LP page;
-* `state.json`: the watch list and the recent look-ups.
+* `state.json`: the watch list and the profiles opened lately;
+* `history-<account>.jsonl`: your games, one line of numbers each (about 120 bytes; at most 20,000 games);
+* `history-<account>.json`: how far the listing and the reading are.
 
 ## Limits
 

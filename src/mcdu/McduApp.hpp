@@ -20,7 +20,7 @@ public:
     virtual void onKey(Key key) = 0;          // every key but BRT, DIM, the switch key and MCDU MENU
     virtual int refreshMs() const { return 0; }    // drawn again this often while shown; 0: only after a key or refresh()
     virtual bool keepAwake() const { return false; }  // true: the screen does not go to sleep while these pages show
-    virtual void shown(bool on) { (void)on; }      // these pages got or lost the screen
+    virtual void shown(bool on) { (void)on; }      // these pages got or lost the screen of a plugged-in unit or the open panel
 
     // ---- any thread
     void refresh() {  // draw again soon (new data)

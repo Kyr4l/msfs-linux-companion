@@ -635,6 +635,14 @@ int main(int argc, char** argv) {
             ctx.adoptRenamedDevices();
             if (ctx.dirty) ctx.save();
             ctx.autoSwitchProfile();
+            if (g_reloadPlugins) {  // SIGUSR1, as with the window
+                g_reloadPlugins = 0;
+                plugins.requestReload();
+            }
+            if (plugins.takeReloadRequest()) {
+                plugins.reload();
+                app::setPluginDataDirs(plugins.dataDirs());
+            }
             std::this_thread::sleep_for(std::chrono::milliseconds(250));
         }
     } else {

@@ -30,7 +30,7 @@
 namespace lr::plugin {
 
 // Raised whenever Host, HapticsFrame or the way plugins are loaded changes in a way an already built plugin would not survive.
-constexpr int kApiVersion = 2;  // 2: addMcduPages
+constexpr int kApiVersion = 3;  // 2: addMcduPages, 3: dataFolder
 
 struct Info {
     int api = kApiVersion;
@@ -60,6 +60,9 @@ public:
 
     virtual const std::string& id() const = 0;
     virtual const std::string& folder() const = 0;  // where the plugin's library is; its data/ folder is loaded like the program's own data
+    // The plugin's own folder for what it keeps between runs (caches, history, its own lists): <state folder>/plugins/<id>, created on
+    // the first call. Any thread. Not removed with the plugin.
+    virtual const std::string& dataFolder() = 0;
     virtual app::AppContext& app() = 0;             // everything: the bridge to the sim, the binding engine, catalogs, guides, settings ...
 
     // The plugin's own settings, kept in the config file ("plugins" > "settings" > id). Window thread only.

@@ -8,6 +8,9 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <map>
+#include <memory>
 
 #include "util/Log.hpp"
 
@@ -17,8 +20,14 @@ namespace {
 constexpr size_t kMatchCache = 400;  // matches kept in memory (a few hundred bytes each)
 constexpr size_t kSeenMax = 2000;    // players remembered on disk
 constexpr size_t kLpMax = 300;       // entries of the LP log
+constexpr size_t kRankCache = 100;   // ranks kept for the PLAYERS lists
+constexpr size_t kRanksAsked = 10;   // ranks one list may ask for
 constexpr int64_t kSeenGap = 6 * 3600;  // an older record than this is "seen before"
-constexpr std::chrono::seconds kProfileEvery{600}, kRetry{30}, kAfterGame{90}, kWatchEvery{300}, kStatusFresh{120}, kFreeFresh{6 * 3600};
+constexpr size_t kHistoryShare = 60;  // requests in Riot's 2-minute window the match history may use (of 100)
+constexpr size_t kChampsShown = 30;    // champions kept per mode
+constexpr size_t kVersusShown = 20;    // lane opponents / partners kept per mode
+constexpr std::chrono::seconds kStatsEvery{3};
+constexpr std::chrono::seconds kProfileEvery{600}, kRetry{30}, kAfterGame{90}, kWatchEvery{300}, kStatusFresh{120}, kFreeFresh{6 * 3600}, kRankFresh{600};
 const char* const kTiers[] = {"IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"};
 using json = nlohmann::json;
 
@@ -103,6 +112,69 @@ Result worst(Result a, Result b) {
     };
     return weight(a) >= weight(b) ? a : b;
 }
+// One champion of Riot's mastery data. The fields after the points are not documented by Riot: read as named.
+TopMastery parseMastery(const json& m) {
+    TopMastery t;
+    t.champion = static_cast<int>(num(m, "championId"));
+    t.level = static_cast<int>(num(m, "championLevel"));
+    t.points = num(m, "championPoints");
+    t.lastPlay = num(m, "lastPlayTime");
+    t.toNext = num(m, "championPointsUntilNextLevel");
+    t.marks = static_cast<int>(num(m, "tokensEarned"));
+    t.marksNeeded = static_cast<int>(num(m, "markRequiredForNextLevel"));
+    t.milestone = static_cast<int>(num(m, "championSeasonMilestone"));
+    for (const json& g : m.value("milestoneGrades", json::array()))
+        if (g.is_string() && t.grades.size() < 6) t.grades.push_back(g.get<std::string>());
+    const json next = m.value("nextSeasonMilestone", json::object());
+    const json need = next.is_object() ? next.value("requireGradeCounts", json::object()) : json::object();
+    if (need.is_object() && !need.empty()) {  // {"A-": 1}: one game graded A- or better
+        const auto it = need.begin();
+        const int64_t n = it.value().is_number() ? it.value().get<int64_t>() : 0;
+        if (n > 0) t.nextMilestone = std::to_string(n) + (n == 1 ? " GAME " : " GAMES ") + it.key() + " OR BETTER";
+    }
+    return t;
+}
+
+void addGame(Totals& t, const GameRecord& g) {
+    ++t.games;
+    t.wins += g.win;
+    t.kills += g.kills;
+    t.deaths += g.deaths;
+    t.assists += g.assists;
+    t.minutes += g.durationS / 60.0;
+    t.cs += g.cs;
+    t.vision += g.vision;
+    t.wards += g.wards;
+    t.wardsKilled += g.wardsKilled;
+    t.controlWards += g.controlWards;
+    t.shieldHeal += g.shieldHeal;
+    t.damage += g.damage;
+    t.gold += g.gold;
+    if (g.teamKills > 0) t.kp += std::min(1.0, static_cast<double>(g.kills + g.assists) / g.teamKills);
+    if (g.teamDamage > 0) t.share += static_cast<double>(g.damage) / g.teamDamage;
+    if (g.position >= 0 && g.position < kPositions) ++t.roles[static_cast<size_t>(g.position)];
+}
+
+// The lane partner of a position: the ADC for a support, the support for an ADC, the jungler for top and mid, mid for the jungler.
+int partner(int position) {
+    switch (position) {
+        case 0: return 1;
+        case 1: return 2;
+        case 2: return 1;
+        case 3: return 4;
+        case 4: return 3;
+        default: return -1;
+    }
+}
+
+std::vector<Versus> sortedVersus(const std::map<int, Versus>& by, size_t max) {
+    std::vector<Versus> out;
+    for (const auto& [id, v] : by) out.push_back(v);
+    std::sort(out.begin(), out.end(), [](const Versus& a, const Versus& b) { return a.games != b.games ? a.games > b.games : a.wins > b.wins; });
+    if (out.size() > max) out.resize(max);
+    return out;
+}
+
 }  // namespace
 
 void Service::start(const Settings& s) {
@@ -134,6 +206,16 @@ void Service::configure(const Settings& s) {
         if (cfg_ == s) return;
         cfg_ = s;
         cfgChanged_ = true;
+        wake_ = true;
+    }
+    cv_.notify_all();
+}
+
+void Service::setShown(bool on) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (shown_ == on) return;
+        shown_ = on;
         wake_ = true;
     }
     cv_.notify_all();
@@ -187,6 +269,90 @@ std::string Service::removeWatch(size_t index) {
     return gone;
 }
 
+bool Service::removeWatch(const std::string& riotId) {
+    std::lock_guard<std::mutex> lock(m_);
+    const size_t before = state_.watch.size();
+    std::erase_if(state_.watch, [&](const Watched& w) { return upper(w.riotId) == upper(riotId); });
+    if (state_.watch.size() == before) return false;
+    saveLists();
+    return true;
+}
+
+void Service::wantRanks(const std::vector<std::string>& puuids) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        const auto now = Clock::now();
+        std::vector<std::string> missing;
+        for (const std::string& id : puuids) {
+            if (id.empty() || missing.size() >= kRanksAsked) continue;
+            if (std::find(ranksLoading_.begin(), ranksLoading_.end(), id) != ranksLoading_.end()) continue;
+            const auto it = std::find_if(rankFifo_.begin(), rankFifo_.end(), [&](const auto& e) { return e.first == id; });
+            if (it == rankFifo_.end() || now - it->second > kRankFresh) missing.push_back(id);
+        }
+        if (missing.empty() || missing == ranksWanted_) return;
+        ranksWanted_ = std::move(missing);
+        wake_ = true;
+    }
+    cv_.notify_all();
+}
+
+int Totals::mainRole() const {
+    int best = -1;
+    for (int i = 0; i < kPositions; ++i)
+        if (roles[static_cast<size_t>(i)] > 0 && (best < 0 || roles[static_cast<size_t>(i)] > roles[static_cast<size_t>(best)])) best = i;
+    return best;
+}
+
+void Service::wantChampion(int champion) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (champion == 0 || (state_.champ && state_.champ->champion == champion) || champWanted_ == champion) return;
+        champWanted_ = champion;
+        wake_ = true;
+    }
+    cv_.notify_all();
+}
+
+void Service::wantBoard(const std::string& matchId) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (matchId.empty() || state_.boardId == matchId || boardWanted_ == matchId) return;
+        boardWanted_ = matchId;
+        wake_ = true;
+    }
+    cv_.notify_all();
+}
+
+std::string Service::defaultSeasonStart(int64_t now) {
+    // Riot's ranked seasons (patch notes); the newest that has started. Settings > Season started overrides it.
+    static const char* const kStarts[] = {"2026-01-08", "2026-04-29", "2026-07-29"};
+    std::string best = kStarts[0];
+    for (const char* d : kStarts)
+        if (parseDate(d) / 1000 <= now) best = d;
+    return best;
+}
+
+int64_t Service::parseDate(const std::string& date) {
+    int y = 0, m = 0, d = 0;
+    char tail = 0;
+    if (std::sscanf(date.c_str(), "%4d-%2d-%2d%c", &y, &m, &d, &tail) != 3 || y < 2009 || m < 1 || m > 12 || d < 1 || d > 31) return 0;
+    std::tm tm{};
+    tm.tm_year = y - 1900;
+    tm.tm_mon = m - 1;
+    tm.tm_mday = d;
+    return static_cast<int64_t>(timegm(&tm)) * 1000;
+}
+
+void Service::noteRank(const std::string& puuid, const Rank& solo) {
+    state_.ranks[puuid] = solo;
+    std::erase_if(rankFifo_, [&](const auto& e) { return e.first == puuid; });
+    rankFifo_.emplace_back(puuid, Clock::now());
+    while (rankFifo_.size() > kRankCache) {
+        state_.ranks.erase(rankFifo_.front().first);
+        rankFifo_.pop_front();
+    }
+}
+
 void Service::refreshWatch() {
     {
         std::lock_guard<std::mutex> lock(m_);
@@ -233,6 +399,20 @@ void Service::waitUntil(Clock::time_point t) {
     wake_ = false;
 }
 
+void Service::pause() {
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        const Status s = state_.status;
+        if (s == Status::Starting || s == Status::Offline || s == Status::NotInGame || s == Status::InGame) {
+            state_.status = Status::Paused;
+            changed = true;
+        }
+    }
+    if (changed) publish();
+    waitUntil(Clock::time_point::max());
+}
+
 void Service::setStatus(Status s) {
     {
         std::lock_guard<std::mutex> lock(m_);
@@ -250,8 +430,10 @@ void Service::run() {
     publish();
     Settings cfg;
     for (;;) {
-        bool changed, refresh, status = false, free = false, watch;
-        std::string lookupId;
+        bool changed, refresh, status = false, free = false, watch, shown;
+        std::string lookupId, board;
+        std::vector<std::string> ranks;
+        int champ = 0;
         {
             std::lock_guard<std::mutex> lock(m_);
             if (!running_) break;
@@ -259,12 +441,17 @@ void Service::run() {
             cfg = cfg_;
             refresh = std::exchange(refreshWanted_, false);
             lookupId = std::exchange(lookupWanted_, std::string());
+            ranks = std::exchange(ranksWanted_, {});
+            ranksLoading_ = ranks;
+            champ = std::exchange(champWanted_, 0);
+            board = std::exchange(boardWanted_, std::string());
             const auto now = Clock::now();
             if (statusWanted_ && (statusNow_ || statusRead_ == Clock::time_point{} || now - statusRead_ > kStatusFresh)) status = true;
             statusWanted_ = statusNow_ = false;
             if (freeWanted_ && (freeRead_ == Clock::time_point{} || now - freeRead_ > kFreeFresh)) free = true;
             freeWanted_ = false;
             watch = std::exchange(watchWanted_, false);
+            shown = shown_;
         }
         if (changed) {
             riot_.configure(cfg.apiKey, cfg.region);
@@ -279,6 +466,22 @@ void Service::run() {
             state_.server = ServerStatus{};
             state_.freeChampions.clear();
             state_.freeLoaded = false;
+            state_.ranks.clear();  // ranks are per region
+            rankFifo_.clear();
+            history_.close();
+            state_.champs = {};
+            state_.modeGames = {};
+            state_.modeComplete = {};
+            state_.history = HistoryInfo{};
+            state_.kept.reset();
+            state_.champ.reset();
+            state_.live.reset();
+            state_.board.reset();
+            state_.boardId.clear();
+            const std::string season = cfg.seasonStart.empty() ? defaultSeasonStart(std::time(nullptr)) : cfg.seasonStart;
+            state_.seasonStart = parseDate(season);
+            champShown_ = 0;
+            statsDirty_ = true;
             for (Watched& w : state_.watch) {
                 const std::string id = w.riotId;
                 w = Watched{};
@@ -295,12 +498,51 @@ void Service::run() {
             waitUntil(Clock::time_point::max());
             continue;
         }
-        if (myPuuid_.empty()) {
-            if (findMe(cfg) == Result::Stopped) break;
+        const bool asked = !lookupId.empty() || champ != 0 || !board.empty() || !ranks.empty() || status || free;
+        if (refresh) profileDue_ = Clock::time_point{};
+        if (watch) {
+            watchDue_ = Clock::time_point{};
+            watchNext_ = 0;
+        }
+        if (shown != wasShown_) {  // just put on screen: whether a game is on, at once
+            wasShown_ = shown;
+            if (shown) nextGameCheck_ = Clock::time_point{};
+        }
+        if (!shown && !asked) {  // not on screen: nothing sent to Riot on its own
+            pause();
             continue;
         }
+        if (myPuuid_.empty()) {
+            const Result r = findMe(cfg);
+            if (r == Result::Stopped) break;
+            if (r != Result::Ok) continue;
+        }
+        if (history_.puuid() != myPuuid_) {  // the user's games kept on disk
+            history_.open(folder_, myPuuid_);
+            newerChecked_ = history_.games().empty();  // nothing kept: the listing finds everything
+            newerNext_ = 0;
+            frontier_ = std::numeric_limits<int64_t>::max();
+            statsDirty_ = true;
+            LOG_INFO("league: %zu games kept, %zu to read%s", history_.games().size(), history_.queue().size(), history_.listed() ? "" : ", listing");
+        }
+        if (statsDirty_ && Clock::now() - statsAt_ >= kStatsEvery) computeStats();
         if (!lookupId.empty()) {
             if (doLookup(lookupId) == Result::Stopped) break;
+            continue;
+        }
+        if (champ != 0) {
+            if (loadChampion(champ) == Result::Stopped) break;
+            continue;
+        }
+        if (!board.empty()) {
+            if (loadBoard(board) == Result::Stopped) break;
+            continue;
+        }
+        if (!ranks.empty()) {
+            const Result r = loadRanks(ranks);
+            std::lock_guard<std::mutex> lock(m_);
+            ranksLoading_.clear();
+            if (r == Result::Stopped) break;
             continue;
         }
         if (status) {
@@ -311,10 +553,9 @@ void Service::run() {
             if (loadFreeChampions() == Result::Stopped) break;
             continue;
         }
-        if (refresh) profileDue_ = Clock::time_point{};
-        if (watch) {
-            watchDue_ = Clock::time_point{};
-            watchNext_ = 0;
+        if (!shown) {
+            pause();
+            continue;
         }
         if (Clock::now() >= nextGameCheck_) {
             const Result r = checkGame();
@@ -332,6 +573,12 @@ void Service::run() {
             std::lock_guard<std::mutex> lock(m_);
             inGame = state_.game.has_value();
             meLoaded = state_.me.loaded;
+        }
+        if (inGame != hadGame_) {  // the live matchups follow the game
+            hadGame_ = inGame;
+            statsDirty_ = true;
+            statsAt_ = Clock::time_point{};
+            continue;
         }
         if (inGame && workOnGame()) continue;
         if ((!inGame || !meLoaded) && Clock::now() >= profileDue_) {
@@ -359,8 +606,21 @@ void Service::run() {
         }
         Clock::time_point next = std::min(nextGameCheck_, watchDue_);
         if (!inGame) next = std::min(next, profileDue_);
+        if (historyWork() && Clock::now() >= historyDue_) {  // the match history, slowly, in what is left of Riot's limit
+            const auto room = riot_.roomAt(kHistoryShare);
+            if (room <= Clock::now()) {
+                const Result r = historyStep();
+                if (r == Result::Stopped) break;
+                if (r != Result::Ok) historyDue_ = Clock::now() + kRetry;
+                continue;
+            }
+            next = std::min(next, room);
+        }
+        if (historyWork()) next = std::min(next, historyDue_);
+        if (statsDirty_) next = std::min(next, statsAt_ + kStatsEvery);
         waitUntil(next);
     }
+    history_.saveState();
     saveSeen(true);
 }
 
@@ -577,6 +837,8 @@ Result Service::fetchMatch(const std::string& id, const Match*& out) {
         json j;
         const Result r = riot_.get("/lol/match/v5/matches/" + urlEncode(id), j, true);
         if (r != Result::Ok) return r;
+        if (history_.isOpen() && !history_.has(id))  // one of the user's games: kept
+            if (auto rec = recordFromMatch(id, j, myPuuid_); rec && history_.add(std::move(*rec))) statsDirty_ = true;
         const json info = j.value("info", json::object());
         Match m;
         m.queue = static_cast<int>(num(info, "queueId"));
@@ -595,6 +857,7 @@ Result Service::fetchMatch(const std::string& id, const Match*& out) {
             mp.deaths = static_cast<int>(num(p, "deaths"));
             mp.assists = static_cast<int>(num(p, "assists"));
             mp.cs = static_cast<int>(num(p, "totalMinionsKilled") + num(p, "neutralMinionsKilled"));
+            mp.vision = static_cast<int>(num(p, "visionScore"));
             mp.win = flag(p, "win");
             if (flag(p, "gameEndedInEarlySurrender")) m.remake = true;
             m.players.push_back(std::move(mp));
@@ -628,6 +891,7 @@ Result Service::matchStats(const std::string& id, const std::string& puuid, Game
         out.deaths = mp.deaths;
         out.assists = mp.assists;
         out.cs = mp.cs;
+        out.vision = mp.vision;
         out.durationS = m.durationS;
         out.endMs = m.endMs;
         out.position = mp.position;
@@ -664,19 +928,41 @@ Result Service::loadProfile() {
                 const Match* match = nullptr;
                 if (fetchMatch(id.get<std::string>(), match) == Result::Ok)  // in the cache now: no request
                     for (const MatchPlayer& mp : match->players)
-                        v.lines.push_back({mp.riotId, mp.champion, mp.team, mp.kills, mp.deaths, mp.assists, mp.cs, mp.position, mp.puuid == myPuuid_});
+                        v.lines.push_back({mp.riotId, mp.puuid, mp.champion, mp.team, mp.kills, mp.deaths, mp.assists, mp.cs, mp.position, mp.puuid == myPuuid_});
             }
             me.games.push_back(std::move(v));
         }
     } else if (r != Result::NotFound && r != Result::Ok) {
         return r;
     }
+    {  // who the user played with most: the matches are in the cache now
+        std::map<std::string, Mate> mates;
+        for (const MatchView& v : me.games) {
+            if (v.mine.remake) continue;
+            const auto it = matches_.find(v.mine.matchId);
+            if (it == matches_.end()) continue;
+            for (const MatchPlayer& mp : it->second.players) {
+                if (mp.team != v.mine.team || mp.puuid == myPuuid_ || mp.puuid.empty()) continue;
+                Mate& m = mates[mp.puuid];
+                if (m.riotId.empty()) {  // the newest game first: their name now
+                    m.puuid = mp.puuid;
+                    m.riotId = mp.riotId;
+                }
+                ++m.games;
+                m.wins += v.mine.win;
+            }
+        }
+        for (auto& [id, m] : mates)
+            if (m.games >= 2) me.mates.push_back(std::move(m));
+        std::sort(me.mates.begin(), me.mates.end(), [](const Mate& a, const Mate& b) { return a.games != b.games ? a.games > b.games : a.wins > b.wins; });
+        if (me.mates.size() > kMatesMax) me.mates.resize(kMatesMax);
+    }
     r = riot_.get("/lol/champion-mastery/v4/champion-masteries/by-puuid/" + myPuuid_ + "/top?count=10", j);
     if (r == Result::Stopped || r == Result::Refused) return r;
     if (r == Result::Ok && j.is_array())
         for (const json& m : j)
             if (m.is_object() && me.top.size() < 10)
-                me.top.push_back({static_cast<int>(num(m, "championId")), static_cast<int>(num(m, "championLevel")), num(m, "championPoints"), num(m, "lastPlayTime")});
+                me.top.push_back(parseMastery(m));
     r = riot_.get("/lol/champion-mastery/v4/scores/by-puuid/" + myPuuid_, j);
     if (r == Result::Stopped || r == Result::Refused) return r;
     if (r == Result::Ok && j.is_number()) me.score = j.get<int64_t>();
@@ -722,17 +1008,32 @@ Result Service::doLookup(const std::string& riotId) {
     p.rankLoaded = p.historyLoaded = true;
     {
         std::lock_guard<std::mutex> lock(m_);
-        std::vector<std::string>& recent = state_.recent;
-        std::erase_if(recent, [&](const std::string& r) { return upper(r) == upper(name); });
-        recent.insert(recent.begin(), name);
+        std::vector<Recent>& recent = state_.recent;
+        std::erase_if(recent, [&](const Recent& e) { return e.puuid == p.puuid || upper(e.riotId) == upper(name); });
+        recent.insert(recent.begin(), Recent{name, p.puuid, static_cast<int64_t>(std::time(nullptr)) * 1000});
         if (recent.size() > kRecentMax) recent.resize(kRecentMax);
         saveLists();
+        noteRank(p.puuid, p.solo);
         state_.lookup = std::move(p);
         state_.lookupBusy = false;
         state_.lookupError.clear();
         ++state_.lookupDone;
     }
     publish();
+    return Result::Ok;
+}
+
+Result Service::loadRanks(const std::vector<std::string>& puuids) {
+    for (const std::string& id : puuids) {
+        Rank solo, flex;
+        const Result r = rank(id, solo, flex);
+        if (r != Result::Ok) return r;
+        {
+            std::lock_guard<std::mutex> lock(m_);
+            noteRank(id, solo);
+        }
+        publish();
+    }
     return Result::Ok;
 }
 
@@ -856,14 +1157,17 @@ void Service::loadLists() {
             w.riotId = id.get<std::string>();
             state_.watch.push_back(std::move(w));
         }
-    for (const json& id : j.value("recent", json::array()))
-        if (id.is_string() && state_.recent.size() < kRecentMax) state_.recent.push_back(id.get<std::string>());
+    for (const json& e : j.value("recent", json::array())) {
+        if (state_.recent.size() >= kRecentMax) break;
+        if (e.is_string()) state_.recent.push_back({e.get<std::string>(), "", 0});  // before 0.9.32: the Riot ID alone
+        else if (e.is_object() && !str(e, "id").empty()) state_.recent.push_back({str(e, "id"), str(e, "puuid"), num(e, "when")});
+    }
 }
 
 void Service::saveLists() {
     json watch = json::array(), recent = json::array();
     for (const Watched& w : state_.watch) watch.push_back(w.riotId);
-    for (const std::string& r : state_.recent) recent.push_back(r);
+    for (const Recent& r : state_.recent) recent.push_back(json{{"id", r.riotId}, {"puuid", r.puuid}, {"when", r.when}});
     namespace fs = std::filesystem;
     std::error_code ec;
     fs::create_directories(folder_, ec);
@@ -1019,6 +1323,258 @@ void Service::saveSeen(bool force) {
     }
     seenDirty_ = false;
     seenSaved_ = Clock::now();
+}
+
+// ---------------------------------------------------------------- the match history and the stats made of it
+
+bool Service::historyWork() const {
+    return history_.isOpen() && !history_.full() && (!newerChecked_ || !history_.listed() || history_.queued() > 0);
+}
+
+Result Service::historyStep() {
+    const std::string list = "/lol/match/v5/matches/by-puuid/" + myPuuid_ + "/ids?count=100";
+    const auto strings = [](const json& j) {
+        std::vector<std::string> out;
+        if (j.is_array())
+            for (const json& id : j)
+                if (id.is_string()) out.push_back(id.get<std::string>());
+        return out;
+    };
+    json j;
+    if (!newerChecked_) {  // games played while the program was off, newer than every game kept
+        const int64_t after = history_.newestStart() / 1000 + 1;
+        const Result r = riot_.get(list + "&startTime=" + std::to_string(after) + "&start=" + std::to_string(newerNext_), j, true);
+        if (r != Result::Ok) return r;
+        const std::vector<std::string> ids = strings(j);
+        history_.queueNewer(ids);
+        newerNext_ += static_cast<int>(ids.size());
+        if (ids.size() < 100) newerChecked_ = true;
+        history_.saveState();
+        statsDirty_ = true;
+        return Result::Ok;
+    }
+    if (!history_.listed()) {  // every match id of the account, 100 a request, counted back from when the listing began
+        history_.beginListing(static_cast<int64_t>(std::time(nullptr)));
+        const Result r = riot_.get(list + "&endTime=" + std::to_string(history_.listUntil()) + "&start=" + std::to_string(history_.listNext()), j, true);
+        if (r != Result::Ok) return r;
+        const std::vector<std::string> ids = strings(j);
+        history_.listed(ids, ids.size() < 100);
+        history_.saveState();
+        if (history_.listed()) LOG_INFO("league: %d match ids listed, %zu to read", history_.listNext(), history_.queued());
+        statsDirty_ = true;
+        return Result::Ok;
+    }
+    const std::string id = history_.queue().front();
+    Result r = Result::Ok;
+    if (!history_.has(id)) {
+        r = riot_.get("/lol/match/v5/matches/" + urlEncode(id), j, true);
+        if (r != Result::Ok && r != Result::NotFound) return r;
+        std::optional<GameRecord> rec = r == Result::Ok ? recordFromMatch(id, j, myPuuid_) : std::nullopt;
+        if (!rec) {  // gone from Riot (or the user is not in it): kept as missing so it is not asked again
+            rec.emplace();
+            rec->id = id;
+            rec->missing = true;
+        } else {
+            frontier_ = std::min(frontier_, rec->start);
+        }
+        history_.add(std::move(*rec));
+    }
+    history_.queue().pop_front();
+    if (++sinceSave_ >= 20 || history_.queued() == 0) {
+        sinceSave_ = 0;
+        history_.saveState();
+    }
+    if (history_.queued() == 0) LOG_INFO("league: match history complete, %zu games", history_.games().size());
+    statsDirty_ = true;
+    return Result::Ok;
+}
+
+void Service::computeStats() {
+    statsDirty_ = false;
+    statsAt_ = Clock::now();
+    const int64_t now = static_cast<int64_t>(std::time(nullptr)) * 1000;
+    int64_t season = 0;
+    int shown = 0, mine = 0;
+    std::vector<std::pair<int, bool>> others;  // the live game's other champions: champion, ally
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        season = state_.seasonStart;
+        shown = state_.champ ? state_.champ->champion : 0;
+        if (state_.game) {
+            int myTeam = state_.game->myTeam;
+            for (const Player& p : state_.game->players)
+                if (p.puuid == myPuuid_) mine = p.champion;
+            for (const Player& p : state_.game->players)
+                if (p.puuid != myPuuid_ && p.champion > 0) others.emplace_back(p.champion, p.team == myTeam);
+        }
+    }
+    const int64_t from[kModes] = {0, now - 30LL * 86400 * 1000, season, 0};
+    std::array<std::map<int, Totals>, kModes> by;
+    std::array<int, kModes> count{};
+    ChampDetail detail;
+    detail.champion = shown;
+    std::array<std::map<int, Versus>, kModes> vs, with;
+    std::vector<std::array<Versus, kModes>> live(others.size());
+    int last20 = 0;
+    int64_t oldest = 0;
+    auto kept = std::make_shared<std::vector<ChampGame>>();
+    kept->reserve(history_.games().size());
+    for (const GameRecord& g : history_.games()) {
+        if (g.missing) continue;
+        oldest = g.start;
+        ChampGame& c = kept->emplace_back();
+        c.id = g.id;
+        c.start = g.start;
+        c.queue = g.queue;
+        c.durationS = g.durationS;
+        c.champion = g.champion;
+        c.kills = g.kills;
+        c.deaths = g.deaths;
+        c.assists = g.assists;
+        c.kp = g.teamKills > 0 ? std::min(100, (g.kills + g.assists) * 100 / g.teamKills) : 0;
+        c.win = g.win;
+        c.remake = g.remake;
+        if (g.remake || g.durationS <= 0 || !summonersRift(g.queue)) continue;
+        const bool in[kModes] = {last20 < 20, g.start >= from[1], g.start >= from[2], true};
+        last20 += in[0];
+        for (int m = 0; m < kModes; ++m)
+            if (in[m]) c.modes |= static_cast<uint8_t>(1 << m);
+        for (int m = 0; m < kModes; ++m)
+            if (in[m]) {
+                Totals& t = by[static_cast<size_t>(m)][g.champion];
+                addGame(t, g);
+                ++count[static_cast<size_t>(m)];
+            }
+        if (shown != 0 && g.champion == shown) {
+            const int opp = g.position >= 0 ? g.enemies[static_cast<size_t>(g.position)] : 0;
+            const int part = partner(g.position) >= 0 ? g.allies[static_cast<size_t>(partner(g.position))] : 0;
+            for (int m = 0; m < kModes; ++m) {
+                if (!in[m]) continue;
+                addGame(detail.stats[static_cast<size_t>(m)], g);
+                if (opp > 0) {
+                    Versus& v = vs[static_cast<size_t>(m)][opp];
+                    v.champion = opp;
+                    ++v.games;
+                    v.wins += g.win;
+                }
+                if (part > 0) {
+                    Versus& v = with[static_cast<size_t>(m)][part];
+                    v.champion = part;
+                    ++v.games;
+                    v.wins += g.win;
+                }
+            }
+        }
+        if (mine != 0 && g.champion == mine)
+            for (size_t i = 0; i < others.size(); ++i) {
+                const auto& team = others[i].second ? g.allies : g.enemies;
+                if (std::find(team.begin(), team.end(), others[i].first) == team.end()) continue;
+                for (int m = 0; m < kModes; ++m)
+                    if (in[m]) {
+                        Versus& v = live[i][static_cast<size_t>(m)];
+                        v.champion = others[i].first;
+                        ++v.games;
+                        v.wins += g.win;
+                    }
+            }
+    }
+    std::array<std::vector<ChampTotals>, kModes> champs;
+    for (int m = 0; m < kModes; ++m) {
+        for (const auto& [id, t] : by[static_cast<size_t>(m)]) champs[static_cast<size_t>(m)].push_back({id, t});
+        auto& list = champs[static_cast<size_t>(m)];
+        std::sort(list.begin(), list.end(), [](const ChampTotals& a, const ChampTotals& b) { return a.t.games != b.t.games ? a.t.games > b.t.games : a.t.wins > b.t.wins; });
+        if (list.size() > kChampsShown) list.resize(kChampsShown);
+        detail.vs[static_cast<size_t>(m)] = sortedVersus(vs[static_cast<size_t>(m)], kVersusShown);
+        detail.with[static_cast<size_t>(m)] = sortedVersus(with[static_cast<size_t>(m)], kVersusShown);
+    }
+    detail.role = detail.stats[All].mainRole();
+    // a period is complete when every game in it is kept: the history is read newest first, so once the reading has gone past its start
+    const bool started = history_.listed() && newerChecked_;
+    const bool allRead = started && (history_.queued() == 0 || history_.full());
+    const bool past = started && frontier_ != std::numeric_limits<int64_t>::max();
+    std::array<bool, kModes> complete{};
+    complete[Last20] = allRead || (past && count[Last20] >= 20);
+    complete[Days30] = allRead || (past && frontier_ < from[Days30]);
+    complete[Season] = allRead || (past && frontier_ < from[Season]);
+    complete[All] = allRead;
+    HistoryInfo info;
+    info.open = history_.isOpen();
+    info.listed = history_.listed();
+    info.kept = static_cast<int>(history_.games().size());
+    info.queued = static_cast<int>(history_.queued());
+    info.found = history_.listNext();
+    info.full = history_.full();
+    info.oldest = oldest;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        state_.champs = std::move(champs);
+        state_.modeGames = count;
+        state_.modeComplete = complete;
+        state_.history = info;
+        state_.kept = std::move(kept);
+        if (shown != 0 && state_.champ && state_.champ->champion == shown) {
+            detail.masteryLoaded = state_.champ->masteryLoaded;
+            detail.mastery = state_.champ->mastery;
+            state_.champ = std::move(detail);
+        }
+        if (mine != 0) {
+            LiveMatchups lm;
+            lm.champion = mine;
+            for (size_t i = 0; i < others.size(); ++i) (others[i].second ? lm.with : lm.vs).emplace_back(others[i].first, live[i]);
+            state_.live = std::move(lm);
+        } else {
+            state_.live.reset();
+        }
+    }
+    publish();
+}
+
+Result Service::loadChampion(int champion) {
+    ChampDetail d;
+    d.champion = champion;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        for (const TopMastery& t : state_.me.top)
+            if (t.champion == champion) {
+                d.mastery = t;
+                d.masteryLoaded = true;
+            }
+    }
+    if (!d.masteryLoaded) {  // not in the 10 best: asked for
+        json j;
+        const Result r = riot_.get("/lol/champion-mastery/v4/champion-masteries/by-puuid/" + myPuuid_ + "/by-champion/" + std::to_string(champion), j);
+        if (r == Result::Stopped) return r;
+        if (r == Result::Ok && j.is_object()) d.mastery = parseMastery(j);
+        else d.mastery.champion = champion;
+        d.masteryLoaded = r == Result::Ok || r == Result::NotFound;
+    }
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        state_.champ = std::move(d);
+    }
+    computeStats();  // fills in its stats
+    return Result::Ok;
+}
+
+Result Service::loadBoard(const std::string& id) {
+    const Match* found = nullptr;
+    const Result r = fetchMatch(id, found);
+    if (r == Result::Stopped) return r;
+    std::optional<MatchView> view;
+    if (r == Result::Ok && found) {
+        MatchView v;
+        matchStats(id, myPuuid_, v.mine);  // in the cache: no request
+        for (const MatchPlayer& mp : found->players)
+            v.lines.push_back({mp.riotId, mp.puuid, mp.champion, mp.team, mp.kills, mp.deaths, mp.assists, mp.cs, mp.position, mp.puuid == myPuuid_});
+        view = std::move(v);
+    }
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        state_.boardId = id;
+        state_.board = std::move(view);
+    }
+    publish();
+    return Result::Ok;
 }
 
 }  // namespace league

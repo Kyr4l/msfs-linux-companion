@@ -33,6 +33,9 @@ public:
     // platform one. `account` picks account-v1's host.
     Result get(const std::string& path, nlohmann::json& out, bool regional = false, bool account = false);
     bool waiting() const { return waiting_; }
+    // When fewer than `share` requests will have been sent in Riot's 2-minute window: background work (the match history) waits for
+    // that, so it never takes the room a live game needs.
+    std::chrono::steady_clock::time_point roomAt(size_t share);
     void stop();
     void restart() { stop_ = false; }
     const std::atomic<bool>& stopFlag() const { return stop_; }

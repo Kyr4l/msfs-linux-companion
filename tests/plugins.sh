@@ -68,5 +68,18 @@ sed 's/"disabled":\["hello"\]/"disabled":[]/' "$TMP/off.json" > "$TMP/on.json"
 timeout 3 "$BIN" --headless --config "$TMP/on.json" --plugin "$TMP/plugins/hello" >"$TMP/run7.log" 2>&1
 has "$TMP/run7.log" "Plugin hello 1.0 loaded" && ! has "$TMP/run7.log" "hello: started" && ok "a plugin reads its settings" || bad "the plugin did not read its settings"
 
+# 5. the library in the plugin folder is written over in place (cp onto it, a new build) while the program runs, then reloaded:
+#    the program runs a copy of its own, so its code does not change under it (it crashed when it ran the folder's file)
+mkdir -p "$TMP/plugins/live"; cp "$HELLO" "$TMP/plugins/live/hello.so"
+"$BIN" --headless --config "$TMP/on.json" --plugin "$TMP/plugins/live" >"$TMP/run8.log" 2>&1 &
+LIVE=$!; PIDS+=("$LIVE")
+for _ in $(seq 1 50); do has "$TMP/run8.log" "Plugin hello 1.0 loaded" && break; sleep 0.1; done
+cat "$BAD_LOAD" > "$TMP/plugins/live/hello.so"  # same file, other code
+kill -USR1 "$LIVE"
+for _ in $(seq 1 50); do has "$TMP/run8.log" "Plugins: reloaded" && break; sleep 0.1; done
+sleep 0.5
+if kill -0 "$LIVE" 2>/dev/null && has "$TMP/run8.log" "Plugins: reloaded"; then ok "a plugin written over while it runs, then reloaded"; else bad "writing over a running plugin crashed the program"; fi
+kill "$LIVE" 2>/dev/null; wait "$LIVE" 2>/dev/null
+
 [ $fail -eq 0 ] || { echo "--- logs"; tail -n 20 "$TMP"/run*.log; }
 exit $fail

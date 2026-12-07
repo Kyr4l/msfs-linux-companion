@@ -3,12 +3,20 @@
 #include "plugin/PluginManager.hpp"
 
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/sendfile.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
+#include <utility>
 
 #include <imgui_internal.h>
 
@@ -48,6 +56,15 @@ public:
 
     const std::string& id() const override { return id_; }
     const std::string& folder() const override { return folder_; }
+    const std::string& dataFolder() override {
+        std::call_once(dataOnce_, [this] {
+            dataFolder_ = app::stateDir() + "/plugins/" + id_;
+            std::error_code ec;
+            std::filesystem::create_directories(dataFolder_, ec);
+            if (ec) LOG_WARN("Plugin %s: cannot create %s: %s", id_.c_str(), dataFolder_.c_str(), ec.message().c_str());
+        });
+        return dataFolder_;
+    }
     app::AppContext& app() override { return ctx_; }
 
     nlohmann::json settings() const override {
@@ -141,7 +158,8 @@ private:
 
     PluginManager& mgr_;
     app::AppContext& ctx_;
-    std::string id_, folder_;
+    std::string id_, folder_, dataFolder_;
+    std::once_flag dataOnce_;
     bool frozen_ = false;
     std::vector<Hook> tabs, menus, status, sections, windows;
     std::vector<Command> commands;
@@ -161,7 +179,7 @@ void PluginManager::load(app::AppContext& ctx, const std::vector<std::string>& e
     ctx_ = &ctx;
     extra_ = extra;
     scanDefault_ = scanDefault;
-    if (!loadedOnce_) {  // the copies a reload made last time
+    if (!loadedOnce_) {  // copies on disk that 0.9.31 made at a reload: plugins are loaded from memory now
         std::error_code ec;
         fs::remove_all(fs::path(app::stateDir()) / "plugin-copies", ec);
     }
@@ -270,14 +288,26 @@ void PluginManager::loadOne(app::AppContext& ctx, const std::string& folder, con
         return;
     }
 
-    // A reload, and the old library could not leave memory (or a failed one stays): dlopen() would give the old code back.
-    std::string path = library;
-    if (loadedOnce_) {
-        if (void* still = dlopen(library.c_str(), RTLD_NOW | RTLD_NOLOAD)) {
-            dlclose(still);
-            path = loadableCopy(library);
+    // Loaded from a copy in memory, read once: the running code is never the file in the plugin folder, which may be written over
+    // (cp, a new build) while the program runs. That changed the code under the running program and crashed it (2026-12-07).
+    // A reload also never gets the old code back from a library that could not leave memory. Nothing is written to disk.
+    // dlopen() knows a library by its path: the descriptor of one that stays loaded (one that failed may) is never closed, or the
+    // next plugin would get the same /proc/self/fd/N and dlopen() would hand back the old library
+    struct FdGuard {
+        int fd;
+        std::string path;
+        ~FdGuard() {
+            if (fd < 0) return;
+            if (void* still = dlopen(path.c_str(), RTLD_NOW | RTLD_NOLOAD)) {
+                dlclose(still);
+                return;
+            }
+            ::close(fd);
         }
-    }
+    } mem{memoryCopy(library), {}};
+    if (mem.fd < 0) LOG_WARN("Plugin %s: not loaded into memory: runs from its file (do not write over it while the program runs)", library.c_str());
+    const std::string path = mem.fd >= 0 ? "/proc/self/fd/" + std::to_string(mem.fd) : library;
+    mem.path = path;
     // RTLD_NOW: a function the plugin needs and this build does not have is reported here, not as a crash when it is first called
     void* handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!handle) return fail(std::string("cannot load: ") + dlerror());
@@ -332,7 +362,7 @@ void PluginManager::loadOne(app::AppContext& ctx, const std::string& folder, con
     }
     host->commit();
     hosts_.push_back(std::move(host));
-    libraries_.push_back({rec.id, path, handle});
+    libraries_.push_back({rec.id, path, handle, std::exchange(mem.fd, -1)});
     rec.state = PluginState::Loaded;
     records_.push_back(rec);
     LOG_INFO("Plugin %s %s loaded from %s", rec.id.c_str(), rec.version.c_str(), library.c_str());
@@ -449,17 +479,30 @@ void PluginManager::attachOutput(app::AppContext& ctx, const std::string& plugin
     outputSlots_->list.emplace_back(plugin, std::move(output));
 }
 
-std::string PluginManager::loadableCopy(const std::string& library) {
-    std::error_code ec;
-    const fs::path dir = fs::path(app::stateDir()) / "plugin-copies";
-    fs::create_directories(dir, ec);
-    const fs::path copy = dir / (fs::path(library).stem().string() + "-" + std::to_string(++copies_) + ".so");
-    fs::copy_file(library, copy, fs::copy_options::overwrite_existing, ec);
-    if (ec) {
-        LOG_WARN("Plugin %s: no copy to load (%s): the old build stays", library.c_str(), ec.message().c_str());
-        return library;
+int PluginManager::memoryCopy(const std::string& library) {
+    const int src = ::open(library.c_str(), O_RDONLY | O_CLOEXEC);
+    if (src < 0) return -1;
+    struct stat st {};
+    int mem = -1;
+    if (::fstat(src, &st) == 0 && st.st_size > 0)
+        mem = ::memfd_create(fs::path(library).filename().c_str(), MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    if (mem >= 0) {
+        off_t left = st.st_size;
+        while (left > 0) {
+            const ssize_t n = ::sendfile(mem, src, nullptr, static_cast<size_t>(left));
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;  // shorter than it was a moment ago: being written, tried again at the next reload
+            left -= n;
+        }
+        if (left == 0) {
+            ::fcntl(mem, F_ADD_SEALS, F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_WRITE | F_SEAL_SEAL);  // nothing can change it now
+        } else {
+            ::close(mem);
+            mem = -1;
+        }
     }
-    return copy.string();
+    ::close(src);
+    return mem;
 }
 
 void PluginManager::reload() {
@@ -495,9 +538,15 @@ void PluginManager::reload() {
     hosts_.clear();
     for (const Library& lib : libraries_) {
         dlclose(lib.handle);
+        bool stays = false;
         if (void* still = dlopen(lib.path.c_str(), RTLD_NOW | RTLD_NOLOAD)) {
             dlclose(still);
-            LOG_INFO("Plugin %s stays in memory (built without -fno-gnu-unique?): its new build is loaded from a copy", lib.id.c_str());
+            stays = true;
+        }
+        // its memfd closes with it; one that stays keeps its descriptor, so the path it is known by never names the new build
+        if (lib.memFd >= 0 && !stays) ::close(lib.memFd);
+        if (stays) {
+            LOG_INFO("Plugin %s stays in memory (built without -fno-gnu-unique?): its new build is loaded next to it", lib.id.c_str());
         }
     }
     libraries_.clear();

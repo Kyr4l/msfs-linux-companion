@@ -69,6 +69,15 @@ bool Riot::waitSlot() {
     }
 }
 
+std::chrono::steady_clock::time_point Riot::roomAt(size_t share) {
+    std::lock_guard<std::mutex> lock(m_);
+    const auto now = std::chrono::steady_clock::now();
+    while (!sent_.empty() && now - sent_.front() >= kLongWindow) sent_.pop_front();
+    auto at = std::max(now, blockedUntil_);
+    if (share > 0 && sent_.size() >= share) at = std::max(at, sent_[sent_.size() - share] + kLongWindow);
+    return at;
+}
+
 Result Riot::get(const std::string& path, nlohmann::json& out, bool regional, bool account) {
     std::string key, host;
     {

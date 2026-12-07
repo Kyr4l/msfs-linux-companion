@@ -233,6 +233,9 @@ private:
     Clock::time_point lostUntil_{};
     std::mutex appsMutex_;  // held by the service thread while it may call plugin pages (every loop but its wait)
     McduApp* ownerPages() const;            // the plugin pages on screen, or nullptr
+    // The plugin pages last told shown(true): the owner while a unit is plugged in or the panel is open. Kept in step by syncShown().
+    McduApp* shownTo_ = nullptr;
+    void syncShown(bool visible);
     std::optional<api::PairRequest> prompt_;  // a program asks for access: on the screen (not over MSFS) until answered
     bool menuOpen_ = false;                   // MCDU MENU over a program's pages: the list of modes
     std::string toast_;                       // the mode switched to, a moment on the scratchpad row

@@ -134,6 +134,30 @@ std::string date(int64_t unix) {
     return std::to_string(tm.tm_mday) + " " + kMonths[tm.tm_mon];
 }
 
+// When a game was played: 4H AGO, 6D AGO, then its date (6 APR, APR 2025 after 300 days).
+std::string played(int64_t ms) {
+    if (ms <= 0) return "";
+    const int64_t s = std::time(nullptr) - ms / 1000;
+    if (s < 14 * 86400) return ago(ms);
+    if (s < 300 * 86400) return date(ms / 1000);
+    const std::time_t t = ms / 1000;
+    std::tm tm{};
+    localtime_r(&t, &tm);
+    return std::string(kMonths[tm.tm_mon]) + " " + std::to_string(tm.tm_year + 1900);
+}
+
+Color gameColor(const ChampGame& g) { return g.remake ? Color::Grey : g.win ? Color::Green : Color::Red; }
+const char* gameLetter(const ChampGame& g) { return g.remake ? "R" : g.win ? "W" : "L"; }
+
+// Moving through a long list: up / down one page, left / right ten pages.
+int turnPage(int page, int pages, Key key) {
+    if (key == Key::UpArrow) return (page + pages - 1) % pages;
+    if (key == Key::DownArrow) return (page + 1) % pages;
+    if (key == Key::LeftArrow) return std::max(0, page - 10);
+    if (key == Key::RightArrow) return std::min(pages - 1, page + 10);
+    return page;
+}
+
 // TODAY 03:00, 5 DEC 03:00
 std::string when(int64_t unix) {
     if (unix <= 0) return "";
@@ -187,6 +211,32 @@ std::string role(const std::string& position) {
 }
 
 std::string nameOnly(const std::string& riotId) { return mcduText(riotId.substr(0, riotId.find('#'))); }
+
+const char* const kModeNames[kModes] = {"LAST 20", "30 DAYS", "SEASON", "ALL"};
+const char* const kPositionNames[5] = {"TOP", "JUNGLE", "MID", "ADC", "SUPPORT"};
+const char* const kRoleShort[5] = {"TOP", "JGL", "MID", "ADC", "SUP"};
+constexpr int kSupport = 4;
+
+int partnerOf(int position) {  // as the service counts lane partners
+    static const int kPartner[5] = {1, 2, 1, 4, 3};
+    return position >= 0 && position < 5 ? kPartner[position] : -1;
+}
+
+std::string thousands(double v) {  // 4100 -> 4.1K
+    char buf[32];
+    if (v >= 1000) std::snprintf(buf, sizeof buf, "%.1fK", v / 1000);
+    else std::snprintf(buf, sizeof buf, "%.0f", v);
+    return buf;
+}
+
+std::string percent(double fraction) { return std::to_string(static_cast<int>(std::lround(100 * fraction))) + "%"; }
+
+Color rateColor(int wins, int games) { return games > 0 && wins * 2 >= games ? Color::Green : Color::Amber; }
+
+// Riot IDs do not care about case
+bool sameId(const std::string& a, const std::string& b) {
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) { return std::toupper(static_cast<unsigned char>(x)) == std::toupper(static_cast<unsigned char>(y)); });
+}
 
 std::string playerName(const Player& p) { return p.bot ? "BOT" : nameOnly(p.riotId); }
 
@@ -309,14 +359,42 @@ void Pages::go(Page page) {
     toastUntil_ = {};
 }
 
-void Pages::startLookup(const std::string& typed) {
-    std::string id = typed;
-    while (!id.empty() && id.back() == ' ') id.pop_back();
+void Pages::startLookup(const std::string& id) {
     const size_t hash = id.find('#');
-    if (hash == std::string::npos || hash == 0 || hash + 1 >= id.size() || id.find('#', hash + 1) != std::string::npos) return say("TYPE NAME#TAG FIRST");
+    if (hash == std::string::npos || hash == 0 || hash + 1 >= id.size()) return say("NO RIOT ID");
     svc_.lookup(id);
     lookupFrom_ = page_;
-    scratch_.clear();
+    myLookup_ = true;
+}
+
+void Pages::toggleWatch(const std::string& riotId) {
+    if (svc_.removeWatch(riotId)) return say(cut(nameOnly(riotId), 14) + " REMOVED");
+    switch (svc_.addWatch(riotId)) {
+        case AddWatch::Added: return say("ADDED TO WATCH LIST");
+        case AddWatch::Full: return say("WATCH LIST FULL");
+        case AddWatch::Already: return say("ALREADY ON THE LIST");
+        case AddWatch::Bad: return say("NO RIOT ID");
+    }
+}
+
+// The PLAYERS page's lists: 0 your team in your last game, 1 the other team, 2 who you played with most, 3 profiles opened.
+std::vector<Pages::Listed> Pages::listed() const {
+    std::vector<Listed> out;
+    if (playersView_ <= 1) {
+        if (snap_.me.games.empty()) return out;
+        const MatchView& v = snap_.me.games.front();
+        for (const MatchLine& l : v.lines) {
+            if (l.me || (l.team == v.mine.team) != (playersView_ == 0) || out.size() >= static_cast<size_t>(kPerPage)) continue;
+            out.push_back({l.riotId, l.puuid, role(l.position), "", l.champion});
+        }
+    } else if (playersView_ == 2) {
+        for (const Mate& m : snap_.me.mates)
+            out.push_back({m.riotId, m.puuid, std::to_string(m.games) + " GAMES", std::to_string(m.wins) + "W " + std::to_string(m.games - m.wins) + "L " + pct(m.wins, m.games - m.wins), 0});
+    } else {
+        for (const Recent& r : snap_.recent) out.push_back({r.riotId, r.puuid, ago(r.when), "", 0});
+    }
+    if (out.size() > static_cast<size_t>(kPerPage)) out.resize(kPerPage);
+    return out;
 }
 
 void Pages::events() {
@@ -341,14 +419,16 @@ void Pages::events() {
         looked_ = snap_.lookupDone;
         if (snap_.lookup && snap_.lookupError.empty()) {
             who_ = Who::Lookup;
-            back_ = lookupFrom_;
+            back_ = myLookup_ ? lookupFrom_ : Page::Players;  // from Settings: RETURN goes to PLAYERS (RECENT has them)
             go(Page::Player1);
         } else if (!snap_.lookupError.empty()) {
             say(snap_.lookupError);
         }
+        myLookup_ = false;
     }
     if ((page_ == Page::Player1 || page_ == Page::Player2) && !selected()) go(Page::Home);
-    if (page_ == Page::Match && (match_ < 0 || match_ >= static_cast<int>(snap_.me.games.size()))) go(Page::History);
+    if (page_ == Page::Match && !boardMode_ && (match_ < 0 || match_ >= static_cast<int>(snap_.me.games.size()))) go(Page::History);
+    if (page_ == Page::Matchups && !snap_.game) go(Page::Home);
 }
 
 const Player* Pages::selected() const {
@@ -378,6 +458,7 @@ std::string Pages::statusText() const {
         case Status::NoCurl: return "NO LIBCURL";
         case Status::NotInGame: return "NOT IN GAME";
         case Status::InGame: return "IN GAME";
+        case Status::Paused: return "PAUSED";
     }
     return "";
 }
@@ -403,16 +484,21 @@ void Pages::render(Screen& s) {
         case Page::Watch: drawWatch(s); break;
         case Page::Status: drawStatus(s); break;
         case Page::Free: drawFree(s); break;
-        case Page::Lookup: drawLookup(s); break;
+        case Page::Players: drawPlayers(s); break;
+        case Page::Champ: drawChamp(s); break;
+        case Page::Matchups: drawMatchups(s); break;
     }
-    // the scratchpad row: a message, what is typed, or what the plugin is doing
+    if (page_ == Page::Players) {  // the ranks of the players shown, read when missing
+        std::vector<std::string> ids;
+        for (const Listed& l : listed()) ids.push_back(l.puuid);
+        svc_.wantRanks(ids);
+    }
+    // the scratchpad row: a message, or what the plugin is doing
     std::string line;
     Color color = Color::White;
     if (std::chrono::steady_clock::now() < toastUntil_) {
         line = toast_;
         color = Color::Amber;
-    } else if (!scratch_.empty()) {
-        line = scratch_;
     } else if (clr_) {
         line = "CLR";
     } else if (snap_.waitingLimit) {
@@ -422,6 +508,11 @@ void Pages::render(Screen& s) {
         line = "LOOKING UP";
     } else if (snap_.status != Status::InGame && snap_.status != Status::NotInGame) {
         line = statusText();
+        color = Color::Amber;
+    } else if ((page_ == Page::Champs || page_ == Page::Matchups || (page_ == Page::Champ && champPage_ >= 1 && champPage_ <= 3)) && modeReading() &&
+               snap_.history.open) {  // the match history is still being read
+        const HistoryInfo& h = snap_.history;
+        line = h.listed ? "HISTORY " + std::to_string(h.kept) + "/" + std::to_string(h.kept + h.queued) : "LISTING YOUR GAMES";
         color = Color::Amber;
     } else if ((page_ == Page::Allies || page_ == Page::Enemies) && snap_.historyDone < snap_.historyTotal) {
         line = "HISTORY " + std::to_string(snap_.historyDone) + "/" + std::to_string(snap_.historyTotal);
@@ -452,8 +543,7 @@ void Pages::drawHome(Screen& s) const {
     s.putRight(8, "LP>");
     s.put(10, 0, "<WATCH LIST");
     s.putRight(10, "STATUS>");
-    s.put(11, 1, "NAME#TAG, / TYPES #", Color::White, true);
-    s.put(12, 0, "<LOOK UP");
+    s.put(12, 0, "<PLAYERS");
     s.putRight(12, "REFRESH>");
 }
 
@@ -495,9 +585,15 @@ void Pages::drawPlayer1(Screen& s, const Player& p) const {
     const std::string name = svc_.names().champion(p.champion);
     s.putCentered(0, name.empty() ? "PLAYER" : champ(name, 18));
     s.putRight(0, "1/2");
-    s.put(1, 1, "RIOT ID", Color::White, true);
+    const size_t hash = p.riotId.find('#');
+    s.put(1, 1, hash == std::string::npos ? "RIOT ID" : "RIOT ID #" + clip(mcduText(p.riotId.substr(hash + 1)), 6), Color::White, true);
     if (p.level > 0) s.putRight(1, "LVL " + std::to_string(p.level) + " ", p.level < 50 ? Color::Amber : Color::White, true);
-    s.put(2, 0, cut(mcduText(p.riotId), 24), Color::Green);
+    s.put(2, 0, clip(nameOnly(p.riotId), 16), Color::Green);
+    if (hash != std::string::npos && !p.bot && p.riotId != snap_.me.riotId) {
+        bool watched = false;
+        for (const Watched& w : snap_.watch) watched = watched || sameId(w.riotId, p.riotId);
+        s.putRight(2, watched ? "WATCHED" : "WATCH>", watched ? Color::Green : Color::Cyan);
+    }
     if (!p.rankLoaded) {
         s.put(4, 0, "...", Color::Grey);
     } else {
@@ -628,36 +724,62 @@ void Pages::drawGame(Screen& s) const {
         if (i < mine.size()) s.put(6 + static_cast<int>(i), 0, champ(svc_.names().champion(mine[i]), 11), Color::Cyan);
         if (i < theirs.size()) s.putRight(6 + static_cast<int>(i), champ(svc_.names().champion(theirs[i]), 11), Color::Red);
     }
+    s.put(11, 1, "PROG: MATCHUPS", Color::White, true);
     s.put(12, 0, "<ALLIES");
     s.putRight(12, "ENEMIES>");
 }
 
+const std::vector<ChampGame>* Pages::keptGames() const { return snap_.kept && !snap_.kept->empty() ? snap_.kept.get() : nullptr; }
+
+int Pages::historySize() const {
+    if (const auto* kept = keptGames()) return static_cast<int>(kept->size());
+    return std::min(static_cast<int>(snap_.me.games.size()), kHistory);
+}
+
+// Every game kept (the whole match history), or the profile's newest games before the history is open.
 void Pages::drawHistory(Screen& s) const {
-    const std::vector<MatchView>& games = snap_.me.games;
-    const int n = std::min(static_cast<int>(games.size()), kHistory);
+    const std::vector<ChampGame>* kept = keptGames();
+    const int n = historySize();
     const int pages = std::max(1, (n + kPerPage - 1) / kPerPage);
     const int page = std::min(histPage_, pages - 1);
     s.putCentered(0, "HISTORY");
     s.putRight(0, std::to_string(page + 1) + "/" + std::to_string(pages));
-    if (!snap_.me.loaded) s.put(2, 0, "...", Color::Grey);
+    if (!kept && !snap_.me.loaded) s.put(2, 0, "...", Color::Grey);
     else if (n == 0) s.put(2, 0, "NO GAMES", Color::Grey);
     for (int i = 0; i < kPerPage; ++i) {
         const int index = page * kPerPage + i;
         if (index >= n) break;
-        const GameStat& g = games[static_cast<size_t>(index)].mine;
-        s.put(1 + 2 * i, 1, cut(queueName(g.queue) + "  " + ago(g.endMs), 23), Color::Grey, true);
-        s.put(2 + 2 * i, 0, resultLetter(g), resultColor(g));
-        s.put(2 + 2 * i, 2, champ(svc_.names().champion(g.champion), 9));
-        s.put(2 + 2 * i, 12, kda(g.kills, g.deaths, g.assists), Color::Green);
-        s.putRight(2 + 2 * i, std::to_string(g.durationS / 60) + "M");
+        const int row = 2 + 2 * i;
+        if (kept) {
+            const ChampGame& g = (*kept)[static_cast<size_t>(index)];
+            s.put(row - 1, 1, cut(queueName(g.queue) + "  " + played(g.start), 23), Color::Grey, true);
+            s.put(row, 0, gameLetter(g), gameColor(g));
+            s.put(row, 2, champ(svc_.names().champion(g.champion), 9));
+            s.put(row, 12, kda(g.kills, g.deaths, g.assists), Color::Green);
+            s.putRight(row, std::to_string(g.durationS / 60) + "M");
+        } else {
+            const GameStat& g = snap_.me.games[static_cast<size_t>(index)].mine;
+            s.put(row - 1, 1, cut(queueName(g.queue) + "  " + ago(g.endMs), 23), Color::Grey, true);
+            s.put(row, 0, resultLetter(g), resultColor(g));
+            s.put(row, 2, champ(svc_.names().champion(g.champion), 9));
+            s.put(row, 12, kda(g.kills, g.deaths, g.assists), Color::Green);
+            s.putRight(row, std::to_string(g.durationS / 60) + "M");
+        }
     }
-    if (pages > 1) s.put(11, 1, std::string(kUpDown) + " MORE", Color::White, true);
+    if (pages > 10) s.put(11, 1, std::string(kUpDown) + " PAGE  \xe2\x86\x90\xe2\x86\x92 10 PAGES", Color::White, true);
+    else if (pages > 1) s.put(11, 1, std::string(kUpDown) + " MORE", Color::White, true);
     s.put(12, 0, "<RETURN");
 }
 
 void Pages::drawMatch(Screen& s) const {
-    if (match_ < 0 || match_ >= static_cast<int>(snap_.me.games.size())) return;
-    const MatchView& v = snap_.me.games[static_cast<size_t>(match_)];
+    const MatchView* shown = shownMatch();
+    if (!shown) {
+        s.putCentered(0, "SCOREBOARD");
+        s.put(2, 0, boardMode_ && snap_.boardId == boardId_ ? "NO SCOREBOARD" : "...", Color::Grey);
+        s.put(12, 0, "<RETURN");
+        return;
+    }
+    const MatchView& v = *shown;
     const bool foes = matchPage_ == 1;
     s.putCentered(0, foes ? "THEIR TEAM" : "YOUR TEAM");
     s.putRight(0, std::to_string(matchPage_ + 1) + "/2");
@@ -682,50 +804,36 @@ void Pages::drawMatch(Screen& s) const {
 }
 
 void Pages::drawChamps(Screen& s) const {
-    struct Line {
-        int champion = 0, games = 0, wins = 0, k = 0, d = 0, a = 0, cs = 0;
-        double minutes = 0;
-        std::map<std::string, int> roles;
-    };
-    std::map<int, Line> by;
-    int total = 0;
-    for (const MatchView& v : snap_.me.games) {
-        const GameStat& g = v.mine;
-        if (g.remake) continue;
-        ++total;
-        Line& l = by[g.champion];
-        l.champion = g.champion;
-        ++l.games;
-        l.wins += g.win;
-        l.k += g.kills;
-        l.d += g.deaths;
-        l.a += g.assists;
-        l.cs += g.cs;
-        l.minutes += g.durationS / 60.0;
-        if (const std::string r = role(g.position); !r.empty()) ++l.roles[r];
-    }
-    std::vector<Line> lines;
-    for (auto& [id, l] : by) lines.push_back(l);
-    std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.games != b.games ? a.games > b.games : a.wins > b.wins; });
+    const std::vector<ChampTotals>& list = snap_.champs[static_cast<size_t>(mode_)];
+    const int shown = std::min(static_cast<int>(list.size()), 3 * kPerPage);
+    const int pages = std::max(1, (shown + kPerPage - 1) / kPerPage);
+    const int page = champsPage_ % pages;
     s.putCentered(0, "CHAMPIONS");
-    s.putRight(0, std::to_string(total) + "G");
-    s.put(1, 1, "LAST " + std::to_string(total) + " GAMES", Color::White, true);
-    s.putRight(1, "KDA ", Color::White, true);
-    if (!snap_.me.loaded) s.put(2, 0, "...", Color::Grey);
-    else if (lines.empty()) s.put(2, 0, "NO GAMES", Color::Grey);
-    for (size_t i = 0; i < lines.size() && i < 5; ++i) {
-        const Line& l = lines[i];
-        const int row = 2 + 2 * static_cast<int>(i);
-        s.put(row, 0, champ(svc_.names().champion(l.champion), 9));
-        s.put(row, 10, std::to_string(l.games) + "G");
-        s.put(row, 14, pct(l.wins, l.games - l.wins), Color::Green);
-        s.putRight(row, ratio(static_cast<double>(l.k + l.a) / std::max(l.d, 1)), Color::Green);
-        std::string info;
-        if (!l.roles.empty()) info = std::max_element(l.roles.begin(), l.roles.end(), [](const auto& x, const auto& y) { return x.second < y.second; })->first + "  ";
-        if (l.minutes > 0) info += ratio(l.cs / l.minutes) + " CS/MIN";
-        s.put(row + 1, 1, info, Color::Grey, true);
+    s.putRight(0, std::to_string(page + 1) + "/" + std::to_string(pages));
+    s.put(1, 1, "AVG K/D/A", Color::White, true);
+    s.putRight(1, modeLabel() + " " + std::to_string(snap_.modeGames[static_cast<size_t>(mode_)]) + "G ", modeReading() ? Color::Amber : Color::White, true);
+    if (!snap_.history.open) s.put(2, 0, "...", Color::Grey);
+    else if (list.empty()) s.put(2, 0, "NO GAMES", Color::Grey);
+    for (int i = 0; i < kPerPage; ++i) {
+        const int index = page * kPerPage + i;
+        if (index >= shown) break;
+        const ChampTotals& c = list[static_cast<size_t>(index)];
+        const Totals& t = c.t;
+        const double n = std::max(t.games, 1);
+        const int row = 2 + 2 * i;
+        s.put(row, 0, champ(svc_.names().champion(c.champion), 9));
+        s.putRight(row, ratio(t.kills / n) + "/" + ratio(t.deaths / n) + "/" + ratio(t.assists / n), Color::Green);  // at most 14
+        const int main = t.mainRole();
+        const std::string roleName = main >= 0 ? kRoleShort[main] : "";
+        const std::string games = std::to_string(t.games) + "G " + pct(t.wins, t.games - t.wins);
+        std::string perMinute;  // a support's CS means little: their vision score instead
+        if (t.minutes > 0) perMinute = main == kSupport ? ratio(t.vision / t.minutes) + " VIS/MIN " : ratio(t.cs / t.minutes) + " CS/MIN ";
+        const std::string left = !roleName.empty() && 1 + chars(games) + 1 + chars(roleName) + 1 + chars(perMinute) <= 24 ? games + " " + roleName : games;
+        s.put(row + 1, 1, left, Color::White, true);
+        s.putRight(row + 1, perMinute, Color::Grey, true);
     }
     s.put(12, 0, "<RETURN");
+    s.putRight(12, std::string(kModeNames[(mode_ + 1) % kModes]) + ">");
 }
 
 void Pages::drawMastery(Screen& s) const {
@@ -792,7 +900,10 @@ void Pages::drawLp(Screen& s) const {
 void Pages::drawWatch(Screen& s) const {
     s.putCentered(0, "WATCH LIST");
     s.putRight(0, "1/1");
-    if (snap_.watch.empty()) s.put(2, 0, "NOBODY YET", Color::Grey);
+    if (snap_.watch.empty()) {
+        s.put(2, 0, "NOBODY YET", Color::Grey);
+        s.put(3, 1, "WATCH> ON A PROFILE", Color::White, true);
+    }
     for (size_t i = 0; i < snap_.watch.size() && i < kWatchMax; ++i) {
         const Watched& w = snap_.watch[i];
         const int row = 1 + 2 * static_cast<int>(i);
@@ -810,8 +921,8 @@ void Pages::drawWatch(Screen& s) const {
             }
         }
     }
-    s.put(11, 1, "CLR THEN KEY: REMOVE", Color::White, true);
-    s.put(12, 0, "<ADD");
+    if (!snap_.watch.empty()) s.put(11, 1, clr_ ? "PRESS A KEY TO REMOVE" : "CLR THEN KEY: REMOVE", clr_ ? Color::Amber : Color::White, true);
+    s.put(12, 0, "<RETURN");
     s.putRight(12, "REFRESH>");
 }
 
@@ -855,13 +966,226 @@ void Pages::drawFree(Screen& s) const {
     s.put(12, 0, "<RETURN");
 }
 
-void Pages::drawLookup(Screen& s) const {
-    s.putCentered(0, "LOOK UP");
-    s.put(1, 1, "RECENT", Color::White, true);
-    if (snap_.recent.empty()) s.put(2, 0, "NONE YET", Color::Grey);
-    for (size_t i = 0; i < snap_.recent.size() && i < kRecentMax; ++i) s.put(2 + 2 * static_cast<int>(i), 0, "<" + cut(mcduText(snap_.recent[i]), 23));
-    s.put(11, 1, "NAME#TAG, / TYPES #", Color::White, true);
-    s.put(12, 0, "<LOOK UP");
+void Pages::drawPlayers(Screen& s) const {
+    static const char* const kCaptions[4] = {"LAST GAME ALLIES", "LAST GAME ENEMIES", "PLAYED WITH LAST 20", "OPENED LATELY"};
+    const std::vector<Listed> list = listed();
+    s.putCentered(0, "PLAYERS");
+    s.putRight(0, std::to_string(playersView_ + 1) + "/4");
+    if (list.empty()) {
+        if (!snap_.me.loaded && playersView_ <= 2) s.put(2, 0, "...", Color::Grey);
+        else s.put(2, 0, "NOBODY YET", Color::Grey);
+        if (playersView_ == 2 && snap_.me.loaded) s.put(3, 1, "NOBODY IN 2 GAMES", Color::White, true);
+        if (playersView_ == 3) s.put(3, 1, "PROFILES YOU OPEN", Color::White, true);
+    }
+    for (size_t i = 0; i < list.size(); ++i) {
+        const Listed& l = list[i];
+        const int a = 1 + 2 * static_cast<int>(i), b = a + 1;
+        const std::string right = l.right.empty() ? "" : l.right + " ";
+        s.put(a, 1, clip(nameOnly(l.riotId), std::min<size_t>(16, 22 - chars(right))), Color::White, true);
+        if (!right.empty()) s.putRight(a, right, Color::White, true);
+        const auto rk = snap_.ranks.find(l.puuid);
+        const int col = l.champion ? 10 : 0;
+        if (l.champion) s.put(b, 0, champ(svc_.names().champion(l.champion), 9));
+        if (rk == snap_.ranks.end()) s.put(b, col, "...", Color::Grey);
+        else s.put(b, col, rankShort(rk->second.tier, rk->second.division, rk->second.lp), rk->second.ranked() ? Color::Green : Color::Grey);
+        if (!l.together.empty()) s.putRight(b, l.together, Color::Green);
+        else if (rk != snap_.ranks.end()) s.putRight(b, pct(rk->second.wins, rk->second.losses));
+    }
+    s.put(11, 1, kCaptions[playersView_], Color::White, true);
+    s.putRight(11, std::string(kUpDown) + " ", Color::White, true);
+    s.put(12, 0, "<RETURN");
+    s.putRight(12, "WATCH LIST>");
+}
+
+std::string Pages::modeLabel() const { return kModeNames[mode_]; }
+
+std::vector<const ChampGame*> Pages::champGames() const {
+    std::vector<const ChampGame*> out;
+    if (const auto* kept = keptGames())
+        for (const ChampGame& g : *kept)
+            if (g.champion == champId_ && (g.modes & (1 << mode_))) out.push_back(&g);
+    return out;
+}
+
+void Pages::openBoard(const std::string& matchId, Page from) {
+    boardId_ = matchId;
+    boardFrom_ = from;
+    boardMode_ = true;
+    matchPage_ = 0;
+    svc_.wantBoard(boardId_);
+    go(Page::Match);
+}
+
+bool Pages::modeReading() const { return mode_ >= 0 && mode_ < kModes && !snap_.modeComplete[static_cast<size_t>(mode_)]; }
+
+void Pages::openChamp(int champion, Page from, int page) {
+    if (champion <= 0) return;
+    svc_.wantChampion(champion);
+    champId_ = champion;
+    champFrom_ = from;
+    champPage_ = page;
+    champSub_ = 0;
+    go(Page::Champ);
+}
+
+const MatchView* Pages::shownMatch() const {
+    if (boardMode_) return snap_.board && snap_.boardId == boardId_ ? &*snap_.board : nullptr;
+    if (match_ < 0 || match_ >= static_cast<int>(snap_.me.games.size())) return nullptr;
+    return &snap_.me.games[static_cast<size_t>(match_)];
+}
+
+// A champion's pages: 1 mastery, 2 stats, 3 against lane opponents, 4 with lane partners, 5 its games (in the mode).
+void Pages::drawChamp(Screen& s) const {
+    s.putCentered(0, champ(svc_.names().champion(champId_), 16));
+    s.putRight(0, std::to_string(champPage_ + 1) + "/5");
+    const ChampDetail* d = snap_.champ && snap_.champ->champion == champId_ ? &*snap_.champ : nullptr;
+    const size_t m = static_cast<size_t>(mode_);
+    const auto modeOnRow1 = [&] { s.putRight(1, modeLabel() + " ", modeReading() ? Color::Amber : Color::White, true); };
+    if (champPage_ != 0) modeOnRow1();
+    if (!d) {
+        s.put(2, 0, "...", Color::Grey);
+    } else if (champPage_ == 0) {  // mastery
+        const TopMastery& t = d->mastery;
+        s.put(1, 1, "MASTERY", Color::White, true);
+        s.putRight(1, "LAST PLAYED ", Color::White, true);
+        if (!d->masteryLoaded) {
+            s.put(2, 0, "...", Color::Grey);
+        } else if (t.level == 0) {
+            s.put(2, 0, "NOT PLAYED", Color::Grey);
+        } else {
+            s.put(2, 0, "M" + std::to_string(t.level) + "  " + big(t.points), Color::Green);
+            if (t.lastPlay > 0) s.putRight(2, ago(t.lastPlay));
+            if (t.toNext > 0) s.put(3, 1, "NEXT LEVEL", Color::White, true);
+            if (t.marksNeeded > 0) s.putRight(3, "MARKS ", Color::White, true);
+            if (t.toNext > 0) s.put(4, 0, thousands(static_cast<double>(t.toNext)) + " PTS", Color::Green);
+            if (t.marksNeeded > 0) s.putRight(4, std::to_string(t.marks) + "/" + std::to_string(t.marksNeeded), t.marks >= t.marksNeeded ? Color::Green : Color::White);
+            s.put(5, 1, "SEASON MILESTONE", Color::White, true);
+            s.put(6, 0, std::to_string(t.milestone), Color::Green);
+            std::string grades;
+            for (const std::string& g : t.grades) grades += (grades.empty() ? "" : " ") + mcduText(g);
+            if (!grades.empty()) s.put(6, 4, cut(grades, 20), Color::Green);
+            if (!t.nextMilestone.empty()) {
+                s.put(7, 1, "NEXT MILESTONE", Color::White, true);
+                s.put(8, 0, cut(mcduText(t.nextMilestone), 24));
+            }
+        }
+    } else if (champPage_ == 1) {  // stats in the mode
+        const Totals& t = d->stats[m];
+        if (t.games == 0) {
+            s.put(1, 1, "NO GAMES", Color::White, true);
+            s.put(2, 0, modeReading() ? "READING YOUR GAMES" : "NONE IN THIS MODE", Color::Grey);
+        } else {
+            const double n = t.games, min = std::max(t.minutes, 1.0);
+            s.put(1, 1, std::to_string(t.games) + (t.games == 1 ? " GAME" : " GAMES"), Color::White, true);
+            s.put(2, 0, std::to_string(t.wins) + "W " + std::to_string(t.games - t.wins) + "L");
+            s.putRight(2, pct(t.wins, t.games - t.wins), rateColor(t.wins, t.games));
+            s.put(3, 1, "AVG K/D/A", Color::White, true);
+            s.putRight(3, "KP ", Color::White, true);
+            s.put(4, 0, ratio(t.kills / n) + "/" + ratio(t.deaths / n) + "/" + ratio(t.assists / n), Color::Green);
+            s.putRight(4, percent(t.kp / n), Color::Green);
+            if (d->role == kSupport) {
+                s.put(5, 1, "VISION/MIN", Color::White, true);
+                s.putRight(5, "WARDS ", Color::White, true);
+                s.put(6, 0, ratio(t.vision / min), Color::Green);
+                s.putRight(6, ratio(t.wards / n), Color::Green);
+                s.put(7, 1, "CONTROL WARDS", Color::White, true);
+                s.putRight(7, "CLEARED ", Color::White, true);
+                s.put(8, 0, ratio(t.controlWards / n), Color::Green);
+                s.putRight(8, ratio(t.wardsKilled / n), Color::Green);
+                s.put(9, 1, "SHIELD+HEAL", Color::White, true);
+                s.putRight(9, "LENGTH ", Color::White, true);
+                s.put(10, 0, thousands(t.shieldHeal / n), Color::Green);
+            } else {
+                s.put(5, 1, "CS/MIN", Color::White, true);
+                s.putRight(5, "DMG/MIN ", Color::White, true);
+                s.put(6, 0, ratio(t.cs / min), Color::Green);
+                s.putRight(6, std::to_string(static_cast<int>(std::lround(t.damage / min))), Color::Green);
+                s.put(7, 1, "GOLD/MIN", Color::White, true);
+                s.putRight(7, "DMG SHARE ", Color::White, true);
+                s.put(8, 0, std::to_string(static_cast<int>(std::lround(t.gold / min))), Color::Green);
+                s.putRight(8, percent(t.share / n), Color::Green);
+                s.put(9, 1, "VISION/MIN", Color::White, true);
+                s.putRight(9, "LENGTH ", Color::White, true);
+                s.put(10, 0, ratio(t.vision / min), Color::Green);
+            }
+            s.putRight(10, std::to_string(static_cast<int>(std::lround(t.minutes / n))) + "M");
+            s.put(11, 1, "PER GAME", Color::White, true);
+        }
+    } else if (champPage_ == 2 || champPage_ == 3) {  // against lane opponents / with lane partners
+        const bool against = champPage_ == 2;
+        const std::vector<Versus>& list = (against ? d->vs : d->with)[m];
+        const int pos = against ? d->role : partnerOf(d->role);
+        const int pages = std::max(1, (static_cast<int>(list.size()) + kPerPage - 1) / kPerPage);
+        const int page = champSub_ % pages;
+        std::string head = std::string(against ? "VS " : "WITH ") + (pos >= 0 ? kPositionNames[pos] : "LANE");
+        if (pages > 1) head += " " + std::to_string(page + 1) + "/" + std::to_string(pages);
+        s.put(1, 1, head, Color::White, true);
+        if (list.empty()) s.put(2, 0, modeReading() ? "READING YOUR GAMES" : "NO GAMES", Color::Grey);
+        for (int i = 0; i < kPerPage; ++i) {
+            const size_t index = static_cast<size_t>(page * kPerPage + i);
+            if (index >= list.size()) break;
+            const Versus& v = list[index];
+            const int row = 2 + 2 * i;
+            s.put(row, 0, champ(svc_.names().champion(v.champion), 9));
+            s.put(row, 10, std::to_string(v.games) + "G");
+            s.putRight(row, pct(v.wins, v.games - v.wins), rateColor(v.wins, v.games));
+            s.put(row + 1, 1, std::to_string(v.wins) + "W " + std::to_string(v.games - v.wins) + "L", Color::Grey, true);
+        }
+    } else {  // its games in the mode, newest first
+        const std::vector<const ChampGame*> games = champGames();
+        const int pages = std::max(1, (static_cast<int>(games.size()) + kPerPage - 1) / kPerPage);
+        const int page = std::min(champSub_, pages - 1);
+        std::string head = std::to_string(games.size()) + "G";  // the mode is on the right
+        if (pages > 1) head += " " + std::to_string(page + 1) + "/" + std::to_string(pages);
+        s.put(1, 1, head, Color::White, true);
+        if (games.empty()) s.put(2, 0, modeReading() ? "READING YOUR GAMES" : "NO GAMES", Color::Grey);
+        for (int i = 0; i < kPerPage; ++i) {
+            const size_t index = static_cast<size_t>(page * kPerPage + i);
+            if (index >= games.size()) break;
+            const ChampGame& g = *games[index];
+            const int row = 2 + 2 * i;
+            s.put(row, 0, gameLetter(g), gameColor(g));
+            s.put(row, 2, kda(g.kills, g.deaths, g.assists), Color::Green);  // at most 8
+            s.put(row, 11, std::to_string(g.durationS / 60) + "M");
+            s.putRight(row, "KP " + std::to_string(g.kp) + "%");
+            s.put(row + 1, 1, cut(queueName(g.queue) + "  " + played(g.start), 23), Color::Grey, true);
+        }
+    }
+    if (champPage_ != 4) s.putRight(11, "\xe2\x86\x90\xe2\x86\x92 ", Color::White, true);  // ←→: the other pages
+    s.put(12, 0, "<RETURN");
+    if (champPage_ == 0) s.putRight(12, "STATS>");
+    else s.putRight(12, std::string(kModeNames[(mode_ + 1) % kModes]) + ">");
+}
+
+// PROG's second page in a game: the user's record on their champion against each enemy and with each ally.
+void Pages::drawMatchups(Screen& s) const {
+    if (!snap_.game) return;
+    const Game& g = *snap_.game;
+    s.put(0, 0, g.myTeam == 200 ? "RED" : "BLUE", g.myTeam == 200 ? Color::Red : Color::Cyan);
+    s.putCentered(0, "MATCHUPS");
+    s.putRight(0, gameClock(g.startMs, g.lengthS, g.readAt), Color::Green);
+    if (!snap_.live) {
+        s.put(2, 0, "...", Color::Grey);
+    } else {
+        const LiveMatchups& lm = *snap_.live;
+        s.put(1, 1, "ON " + champ(svc_.names().champion(lm.champion), 9) + " VS", Color::White, true);
+        s.putRight(1, modeLabel() + " ", modeReading() ? Color::Amber : Color::White, true);
+        const auto line = [&](int row, const std::pair<int, std::array<Versus, kModes>>& e, Color color) {
+            const Versus& v = e.second[static_cast<size_t>(mode_)];
+            s.put(row, 0, champ(svc_.names().champion(e.first), 9), color);
+            if (v.games == 0) {
+                s.put(row, 10, "--", Color::Grey);
+                return;
+            }
+            s.put(row, 10, std::to_string(v.games) + "G");
+            s.putRight(row, pct(v.wins, v.games - v.wins), rateColor(v.wins, v.games));
+        };
+        for (size_t i = 0; i < lm.vs.size() && i < 5; ++i) line(2 + static_cast<int>(i), lm.vs[i], Color::Red);
+        s.put(7, 1, "WITH", Color::White, true);
+        for (size_t i = 0; i < lm.with.size() && i < 4; ++i) line(8 + static_cast<int>(i), lm.with[i], Color::Cyan);
+    }
+    s.put(12, 0, "<ALLIES");
+    s.putRight(12, "ENEMIES>");
 }
 
 // ---------------------------------------------------------------- keys
@@ -869,35 +1193,17 @@ void Pages::drawLookup(Screen& s) const {
 void Pages::onKey(Key key) {
     events();
     const bool inGame = snap_.game.has_value();
-    // typing: letters, digits, space; "/" types "#" (the MCDU has no # key)
-    char typed = 0;
-    if (key >= Key::A && key <= Key::Z) typed = static_cast<char>('A' + (static_cast<int>(key) - static_cast<int>(Key::A)));
-    else if (key >= Key::D1 && key <= Key::D9) typed = static_cast<char>('1' + (static_cast<int>(key) - static_cast<int>(Key::D1)));
-    else if (key == Key::D0) typed = '0';
-    else if (key == Key::Space) typed = ' ';
-    else if (key == Key::Slash) typed = '#';
-    else if (key == Key::Dot) typed = '.';
-    if (typed) {
-        if (scratch_.size() < 24) scratch_ += typed;
+    if (key == Key::Clr && page_ == Page::Watch && !snap_.watch.empty()) {  // the next player's key removes them
+        clr_ = !clr_;
         toastUntil_ = {};
-        clr_ = false;
-        return;
-    }
-    if (key == Key::Clr) {
-        if (!scratch_.empty()) {
-            scratch_.pop_back();
-            toastUntil_ = {};
-        } else {
-            clr_ = !clr_;
-        }
         return;
     }
     if (key == Key::Brt || key == Key::Dim || key == Key::Blank1 || key == Key::Blank2) return;
     switch (key) {  // the page keys
         case Key::Init: return go(Page::Home);
-        case Key::Dir: return go(Page::Lookup);
+        case Key::Dir: playersView_ = 0; return go(Page::Players);
         case Key::Data: histPage_ = 0; return go(Page::History);
-        case Key::Perf: return go(Page::Champs);
+        case Key::Perf: champsPage_ = 0; return go(Page::Champs);
         case Key::Rad: mastPage_ = 0; return go(Page::Mastery);
         case Key::Fuel: return go(Page::Lp);
         case Key::Sec: return go(Page::Watch);
@@ -907,9 +1213,9 @@ void Pages::onKey(Key key) {
             if (!inGame) return say("NOT IN GAME");
             sidePage_ = 0;
             return go(page_ == Page::Allies ? Page::Enemies : Page::Allies);
-        case Key::Prog:
+        case Key::Prog:  // the game, then its matchups
             if (!inGame) return say("NOT IN GAME");
-            return go(Page::Game);
+            return go(page_ == Page::Game ? Page::Matchups : Page::Game);
         default: break;
     }
     const int lsk = key >= Key::L1 && key <= Key::L5 ? static_cast<int>(key) - static_cast<int>(Key::L1) : -1;
@@ -926,7 +1232,7 @@ void Pages::onKey(Key key) {
                 case Key::R4: return go(Page::Lp);
                 case Key::L5: return go(Page::Watch);
                 case Key::R5: svc_.wantServerStatus(false); return go(Page::Status);
-                case Key::L6: return startLookup(scratch_);
+                case Key::L6: playersView_ = 0; return go(Page::Players);
                 case Key::R6: svc_.refresh(); return say("UPDATING");
                 default: break;
             }
@@ -956,6 +1262,11 @@ void Pages::onKey(Key key) {
         }
         case Page::Player1:
         case Page::Player2:
+            if (key == Key::R1 && page_ == Page::Player1) {
+                const Player* p = selected();
+                if (p && !p->bot && p->riotId.find('#') != std::string::npos && p->riotId != snap_.me.riotId) toggleWatch(p->riotId);
+                return;
+            }
             if (key == Key::L6) {
                 Page to = back_;
                 if (who_ == Who::Game && !inGame) to = Page::Home;
@@ -964,31 +1275,51 @@ void Pages::onKey(Key key) {
             if (key == Key::R6 || key == Key::LeftArrow || key == Key::RightArrow) return go(page_ == Page::Player1 ? Page::Player2 : Page::Player1);
             break;
         case Page::Game:
+        case Page::Matchups:
             if (key == Key::L6) return go(Page::Allies);
             if (key == Key::R6) return go(Page::Enemies);
+            if (key == Key::UpArrow || key == Key::DownArrow) return go(page_ == Page::Game ? Page::Matchups : Page::Game);
             break;
         case Page::History: {
-            const int n = std::min(static_cast<int>(snap_.me.games.size()), kHistory);
+            const int n = historySize();
             const int pages = std::max(1, (n + kPerPage - 1) / kPerPage);
             if (lsk >= 0) {
                 const int index = std::min(histPage_, pages - 1) * kPerPage + lsk;
-                if (index < n) {
-                    match_ = index;
-                    matchPage_ = 0;
-                    go(Page::Match);
-                }
-                return;
+                if (index >= n) return;
+                if (const auto* kept = keptGames()) return openBoard((*kept)[static_cast<size_t>(index)].id, Page::History);
+                match_ = index;
+                matchPage_ = 0;
+                boardMode_ = false;
+                return go(Page::Match);
             }
-            if (arrow) { histPage_ = (histPage_ + 1) % pages; return; }
+            if (arrow) { histPage_ = turnPage(std::min(histPage_, pages - 1), pages, key); return; }
             if (key == Key::L6) return go(Page::Home);
             break;
         }
         case Page::Match:
-            if (key == Key::L6) return go(Page::History);
+            if (lsk >= 0 || rsk >= 0) {  // that player's profile
+                const MatchView* shown = shownMatch();
+                if (!shown) return;
+                const MatchView& v = *shown;
+                int i = 0;
+                for (const MatchLine& l : v.lines) {
+                    if ((l.team == v.mine.team) == (matchPage_ == 1) || i >= 5) continue;
+                    if (i++ != std::max(lsk, rsk)) continue;
+                    if (l.me) return go(Page::Home);
+                    return startLookup(l.riotId);
+                }
+                return;
+            }
+            if (key == Key::L6) return go(boardMode_ ? boardFrom_ : Page::History);
             if (key == Key::R6 || key == Key::LeftArrow || key == Key::RightArrow) { matchPage_ = 1 - matchPage_; return; }
             break;
         case Page::Mastery: {
             const int pages = std::max(1, (static_cast<int>(snap_.me.top.size()) + kPerPage - 1) / kPerPage);
+            if (lsk >= 0 || rsk >= 0) {  // that champion's pages
+                const size_t index = static_cast<size_t>(std::min(mastPage_, pages - 1) * kPerPage + std::max(lsk, rsk));
+                if (index < snap_.me.top.size()) openChamp(snap_.me.top[index].champion, Page::Mastery, 0);
+                return;
+            }
             if (key == Key::UpArrow || key == Key::DownArrow) { mastPage_ = (mastPage_ + 1) % pages; return; }
             if (key == Key::L6) return go(Page::Home);
             break;
@@ -1004,31 +1335,69 @@ void Pages::onKey(Key key) {
                 }
                 return startLookup(snap_.watch[static_cast<size_t>(lsk)].riotId);
             }
-            if (key == Key::L6) {
-                std::string id = scratch_;
-                while (!id.empty() && id.back() == ' ') id.pop_back();
-                switch (svc_.addWatch(id)) {
-                    case AddWatch::Added: scratch_.clear(); return say("ADDED");
-                    case AddWatch::Full: return say("LIST FULL");
-                    case AddWatch::Already: return say("ALREADY ON THE LIST");
-                    case AddWatch::Bad: return say("TYPE NAME#TAG FIRST");
-                }
-                return;
-            }
+            if (key == Key::L6) return go(Page::Home);
             if (key == Key::R6) { svc_.refreshWatch(); return say("UPDATING"); }
             break;
-        case Page::Lookup:
+        case Page::Players: {
             if (lsk >= 0) {
-                if (static_cast<size_t>(lsk) < snap_.recent.size()) startLookup(snap_.recent[static_cast<size_t>(lsk)]);
+                const std::vector<Listed> list = listed();
+                if (static_cast<size_t>(lsk) < list.size()) startLookup(list[static_cast<size_t>(lsk)].riotId);
                 return;
             }
-            if (key == Key::L6) return startLookup(scratch_);
+            if (key == Key::DownArrow || key == Key::RightArrow) { playersView_ = (playersView_ + 1) % 4; return; }
+            if (key == Key::UpArrow || key == Key::LeftArrow) { playersView_ = (playersView_ + 3) % 4; return; }
+            if (key == Key::L6) return go(Page::Home);
+            if (key == Key::R6) return go(Page::Watch);
             break;
+        }
         case Page::Status:
             if (key == Key::L6) return go(Page::Home);
             if (key == Key::R6) { svc_.wantServerStatus(true); return say("UPDATING"); }
             break;
-        case Page::Champs:
+        case Page::Champs: {
+            const std::vector<ChampTotals>& list = snap_.champs[static_cast<size_t>(mode_)];
+            const int shown = std::min(static_cast<int>(list.size()), 3 * kPerPage);
+            const int pages = std::max(1, (shown + kPerPage - 1) / kPerPage);
+            if (lsk >= 0 || rsk >= 0) {
+                const int index = (champsPage_ % pages) * kPerPage + std::max(lsk, rsk);
+                if (index < shown) openChamp(list[static_cast<size_t>(index)].champion, Page::Champs, 1);
+                return;
+            }
+            if (key == Key::UpArrow) { champsPage_ = (champsPage_ + pages - 1) % pages; return; }
+            if (key == Key::DownArrow) { champsPage_ = (champsPage_ + 1) % pages; return; }
+            if (key == Key::R6) { mode_ = (mode_ + 1) % kModes; champsPage_ = 0; return; }
+            if (key == Key::L6) return go(Page::Home);
+            break;
+        }
+        case Page::Champ: {
+            const ChampDetail* d = snap_.champ && snap_.champ->champion == champId_ ? &*snap_.champ : nullptr;
+            if (key == Key::RightArrow) { champPage_ = (champPage_ + 1) % 5; champSub_ = 0; return; }
+            if (key == Key::LeftArrow) { champPage_ = (champPage_ + 4) % 5; champSub_ = 0; return; }
+            if (key == Key::UpArrow || key == Key::DownArrow) {
+                size_t n = 0;
+                if (d && champPage_ == 2) n = d->vs[static_cast<size_t>(mode_)].size();
+                if (d && champPage_ == 3) n = d->with[static_cast<size_t>(mode_)].size();
+                if (champPage_ == 4) n = champGames().size();
+                const int pages = std::max(1, (static_cast<int>(n) + kPerPage - 1) / kPerPage);
+                champSub_ = turnPage(std::min(champSub_, pages - 1), pages, key);
+                return;
+            }
+            if (key == Key::L6) return go(champFrom_);
+            if (key == Key::R6) {
+                if (champPage_ == 0) { champPage_ = 1; return; }
+                mode_ = (mode_ + 1) % kModes;
+                champSub_ = 0;
+                return;
+            }
+            if (champPage_ == 4 && lsk >= 0) {  // a game's scoreboard (read from Riot when needed)
+                const std::vector<const ChampGame*> games = champGames();
+                const int pages = std::max(1, (static_cast<int>(games.size()) + kPerPage - 1) / kPerPage);
+                const size_t index = static_cast<size_t>(std::min(champSub_, pages - 1) * kPerPage + lsk);
+                if (index < games.size()) openBoard(games[index]->id, Page::Champ);
+                return;
+            }
+            break;
+        }
         case Page::Lp:
         case Page::Free:
             if (key == Key::L6) return go(Page::Home);

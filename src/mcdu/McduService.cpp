@@ -79,6 +79,7 @@ void McduService::addApp(const std::string& name, std::shared_ptr<McduApp> app) 
 void McduService::removeApp(const McduApp* app) {
     if (!app) return;
     std::lock_guard<std::mutex> apps(appsMutex_);  // the service thread is waiting (or not running): not in any pages
+    if (shownTo_ == app) shownTo_ = nullptr;
     if (const McduApp* shown = ownerPages(); shown == app) {
         for (const PluginPages& p : pluginPages_)
             if (p.app.get() == app) lostPages_ = p.name;
@@ -98,6 +99,14 @@ void McduService::removeApp(const McduApp* app) {
     }
     std::erase_if(pluginPages_, [app](const PluginPages& p) { return p.app.get() == app; });  // its next loop hands the screen on
     wake();
+}
+
+void McduService::syncShown(bool visible) {
+    McduApp* want = visible ? ownerPages() : nullptr;
+    if (want == shownTo_) return;
+    if (shownTo_) shownTo_->shown(false);
+    shownTo_ = want;
+    if (shownTo_) shownTo_->shown(true);
 }
 
 McduApp* McduService::ownerPages() const {
@@ -437,11 +446,9 @@ void McduService::setOwner(const Mode& m) {
         systemInfo_.release();
         mediaShown_ = false;
     }
-    if (McduApp* before = ownerPages()) before->shown(false);
     owner_ = m.owner;
     ownerApp_ = m.owner == Owner::App || m.owner == Owner::Plugin ? m.app : 0;
     if (api_) api_->setShown(owner_ == Owner::App ? ownerApp_ : 0);
-    if (McduApp* after = ownerPages()) after->shown(true);
     LOG_INFO("MCDU: %s has the screen", m.name.c_str());
     menuOpen_ = false;
     sleeping_ = false;
@@ -1215,6 +1222,7 @@ void McduService::run() {
         }
         const ScreenLayout* layout = activeSim_.iniBuildsKeys ? &airbusLayout() : activeSim_.wt21 ? &wt21Layout() : nullptr;
         mirror_.setWanted(simOwns() && (fd_ >= 0 || panelOpen) ? layout : nullptr);
+        syncShown(fd_ >= 0 || panelOpen);  // plugin pages: told when they are on a screen someone sees (they may stop their work when not)
         if (mirror_.takeChanged()) nextRefresh_ = Clock::time_point{};
 
         // the weather: asked for only while its page is on screen
@@ -1322,6 +1330,10 @@ void McduService::run() {
     if (waypointsWanted_ && hooks_.wantWaypoints) hooks_.wantWaypoints(false);
     // no unit and no panel: no program is on screen any more (it stops sending its values); the modes are worked out again next time
     if (api_) api_->setShown(0);
+    {
+        std::lock_guard<std::mutex> apps(appsMutex_);  // removeApp() may be forgetting the same pages
+        syncShown(false);
+    }
     owner_ = Owner::Desktop;
     ownerApp_ = 0;
     lastModes_.clear();

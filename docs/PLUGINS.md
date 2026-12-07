@@ -78,6 +78,7 @@ The full interface with comments is [`src/plugin/Plugin.hpp`](../src/plugin/Plug
 | `addMcduPages(name, pages)` | MCDU | pages on the Winwing MCDU (below), listed in its MCDU MENU and on the switch key |
 | `onStart(fn)` / `onShutdown(fn)` | main | after everything has started / when the program ends (and before a reload) |
 | `settings()` / `setSettings(json)` | window | the plugin's settings, saved in `config.json` under `plugins` |
+| `dataFolder()` | any | the plugin's own folder for what it keeps between runs (caches, history): `<state folder>/plugins/<id>` (in the Flatpak `~/.var/app/io.github.Kyr4l.MsfsLinuxCompanion/.local/state/msfs-linux-companion/plugins/<id>`), created when first asked for |
 | `app()` | any | the whole program (`app::AppContext`): `bridge` (send events, read L: vars and input events, flight data), `engine`, `catalogs`, `guides`, `settings`, `haptics`, `winwing`, `input` |
 
 A draw function, a command or a rule that throws is logged and switched off until the next start; the window carries on.
@@ -86,7 +87,8 @@ A draw function, a command or a rule that throws is logged and switched off unti
 
 `addMcduPages(name, pages)` takes a `std::shared_ptr<lr::mcdu::McduApp>` ([`src/mcdu/McduApp.hpp`](../src/mcdu/McduApp.hpp)). The
 MCDU thread calls `render(screen)` (24 columns by 14 rows) and `onKey(key)` (every key but MCDU MENU) while the pages have the screen,
-and `shown(bool)` when they get it or lose it. From any other thread, `refresh()` asks for a redraw and `askForScreen()` asks for the
+and `shown(bool)` when they get it or lose it (lost too when the unit is unplugged and the MCDU panel is closed: work the pages
+do on their own, like asking a server, can stop until they are shown again). From any other thread, `refresh()` asks for a redraw and `askForScreen()` asks for the
 screen (granted only while no aircraft has it). `refreshMs()` redraws on a timer; `keepAwake()` keeps the screen from sleeping.
 The unit draws ASCII, `°`, the arrows `←↑→↓`, `☐`, `Δ`, `▶`, `◀` and `⬡`; accented Latin letters lose their accents, anything else shows `?`.
 [`plugins/league`](../plugins/league) is a full example.
