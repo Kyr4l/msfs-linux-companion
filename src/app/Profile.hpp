@@ -201,6 +201,7 @@ struct Settings {
     bool guideAutodetect = true;  // guides: take the answer the simulator reports instead of asking
     double uiScale = 1.0;         // text and widget size, on top of the screen's own scale (Settings tab)
     std::string uiTheme = "slate";  // colour theme (ui/Theme.hpp)
+    std::string uiDensity = "compact";  // "comfortable", "compact" or "dense": how much room the widgets take
     bool themeFromProfile = false;  // the active profile's theme, when it has one, wins over uiTheme
     std::string activeProfile;
     std::vector<Profile> profiles;
@@ -212,6 +213,7 @@ struct Settings {
     std::map<std::string, std::string> pluginSettings;     // each plugin's own settings by id, as JSON text (see plugin::Host::settings)
     desktop::Config desktop;       // what the joysticks do while the simulator is not running
     desktop::McduConfig mcdu;      // the WINCTRL MCDU
+    desktop::FcuConfig fcu;        // the WINCTRL FCU
     bool closeToTray = true;       // closing the window leaves the program running in the tray
     bool dynamicLights = true;     // the lights of bound buttons follow the simulator (Lights page, Dynamic)
     std::map<std::string, LevelLights> levelLights;  // by device: the dynamic light of every profile that has none of its own

@@ -5,8 +5,11 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <initializer_list>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -163,29 +166,182 @@ inline std::string formatTime(std::chrono::system_clock::time_point tp) {
     return buf;
 }
 
+// THE tab row of the program: the names side by side, the picked one in full text over a 2 px accent line, the others muted,
+// a 1 px line under the whole row. `greyed`: names drawn dimmer (an unplugged panel), still clickable. True when the pick changed.
+inline bool tabRow(const char* id, std::initializer_list<const char*> names, int& current, std::initializer_list<bool> greyed = {}) {
+    ImGui::PushID(id);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float fs = ImGui::GetFontSize(), padX = fs * 0.75f, h = fs * 2.0f;
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    const float right = start.x + ImGui::GetContentRegionAvail().x;
+    bool changed = false;
+    ImVec2 lineA{}, lineB{};
+    int i = 0;
+    for (const char* name : names) {
+        if (i) ImGui::SameLine(0, fs * 0.25f);
+        const ImVec2 ts = ImGui::CalcTextSize(name, nullptr, true);
+        ImGui::PushID(i);
+        if (ImGui::InvisibleButton("tab", ImVec2(ts.x + padX * 2, h)) && current != i) current = i, changed = true;
+        ImGui::PopID();
+        const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+        const bool picked = current == i, hovered = ImGui::IsItemHovered();
+        const bool dim = static_cast<size_t>(i) < greyed.size() && greyed.begin()[i];
+        ImVec4 col = picked ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : hovered ? withAlpha(ImGui::GetStyleColorVec4(ImGuiCol_Text), 0.85f) : kGrey;
+        if (dim) col.w *= 0.55f;
+        dl->AddText(ImVec2(a.x + padX, a.y + (h - ts.y) * 0.5f - fs * 0.1f), ImGui::GetColorU32(col), name, std::strstr(name, "##"));
+        if (picked) lineA = ImVec2(a.x, b.y - 2), lineB = ImVec2(b.x, b.y);
+        ++i;
+    }
+    dl->AddLine(ImVec2(start.x, start.y + h - 0.5f), ImVec2(right, start.y + h - 0.5f), ImGui::GetColorU32(ImGuiCol_Separator));
+    if (lineB.x > lineA.x) dl->AddRectFilled(lineA, lineB, ImGui::GetColorU32(kAccent));
+    ImGui::PopID();
+    ImGui::Dummy(ImVec2(0, ImGui::GetStyle().ItemSpacing.y * 0.5f));
+    return changed;
+}
+
+// A frame around the widget just drawn while its value differs from the saved one (settings saved with saveBar()).
+inline void markChanged(bool changed) {
+    if (!changed) return;
+    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax(), pad(3, 2);
+    ImGui::GetWindowDrawList()->AddRect(ImVec2(a.x - pad.x, a.y - pad.y), ImVec2(b.x + pad.x, b.y + pad.y), ImGui::GetColorU32(kAccent), ImGui::GetStyle().FrameRounding, 0, 1.5f);
+}
+
+// Save and Revert for settings edited in place, with how many are changed. 1: Save clicked, -1: Revert, 0: neither.
+inline int saveBar(const char* id, int changes, bool canSave = true) {
+    ImGui::PushID(id);
+    int result = 0;
+    ImGui::BeginDisabled(changes == 0 || !canSave);
+    if (ImGui::Button("Save")) result = 1;
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(changes == 0);
+    if (ImGui::Button("Revert")) result = -1;
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (changes) ImGui::TextColored(kYellow, "%d %s", changes, changes == 1 ? "change" : "changes");
+    else ImGui::TextDisabled("Saved");
+    ImGui::PopID();
+    return result;
+}
+
 // A label on the left and the widget at a fixed column, so a form reads as a list: call it, then draw the widget.
 inline void fieldLabel(const char* text) {
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(text);
-    ImGui::SameLine(ImGui::GetFontSize() * 11.0f);
+    ImGui::TextUnformatted(text, std::strstr(text, "##"));
+    ImGui::SameLine(ImGui::GetFontSize() * ui::labelColumn());
 }
 
-// A percentage: a slider and a number field beside it, kept in sync (the field's arrows step by 5). `unknown` shows "--" on the slider
-// until the value is moved. True when the value changed.
-inline bool percentField(const char* id, int* pct, float sliderWidth, bool unknown = false) {
+// THE slider: a slider (no text: the number is in the field) and a number field beside it, kept in sync (the field's arrows step
+// by `step`), then the unit. `unknown` shows "--" on the slider until the value is moved. Drawn as one group (markChanged() frames all of it). True when it changed.
+inline bool sliderField(const char* id, int* v, int lo, int hi, const char* unit = "%", float sliderWidth = 0, int step = 5, bool unknown = false) {
     ImGui::PushID(id);
-    ImGui::SetNextItemWidth(sliderWidth);
-    bool changed = ImGui::SliderInt("##slider", pct, 0, 100, unknown ? "--" : "%d%%", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::BeginGroup();
+    const float fs = ImGui::GetFontSize();
+    ImGui::SetNextItemWidth(sliderWidth > 0 ? sliderWidth : fs * 10);
+    bool changed = ImGui::SliderInt("##slider", v, lo, hi, unknown ? "--" : "", ImGuiSliderFlags_AlwaysClamp);  // the number is in the field
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.5f);
-    if (ImGui::InputInt("##number", pct, 5, 10)) {
-        *pct = std::clamp(*pct, 0, 100);
+    ImGui::SetNextItemWidth(fs * 6.5f);
+    if (ImGui::InputInt("##number", v, step, step * 2)) {
+        *v = std::clamp(*v, lo, hi);
         changed = true;
     }
-    ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
-    ImGui::TextUnformatted("%");
+    if (unit && *unit) {
+        ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(unit);
+    }
+    ImGui::EndGroup();
     ImGui::PopID();
     return changed;
+}
+
+// The same for a decimal value (a gain): the field steps by `step`.
+inline bool sliderFieldF(const char* id, float* v, float lo, float hi, const char* fmt = "%.2f", float sliderWidth = 0, float step = 0.05f) {
+    ImGui::PushID(id);
+    ImGui::BeginGroup();
+    const float fs = ImGui::GetFontSize();
+    ImGui::SetNextItemWidth(sliderWidth > 0 ? sliderWidth : fs * 10);
+    bool changed = ImGui::SliderFloat("##slider", v, lo, hi, "", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoRoundToFormat);  // the number is in the field
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(fs * 6.5f);
+    if (ImGui::InputFloat("##number", v, step, step * 4, fmt)) {
+        *v = std::clamp(*v, lo, hi);
+        changed = true;
+    }
+    ImGui::EndGroup();
+    ImGui::PopID();
+    return changed;
+}
+
+// A percentage (0..100), the most common slider.
+inline bool percentField(const char* id, int* pct, float sliderWidth, bool unknown = false) {
+    return sliderField(id, pct, 0, 100, "%", sliderWidth, 5, unknown);
+}
+
+// THE control for 2 to 4 choices: the names side by side in one frame, the picked one raised. True when the pick changed.
+inline bool segmented(const char* id, const char* const* names, size_t count, int& current) {
+    ImGui::PushID(id);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float h = ImGui::GetFrameHeight();
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    bool changed = false;
+    int i = 0;
+    float x = start.x;
+    const ImVec4 glass = ImGui::GetStyleColorVec4(ImGuiCol_FrameBg);
+    const ImVec4 raised = ImGui::GetStyleColorVec4(ImGuiCol_FrameBgActive);
+    for (size_t k = 0; k < count; ++k) {
+        const char* name = names[k];
+        const ImVec2 ts = ImGui::CalcTextSize(name, nullptr, true);
+        const float w = ts.x + st.FramePadding.x * 2.4f;
+        ImGui::SetCursorScreenPos(ImVec2(x, start.y));
+        ImGui::PushID(i);
+        if (ImGui::InvisibleButton("seg", ImVec2(w, h)) && current != i) current = i, changed = true;
+        ImGui::PopID();
+        const bool picked = current == i, hovered = ImGui::IsItemHovered();
+        const ImVec4 bg = picked ? raised : hovered ? ImGui::GetStyleColorVec4(ImGuiCol_FrameBgHovered) : glass;
+        const ImDrawFlags corners = i == 0 ? ImDrawFlags_RoundCornersLeft : static_cast<size_t>(i) + 1 == count ? ImDrawFlags_RoundCornersRight : ImDrawFlags_RoundCornersNone;
+        dl->AddRectFilled(ImVec2(x, start.y), ImVec2(x + w, start.y + h), ImGui::GetColorU32(bg), st.FrameRounding, corners);
+        if (picked) dl->AddRectFilled(ImVec2(x + w * 0.2f, start.y + h - 2), ImVec2(x + w * 0.8f, start.y + h), ImGui::GetColorU32(kAccent), 1.0f);
+        dl->AddText(ImVec2(x + (w - ts.x) * 0.5f, start.y + (h - ts.y) * 0.5f), ImGui::GetColorU32(picked ? ImGuiCol_Text : ImGuiCol_TextDisabled), name, std::strstr(name, "##"));
+        x += w;
+        if (static_cast<size_t>(i) + 1 < count) dl->AddLine(ImVec2(x, start.y + h * 0.2f), ImVec2(x, start.y + h * 0.8f), ImGui::GetColorU32(ImGuiCol_Border));
+        ++i;
+    }
+    dl->AddRect(start, ImVec2(x, start.y + h), ImGui::GetColorU32(ImGuiCol_Border), st.FrameRounding);
+    ImGui::SetCursorScreenPos(start);
+    ImGui::Dummy(ImVec2(x - start.x, h));  // the whole control is the last item (markChanged, tooltips)
+    ImGui::PopID();
+    return changed;
+}
+
+inline bool segmented(const char* id, std::initializer_list<const char*> names, int& current) {
+    return segmented(id, names.begin(), names.size(), current);
+}
+
+// The same with the choices kept by id ("list", "bars") in a string.
+inline bool segmented(const char* id, const std::pair<const char*, const char*>* options, size_t count, std::string& value) {
+    std::vector<const char*> names;
+    int current = 0;
+    for (size_t i = 0; i < count; ++i) {
+        if (value == options[i].first) current = static_cast<int>(i);
+        names.push_back(options[i].second);
+    }
+    if (!segmented(id, names.data(), names.size(), current)) return false;
+    value = options[current].first;
+    return true;
+}
+inline bool segmented(const char* id, std::initializer_list<std::pair<const char*, const char*>> options, std::string& value) {
+    return segmented(id, options.begin(), options.size(), value);
+}
+
+// Nothing to show: one grey line, and the action that fixes it when there is one. True when the action was clicked.
+inline bool emptyState(const char* text, const char* action = nullptr) {
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", text);
+    if (!action) return false;
+    ImGui::SameLine();
+    return ImGui::Button(action);
 }
 
 inline bool actionKindCombo(const char* label, ActionKind& kind) {

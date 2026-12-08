@@ -53,17 +53,10 @@ bool gripHandle(const char* id, float h) {
 
 }  // namespace
 
-void Ui::drawProfilesTab() {
+void Ui::drawProfilesToolbar() {
     Settings& s = ctx_.settings;
-    s.ensureActive();
-    const float fs = ImGui::GetFontSize();
     const std::string loaded = detectAircraft(status_.aircraft);
-    auto label = [&](const std::string& id) {
-        const Catalog* c = ctx_.catalogs.find(id);
-        return c ? c->label() : id;
-    };
-
-    if (ImGui::Button("New profile")) {
+    if (ImGui::Button("New")) {
         Profile created;
         created.name = uniqueProfileName("New profile");
         created.aircraft = !loaded.empty() ? ctx_.catalogs.canonicalId(loaded) : s.ensureActive().aircraft;
@@ -73,6 +66,17 @@ void Ui::drawProfilesTab() {
         profRenameFocus_ = true;
         ctx_.markDirty();
     }
+}
+
+void Ui::drawProfilesTab() {
+    Settings& s = ctx_.settings;
+    s.ensureActive();
+    const float fs = ImGui::GetFontSize();
+    const std::string loaded = detectAircraft(status_.aircraft);
+    auto label = [&](const std::string& id) {
+        const Catalog* c = ctx_.catalogs.find(id);
+        return c ? c->label() : id;
+    };
 
     // Aircraft that several switching profiles want: the first in the list is the one used.
     {
@@ -98,9 +102,9 @@ void Ui::drawProfilesTab() {
     const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_PadOuterX | ImGuiTableFlags_SizingFixedFit;
     if (ImGui::BeginTable("##profiles", 7, flags)) {
         ImGui::TableSetupColumn("##order", ImGuiTableColumnFlags_WidthFixed, fs * 0.9f);
+        ImGui::TableSetupColumn("Auto", ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableSetupColumn("Aircraft", ImGuiTableColumnFlags_WidthStretch, 2.2f);
-        ImGui::TableSetupColumn("Switch automatically", ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableSetupColumn("Theme", ImGuiTableColumnFlags_WidthFixed, fs * 9.0f);
         ImGui::TableSetupColumn("Bindings", ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableSetupColumn("##menu", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFrameHeight());
@@ -121,6 +125,11 @@ void Ui::drawProfilesTab() {
                 if (next >= 0 && next < n) { moveFrom = i; moveTo = next; ImGui::ResetMouseDragDelta(); }
             }
             if (ImGui::IsItemHovered() && !ImGui::IsItemActive()) ImGui::SetTooltip("Drag to change the order");
+
+            // switch automatically
+            ImGui::TableNextColumn();
+            if (ImGui::Checkbox("##auto", &p.autoSwitch)) ctx_.markDirty();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Use this profile when one of its aircraft is loaded");
 
             // name
             ImGui::TableNextColumn();
@@ -245,11 +254,6 @@ void Ui::drawProfilesTab() {
                     else ImGui::TextDisabled("also in %s", shared.c_str());
                 }
             }
-
-            // switch automatically
-            ImGui::TableNextColumn();
-            if (toggleSwitch("##auto", &p.autoSwitch)) ctx_.markDirty();
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Use this profile when one of its aircraft is loaded");
 
             // theme
             ImGui::TableNextColumn();

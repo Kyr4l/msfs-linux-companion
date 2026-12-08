@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
 cmake_minimum_required(VERSION 3.20)
-project(msfs-linux-companion VERSION 0.9.32 LANGUAGES CXX)
+project(msfs-linux-companion VERSION 0.9.33 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
 set(COMPANION_VERSION_FIX "")
@@ -91,6 +91,7 @@ add_executable(msfs-linux-companion
   src/ui/UiVibration.cpp
   src/ui/UiDesktop.cpp
   src/ui/UiMcdu.cpp
+  src/ui/UiPanels.cpp
   src/ui/UiLights.cpp
   src/plugin/PluginManager.cpp
   src/api/GameApi.cpp
@@ -114,6 +115,9 @@ add_executable(msfs-linux-companion
   src/mcdu/McduPagesAirbus.cpp
   src/mcdu/McduProtocol.cpp
   src/mcdu/McduService.cpp
+  src/fcu/FcuProtocol.cpp
+  src/fcu/FcuAircraft.cpp
+  src/fcu/FcuService.cpp
   src/mcdu/Metar.cpp
   src/mcdu/WeatherClient.cpp
   src/util/Http.cpp
@@ -190,7 +194,7 @@ if(COMPANION_BUILD_TESTS)
   add_test(NAME game_api COMMAND game_api)
   # the MCDU protocol and pages, the antiMicroX import and the desktop engine: no hardware, no window
   add_executable(desktop_mcdu tests/desktop_mcdu.cpp src/mcdu/AvionicsPages.cpp src/desktop/AmgpImport.cpp src/desktop/AudioControl.cpp src/desktop/DesktopEngine.cpp src/desktop/DesktopLauncher.cpp src/desktop/ProgressTracker.cpp src/desktop/SdBus.cpp src/mcdu/McduPages.cpp src/mcdu/McduPagesAirbus.cpp src/mcdu/McduProtocol.cpp
-                 src/mcdu/McduSimLink.cpp src/mcdu/Metar.cpp src/mcdu/SystemInfo.cpp src/mcdu/ScreenReader.cpp src/mcdu/GlyphLearn.cpp src/mcdu/McduFont.cpp src/input/Evdev.cpp src/app/Lights.cpp src/app/Paths.cpp src/haptics/WinwingHid.cpp)
+                 src/mcdu/McduSimLink.cpp src/mcdu/Metar.cpp src/mcdu/SystemInfo.cpp src/mcdu/ScreenReader.cpp src/mcdu/GlyphLearn.cpp src/mcdu/McduFont.cpp src/input/Evdev.cpp src/app/Lights.cpp src/app/Paths.cpp src/haptics/WinwingHid.cpp src/fcu/FcuProtocol.cpp)
   # reads captured pop-out pictures (.ppm) with the character samples of this machine: a developer tool, not a test
   add_executable(mcdu_read tests/mcdu_read.cpp src/mcdu/ScreenReader.cpp src/mcdu/GlyphLearn.cpp src/mcdu/McduProtocol.cpp)
   target_include_directories(desktop_mcdu PRIVATE src third_party)
@@ -201,6 +205,11 @@ if(COMPANION_BUILD_TESTS)
   target_link_libraries(desktop_mcdu PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
   target_compile_definitions(desktop_mcdu PRIVATE COMPANION_TEST_FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
   add_test(NAME desktop_mcdu COMMAND desktop_mcdu)
+  # the FCU: its frames against the WINCTRL lists, the display encoding, what the controls do (no hardware)
+  add_executable(fcu_protocol tests/fcu_protocol.cpp src/fcu/FcuProtocol.cpp src/fcu/FcuAircraft.cpp src/haptics/WinwingHid.cpp src/mcdu/McduProtocol.cpp)
+  target_include_directories(fcu_protocol PRIVATE src)
+  target_link_libraries(fcu_protocol PRIVATE Threads::Threads)
+  add_test(NAME fcu_protocol COMMAND fcu_protocol)
   add_executable(flaps_motion tests/flaps_motion.cpp)
   target_include_directories(flaps_motion PRIVATE src)
   add_test(NAME flaps_motion COMMAND flaps_motion)

@@ -484,7 +484,7 @@ void Ui::drawDesktopButton(const input::InputId& button) {
     }
 }
 
-void Ui::drawDesktopTab() {
+void Ui::drawDesktopToolbar() {
     if (!ctx_.desktop) return;
     desktop::Config& cfg = ctx_.settings.desktop;
     const desktop::ServiceStatus st = ctx_.desktop->status();
@@ -493,42 +493,20 @@ void Ui::drawDesktopTab() {
         ctx_.pushDesktopConfig();
         ctx_.markDirty();
     };
-
-    listenForDesktopInput();
-    if (desktopDevice_.empty()) {  // the device that has bindings, else the first one there is
-        if (!cfg.bindings.empty()) desktopDevice_ = cfg.bindings[0].input.device;
-        else if (!devices_.empty()) desktopDevice_ = devices_[0].key;
-    }
-
-    if (toggleSwitch("Desktop controls", &cfg.enabled)) apply();
-    ImGui::SameLine(0, fs);
     if (!st.error.empty()) pill(kRed, st.error.c_str());
     else if (!cfg.enabled) pill(kGrey, "Off");
     else if (st.simRunning) pill(kYellow, "Paused: MSFS running");
     else if (st.controlsActive) pill(kGreen, "Active");
     else pill(kYellow, "Starting");
-
     ImGui::SameLine(0, fs);
-    ImGui::SetNextItemWidth(fs * 16);
-    if (ImGui::BeginCombo("##device", desktopDevice_.empty() ? "No device" : deviceDisplayName(desktopDevice_).c_str())) {
-        for (const auto& d : devices_)
-            if (ImGui::Selectable(tidyDeviceName(d.name).c_str(), d.key == desktopDevice_)) { desktopDevice_ = d.key; desktopHasSelection_ = false; }
-        ImGui::EndCombo();
-    }
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("Desktop controls");
     ImGui::SameLine();
-    if (ImGui::RadioButton("Bound", !desktopShowAll_)) desktopShowAll_ = false;
-    ImGui::SameLine();
-    if (ImGui::RadioButton("All", desktopShowAll_)) desktopShowAll_ = true;
+    if (toggleSwitch("##desktop_on", &cfg.enabled)) apply();
     ImGui::SameLine(0, fs);
-    if (ImGui::Button(desktopListening_ ? "Press or move" : "Detect")) {
-        desktopListening_ = !desktopListening_;
-        desktopBaseline_.clear();
-    }
-    ImGui::SameLine();
     if (ImGui::Button("Import")) ImGui::OpenPopup("desktop_import");
     ImGui::SameLine();
     if (ImGui::Button("Background")) ImGui::OpenPopup("desktop_background");
-
     if (ImGui::BeginPopup("desktop_import")) {
         if (desktopImportPath_.empty()) {
             const char* home = std::getenv("HOME");
@@ -555,9 +533,11 @@ void Ui::drawDesktopTab() {
         ImGui::EndPopup();
     }
     if (ImGui::BeginPopup("desktop_background")) {
-        if (ImGui::Checkbox("Close to tray", &ctx_.settings.closeToTray)) ctx_.markDirty();
+        fieldLabel("Close to tray");
+        if (toggleSwitch("##close_to_tray", &ctx_.settings.closeToTray)) ctx_.markDirty();
         bool autostart = desktop::autostartEnabled();
-        if (ImGui::Checkbox("Start at login", &autostart)) {
+        fieldLabel("Start at login");
+        if (toggleSwitch("##start_at_login", &autostart)) {
             std::string err;
             if (!desktop::setAutostart(autostart, err)) desktopImportError_ = err;
         }
@@ -570,6 +550,35 @@ void Ui::drawDesktopTab() {
             }
         }
         ImGui::EndPopup();
+    }
+}
+
+void Ui::drawDesktopTab() {
+    if (!ctx_.desktop) return;
+    desktop::Config& cfg = ctx_.settings.desktop;
+    const float fs = ImGui::GetFontSize();
+
+    listenForDesktopInput();
+    if (desktopDevice_.empty()) {  // the device that has bindings, else the first one there is
+        if (!cfg.bindings.empty()) desktopDevice_ = cfg.bindings[0].input.device;
+        else if (!devices_.empty()) desktopDevice_ = devices_[0].key;
+    }
+
+    ImGui::SetNextItemWidth(fs * 16);
+    if (ImGui::BeginCombo("##device", desktopDevice_.empty() ? "No device" : deviceDisplayName(desktopDevice_).c_str())) {
+        for (const auto& d : devices_)
+            if (ImGui::Selectable(tidyDeviceName(d.name).c_str(), d.key == desktopDevice_)) { desktopDevice_ = d.key; desktopHasSelection_ = false; }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    {
+        int shown = desktopShowAll_ ? 1 : 0;
+        if (segmented("desktop_shown", {"Bound", "All"}, shown)) desktopShowAll_ = shown == 1;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(desktopListening_ ? "Press or move" : "Detect")) {
+        desktopListening_ = !desktopListening_;
+        desktopBaseline_.clear();
     }
     ImGui::Spacing();
 

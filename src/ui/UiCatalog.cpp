@@ -389,9 +389,10 @@ void Ui::drawCatalogBrowser(const char* id, bool pickMode) {
     ImGui::SameLine();
     ImGui::TextDisabled("%zu entries", currentCatalog().entries.size());
     ImGui::SameLine();
-    if (ImGui::RadioButton("Panels", catalogView_ == CatalogView::Panels)) catalogView_ = CatalogView::Panels;
-    ImGui::SameLine();
-    if (ImGui::RadioButton("List", catalogView_ == CatalogView::List)) catalogView_ = CatalogView::List;
+    {
+        int view = catalogView_ == CatalogView::List ? 1 : 0;
+        if (segmented("catalog_view", {"Panels", "List"}, view)) catalogView_ = view ? CatalogView::List : CatalogView::Panels;
+    }
     if (pickMode) {
         ImGui::SameLine();
         ImGui::Text("Adding to: %s", catalogTargetName(catalogTarget_));
@@ -458,7 +459,9 @@ void Ui::drawCatalogBrowser(const char* id, bool pickMode) {
             else if (sel->kind == "input_event") { ImGui::SameLine(); ImGui::TextColored(kYellow, "Not verified%s%s", sel->note.empty() ? "" : ": ", sel->note.c_str()); }
         }
         if (sel->isCaptainSide() && !sel->firstOfficerApi().empty()) {
-            ImGui::Checkbox("Both sides (L and R)", &catalogBothSides_);
+            fieldLabel("Both sides");
+            toggleSwitch("##both_sides", &catalogBothSides_);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("The captain's and the first officer's (L and R)");
         }
         if (pickMode) {
             if (ImGui::Button("Add to press")) {
@@ -484,35 +487,43 @@ void Ui::drawCatalogBrowser(const char* id, bool pickMode) {
     ImGui::PopID();
 }
 
+void Ui::drawCatalogToolbar() {
+    if (ctx_.catalogs.empty()) return;
+    if (ImGui::Button(cockpitOpen_ ? "Stop finding" : "Find by clicking")) {
+        cockpitOpen_ = !cockpitOpen_;
+        if (!cockpitOpen_ && cockpit_.running()) stopCockpitWatch();
+    }
+    ImGui::SameLine();
+    const Profile* active = ctx_.settings.active();
+    const std::string shown = currentCatalog().aircraft;
+    if (active && shown != active->aircraft) {
+        if (ImGui::Button("Profile's aircraft")) { viewAircraft_.clear(); catalogSelected_ = -1; }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Back to %s", active->aircraft.c_str());
+        ImGui::SameLine();
+    }
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 18);
+    if (ImGui::BeginCombo("##catalog_aircraft", currentCatalog().label().c_str())) {
+        for (const auto& c : ctx_.catalogs) {
+            const bool sel = sim::sameAircraft(c.aircraft, shown);
+            if (ImGui::Selectable(c.label().c_str(), sel)) {
+                viewAircraft_ = (active && sim::sameAircraft(c.aircraft, active->aircraft)) ? std::string() : c.aircraft;
+                catalogSelected_ = -1;
+            }
+        }
+        ImGui::EndCombo();
+    }
+}
+
 void Ui::drawCatalogTab() {
     if (ctx_.catalogs.empty()) {
-        ImGui::TextColored(kYellow, "No catalog loaded");
+        emptyState("No catalog");
         return;
     }
     {
         const Profile* active = ctx_.settings.active();
         const std::string shown = currentCatalog().aircraft;
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Aircraft");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(300);
-        if (ImGui::BeginCombo("##catalog_aircraft", currentCatalog().label().c_str())) {
-            for (const auto& c : ctx_.catalogs) {
-                const bool sel = sim::sameAircraft(c.aircraft, shown);
-                if (ImGui::Selectable(c.label().c_str(), sel)) {
-                    viewAircraft_ = (active && sim::sameAircraft(c.aircraft, active->aircraft)) ? std::string() : c.aircraft;
-                    catalogSelected_ = -1;
-                }
-            }
-            ImGui::EndCombo();
-        }
         if (const std::string caveat = editionCaveat(shown, false); !caveat.empty()) ImGui::TextColored(kYellow, "%s", caveat.c_str());
-        if (active && shown != active->aircraft) {
-            ImGui::SameLine();
-            ImGui::TextColored(kYellow, "Not the profile's aircraft (%s)", active->aircraft.c_str());
-            ImGui::SameLine();
-            if (ImGui::SmallButton("Back")) { viewAircraft_.clear(); catalogSelected_ = -1; }
-        }
+        if (active && shown != active->aircraft) ImGui::TextColored(kYellow, "Not the profile's aircraft (%s)", active->aircraft.c_str());
     }
     {
         // what the sim told us about the aircraft being browsed (any aircraft, not only the loaded one: the lists are cached)
@@ -549,11 +560,6 @@ void Ui::drawCatalogTab() {
                 ImGui::TextColored(kYellow, "Load this aircraft in MSFS to list its controls");
         }
     }
-    if (ImGui::Button(cockpitOpen_ ? "Stop finding" : "Find by clicking")) {
-        cockpitOpen_ = !cockpitOpen_;
-        if (!cockpitOpen_ && cockpit_.running()) stopCockpitWatch();
-    }
-    ImGui::SameLine();
     ImGui::TextDisabled(cockpitOpen_ ? "Click a control in the sim to see its input event." : "Double-click an entry to bind it.");
     if (cockpitOpen_) drawCockpitFinder();
     drawCatalogBrowser("tab", false);

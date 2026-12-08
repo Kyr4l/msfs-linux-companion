@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Kyr4l
 #include "ui/Theme.hpp"
 
+#include <string>
+
 #include <cstdio>
 #include <cstring>
 
@@ -79,6 +81,17 @@ ImVec4 themeSwatch(const char* id, int which) {
 
 float themeUserScale() { return g_userScale; }
 
+namespace {
+Density g_density = Density::Compact;
+}
+Density densityFromId(const char* id) {
+    const std::string s = id ? id : "";
+    return s == "comfortable" ? Density::Comfortable : s == "dense" ? Density::Dense : Density::Compact;
+}
+void setDensity(Density d) { g_density = d; }
+Density density() { return g_density; }
+float labelColumn() { return g_density == Density::Comfortable ? 11.0f : g_density == Density::Compact ? 10.0f : 9.0f; }
+
 void applyTheme(float userScale) { applyTheme(g_dpiScale, userScale); }
 
 void applyTheme(float dpiScale, float userScale) {
@@ -87,11 +100,19 @@ void applyTheme(float dpiScale, float userScale) {
     ImGuiStyle& s = ImGui::GetStyle();
     s = ImGuiStyle();  // from the defaults, so a change of scale does not compound
 
-    s.WindowPadding = ImVec2(14, 12);
-    s.FramePadding = ImVec2(9, 5);
-    s.CellPadding = ImVec2(8, 5);
-    s.ItemSpacing = ImVec2(9, 7);
-    s.ItemInnerSpacing = ImVec2(6, 5);
+    // the spacing of each density (Comfortable is the look of 0.9.32 and before)
+    struct Spacing { ImVec2 window, frame, cell, item, inner; float sepY; };
+    static const Spacing kSpacing[] = {
+        {ImVec2(14, 12), ImVec2(9, 5), ImVec2(8, 5), ImVec2(9, 7), ImVec2(6, 5), 4},  // comfortable
+        {ImVec2(10, 8), ImVec2(8, 3), ImVec2(6, 3), ImVec2(8, 5), ImVec2(5, 4), 3},   // compact
+        {ImVec2(8, 6), ImVec2(6, 2), ImVec2(4, 2), ImVec2(6, 3), ImVec2(4, 3), 2},    // dense
+    };
+    const Spacing& sp = kSpacing[static_cast<int>(g_density)];
+    s.WindowPadding = sp.window;
+    s.FramePadding = sp.frame;
+    s.CellPadding = sp.cell;
+    s.ItemSpacing = sp.item;
+    s.ItemInnerSpacing = sp.inner;
     s.IndentSpacing = 18;
     s.ScrollbarSize = 12;
     s.GrabMinSize = 10;
@@ -108,7 +129,7 @@ void applyTheme(float dpiScale, float userScale) {
     s.FrameBorderSize = 0;
     s.TabBorderSize = 0;
     s.SeparatorTextBorderSize = 1;
-    s.SeparatorTextPadding = ImVec2(0, 4);
+    s.SeparatorTextPadding = ImVec2(0, sp.sepY);
     s.WindowTitleAlign = ImVec2(0.0f, 0.5f);
     s.SelectableTextAlign = ImVec2(0.0f, 0.5f);
 

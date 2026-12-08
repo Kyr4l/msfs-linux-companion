@@ -21,20 +21,20 @@ using namespace uidetail;
 
 // ---------------------------------------------------------------- Devices
 
-void Ui::drawDevicesTab() {
-    if (ImGui::Button("Rescan")) ctx_.input.rescan();
-    ImGui::SameLine();
+void Ui::drawDevicesToolbar() {
     if (auto last = ctx_.engine.lastInput()) {
+        ImGui::AlignTextToFramePadding();
         if (last->id.kind == input::InputKind::Axis)
-            ImGui::Text("Last: %s (%s) %d%%", ctx_.input.describe(last->id).c_str(), deviceDisplayName(last->id.device).c_str(), static_cast<int>(last->axis * 100 + 0.5f));
+            ImGui::TextDisabled("Last: %s (%s) %d%%", ctx_.input.describe(last->id).c_str(), deviceDisplayName(last->id.device).c_str(), static_cast<int>(last->axis * 100 + 0.5f));
         else
-            ImGui::Text("Last: %s (%s) %s", ctx_.input.describe(last->id).c_str(), deviceDisplayName(last->id.device).c_str(), last->pressed ? "pressed" : "released");
-    } else {
-        ImGui::TextDisabled("No input yet");
+            ImGui::TextDisabled("Last: %s (%s) %s", ctx_.input.describe(last->id).c_str(), deviceDisplayName(last->id.device).c_str(), last->pressed ? "pressed" : "released");
+        ImGui::SameLine();
     }
-    if (devices_.empty()) {
-        ImGui::TextColored(kYellow, "No devices found");
-    }
+    if (ImGui::Button("Rescan")) ctx_.input.rescan();
+}
+
+void Ui::drawDevicesTab() {
+    if (devices_.empty() && emptyState("No devices", "Rescan")) ctx_.input.rescan();
     const float fs = ImGui::GetFontSize();
     const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
     // Stays on the current line when an item of this width still fits before the right edge, else starts a new line.

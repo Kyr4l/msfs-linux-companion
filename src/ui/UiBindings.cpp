@@ -261,10 +261,10 @@ void Ui::drawCutoffZone() {
 
     // reverse thrust
     bool shared = !r.others.empty();
-    fieldLabel("");
-    ImGui::Checkbox("Only on the ground", &r.groundOnly);
-    fieldLabel("");
-    if (ImGui::Checkbox("Shared with levers", &shared)) {
+    fieldLabel("Only on the ground");
+    toggleSwitch("##ground_only", &r.groundOnly);
+    fieldLabel("Shared with levers");
+    if (toggleSwitch("##shared", &shared)) {
         r.others.clear();
         if (shared) r.others = sharedLevers();
     }
@@ -362,10 +362,11 @@ void Ui::drawDetentOptions() {
     if (ImGui::SmallButton(ok ? "Recalibrate" : "Calibrate")) openCalibration(draft_.input);
 
     fieldLabel("Range");
-    if (ImGui::RadioButton("Idle to max gate", d.top == LeverTop::Max)) d.top = LeverTop::Max;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Afterburner zone stays at max");
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Idle to end", d.top == LeverTop::Full)) d.top = LeverTop::Full;
+    {
+        int top = d.top == LeverTop::Full ? 1 : 0;
+        if (segmented("lever_top", {"Idle to max gate", "Idle to end"}, top)) d.top = top ? LeverTop::Full : LeverTop::Max;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Idle to max gate: the afterburner zone stays at max");
+    }
 
     drawLeverRecipes(cal);
 
@@ -479,17 +480,21 @@ void Ui::drawAxisOptions() {
     ImGui::ProgressBar(now < 0 ? 0.0f : now, ImVec2(fs * 26, 0), overlay);
 
     fieldLabel("Mode");
-    if (ImGui::RadioButton("Value", c.mode == AxisMode::Value)) c.mode = AxisMode::Value;
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Steps", c.mode == AxisMode::Steps)) { c.mode = AxisMode::Steps; c.detents.enabled = false; }
+    {
+        int mode = c.mode == AxisMode::Steps ? 1 : 0;
+        if (segmented("axis_mode", {"Value", "Steps"}, mode)) {
+            c.mode = mode ? AxisMode::Steps : AxisMode::Value;
+            if (mode) c.detents.enabled = false;
+        }
+    }
     if (!gates) {  // a calibrated lever with gates is read the right way round by its calibration
-        ImGui::SameLine();
-        ImGui::Checkbox("Invert", &c.invert);
+        fieldLabel("Invert");
+        toggleSwitch("##invert", &c.invert);
     }
 
     if (c.mode == AxisMode::Value) {
-        fieldLabel("Throttle");
-        if (ImGui::Checkbox("Gates", &c.detents.enabled) && c.detents.enabled) {
+        fieldLabel("Gates");
+        if (toggleSwitch("##gates", &c.detents.enabled) && c.detents.enabled) {
             // switched on for the first time: idle to the end with the range of the event, not the old F/A-18E numbers
             const AxisDetents fresh;
             if (c.detents.outCutoff == fresh.outCutoff && c.detents.outIdle == fresh.outIdle && c.detents.outMil == fresh.outMil && c.detents.stages.empty())
@@ -546,16 +551,20 @@ void Ui::drawAxisOptions() {
     // the rarely changed settings
     if (ImGui::TreeNode("More")) {
         if (!gates) {
-            float from = static_cast<float>(c.inMin * 100.0), to = static_cast<float>(c.inMax * 100.0);
-            ImGui::SetNextItemWidth(fs * 8);
-            if (ImGui::SliderFloat("Min travel (%)", &from, 0.0f, 98.0f, "%.0f")) c.inMin = std::min<double>(from / 100.0, c.inMax - 0.02);
-            ImGui::SetNextItemWidth(fs * 8);
-            if (ImGui::SliderFloat("Max travel (%)", &to, 2.0f, 100.0f, "%.0f")) c.inMax = std::max<double>(to / 100.0, c.inMin + 0.02);
+            int from = static_cast<int>(std::lround(c.inMin * 100.0)), to = static_cast<int>(std::lround(c.inMax * 100.0));
+            fieldLabel("Min travel");
+            if (sliderField("min_travel", &from, 0, 98, "%", fs * 8, 1)) c.inMin = std::min<double>(from / 100.0, c.inMax - 0.02);
+            fieldLabel("Max travel");
+            if (sliderField("max_travel", &to, 2, 100, "%", fs * 8, 1)) c.inMax = std::max<double>(to / 100.0, c.inMin + 0.02);
         }
         if (c.mode == AxisMode::Value) {
-            ImGui::Checkbox("Round to integers", &c.integer);
+            fieldLabel("Round to integers");
+            toggleSwitch("##integer", &c.integer);
+            fieldLabel("Min interval");
             ImGui::SetNextItemWidth(fs * 6);
-            ImGui::InputInt("Min interval (ms)", &c.minIntervalMs, 0, 0);
+            ImGui::InputInt("##min_interval", &c.minIntervalMs, 0, 0);
+            ImGui::SameLine();
+            ImGui::TextDisabled("ms");
             c.minIntervalMs = std::clamp(c.minIntervalMs, 5, 1000);
         }
         ImGui::TreePop();
@@ -625,10 +634,11 @@ bool Ui::bindingMatches(const Binding& b, const std::vector<std::string>& words)
     return matchesAll(std::move(text), words);
 }
 
-void Ui::drawBindingsTab() {
+void Ui::drawBindingsToolbar() {
     Settings& s = ctx_.settings;
     Profile& p = s.ensureActive();
-
+    if (ImGui::Button("Add binding")) openEditor(-1);
+    ImGui::SameLine(0, ImGui::GetFontSize());
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted("Profile");
     ImGui::SameLine();
@@ -650,10 +660,10 @@ void Ui::drawBindingsTab() {
         const std::string det = detectAircraft(status_.aircraft);
         if (!det.empty()) newProfileAircraft_ = det;
         renamingProfile_ = false;
-        ImGui::OpenPopup("profile_name");
+        bindingsPopup_ = "profile_name";
     }
     ImGui::SameLine();
-    if (ImGui::Button("Manage profiles...")) page_ = "Profiles";
+    if (ImGui::Button("Profiles")) page_ = "Profiles";
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Aircraft of each profile, automatic switching, themes");
     ImGui::SameLine(0, ImGui::GetFontSize() * 0.3f);
     if (dotsButton("##profile_more")) ImGui::OpenPopup("profile_menu");
@@ -673,8 +683,18 @@ void Ui::drawBindingsTab() {
             ImGui::EndPopup();
         }
         // opened here, outside the menu, where their BeginPopup below looks for them
-        if (rename) { newProfileName_ = p.name; renamingProfile_ = true; ImGui::OpenPopup("profile_name"); }
-        if (remove) ImGui::OpenPopup("confirm_delete_profile");
+        if (rename) { newProfileName_ = p.name; renamingProfile_ = true; bindingsPopup_ = "profile_name"; }
+        if (remove) bindingsPopup_ = "confirm_delete_profile";
+    }
+}
+
+void Ui::drawBindingsTab() {
+    Settings& s = ctx_.settings;
+    Profile& p = s.ensureActive();
+
+    if (!bindingsPopup_.empty()) {  // asked for by the toolbar, opened here where the popup is
+        ImGui::OpenPopup(bindingsPopup_.c_str());
+        bindingsPopup_.clear();
     }
     if (ImGui::BeginPopup("profile_name")) {
         ImGui::InputText("Name", &newProfileName_);
@@ -757,19 +777,14 @@ void Ui::drawBindingsTab() {
             if (ImGui::SmallButton("Fix")) ctx_.fixAxisRanges(prof);
         }
     }
-    ImGui::Separator();
-    if (ImGui::Button("Add binding")) openEditor(-1);
-    ImGui::SameLine();
     {   // how the list is arranged: one list, grouped, sorted automatically, or in the order made by dragging rows
         if (ImGui::Button("View")) ImGui::OpenPopup("bindings_view");
         if (ImGui::BeginPopup("bindings_view")) {
-            ImGui::TextDisabled("Group by");
             int pick = static_cast<int>(s.bindingsGroupBy);
-            const char* options[] = {"None", "Device", "Input type", "My groups"};
-            for (int i = 0; i < 4; ++i)
-                if (ImGui::RadioButton(options[i], pick == i)) { s.bindingsGroupBy = static_cast<BindingsGroupBy>(i); ctx_.dirty = true; }
-            ImGui::Separator();
-            if (ImGui::Checkbox("Sort", &s.bindingsAutoSort)) ctx_.dirty = true;
+            fieldLabel("Group by");
+            if (segmented("group_by", {"None", "Device", "Input type", "My groups"}, pick)) { s.bindingsGroupBy = static_cast<BindingsGroupBy>(pick); ctx_.dirty = true; }
+            fieldLabel("Sort");
+            if (toggleSwitch("##sort", &s.bindingsAutoSort)) ctx_.dirty = true;
             if (s.bindingsGroupBy == BindingsGroupBy::Custom) {
                 ImGui::Separator();
                 if (ImGui::Button("Auto-group")) {
@@ -794,15 +809,8 @@ void Ui::drawBindingsTab() {
     };
     const float fsz = ImGui::GetFontSize();
     {   // what the list shows
-        const char* names[] = {"All", "Bound twice"};
-        const char* keys[] = {"", "twice"};
-        for (int k = 0; k < 2; ++k) {
-            if (k) ImGui::SameLine(0, fsz * 0.3f);
-            const bool on = bindingsFilter_ == keys[k];
-            if (on) ImGui::PushStyleColor(ImGuiCol_Button, ui::palette::kAccentSoft);
-            if (ImGui::SmallButton(names[k])) bindingsFilter_ = keys[k];
-            if (on) ImGui::PopStyleColor();
-        }
+        ImGui::SameLine();
+        segmented("bindings_shown", {std::pair<const char*, const char*>{"", "All"}, {"twice", "Bound twice"}}, bindingsFilter_);
         const size_t warned = static_cast<size_t>(std::count_if(twice.begin(), twice.end(), [](const DoubleBinding& d) { return !d.ignored; }));
         if (warned > 0) {
             ImGui::SameLine(0, fsz);
@@ -1226,31 +1234,43 @@ void Ui::drawBindingEditor() {
     ImGui::SeparatorText("Options");
     if (draft_.input.kind == input::InputKind::Button) {
         bool hold = draft_.holdMs > 0;
-        if (ImGui::Checkbox("Hold to trigger", &hold)) draft_.holdMs = hold ? 1200 : 0;
+        fieldLabel("Hold to trigger");
+        if (toggleSwitch("##hold", &hold)) draft_.holdMs = hold ? 1200 : 0;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Runs only when held this long. A shorter press does nothing.");
         if (hold) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(fs * 6);
-            ImGui::InputInt("Time (ms)##hold", &draft_.holdMs, 100, 500);
+            ImGui::InputInt("##hold_ms", &draft_.holdMs, 100, 500);
+            ImGui::SameLine();
+            ImGui::TextDisabled("ms");
             draft_.holdMs = std::clamp(draft_.holdMs, 100, 10000);
         }
     }
     if (draft_.input.kind == input::InputKind::Button) {
-        ImGui::Checkbox("Ignore \"bound twice\"", &draft_.allowTwice);
+        fieldLabel("Ignore \"bound twice\"");
+        toggleSwitch("##allow_twice", &draft_.allowTwice);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Your MSFS control profile also uses this button.\nTick it when both actions are wanted: it stays under Bound twice,\nwith a grey dot, and Home no longer warns about it.");
     }
-    if (!isAxis) ImGui::Checkbox("Repeat while held", &draft_.repeat);
+    if (!isAxis) {
+        fieldLabel("Repeat while held");
+        toggleSwitch("##repeat", &draft_.repeat);
+    }
     if (!isAxis && draft_.repeat) {
-        ImGui::SameLine();
+        fieldLabel("Delay");
         ImGui::SetNextItemWidth(fs * 6);
-        ImGui::InputInt("Delay (ms)", &draft_.repeatDelayMs);
+        ImGui::InputInt("##repeat_delay", &draft_.repeatDelayMs);
         ImGui::SameLine();
+        ImGui::TextDisabled("ms");
+        fieldLabel("Interval");
         ImGui::SetNextItemWidth(fs * 6);
-        ImGui::InputInt("Interval (ms)", &draft_.repeatIntervalMs);
+        ImGui::InputInt("##repeat_interval", &draft_.repeatIntervalMs);
+        ImGui::SameLine();
+        ImGui::TextDisabled("ms");
         draft_.repeatDelayMs = std::max(0, draft_.repeatDelayMs);
         draft_.repeatIntervalMs = std::max(10, draft_.repeatIntervalMs);
     }
-    ImGui::Checkbox("Enabled", &draft_.enabled);
+    fieldLabel("Enabled");
+    toggleSwitch("##enabled", &draft_.enabled);
 
     ImGui::Separator();
     const bool canSave = !draft_.input.device.empty();

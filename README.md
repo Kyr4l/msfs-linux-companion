@@ -55,11 +55,18 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 * League of Legends, through a plugin (`plugins/league`): your live game's players (rank, mastery, recent games), your history,
   LP, mastery, a watch list and server status, from Riot's web API with your own key.
 
+### WINCTRL FCU (not tried on a unit yet)
+* In flight: the A32NX's FCU, the iniBuilds Airbuses' and any other aircraft's autopilot, displays and lamps included.
+* On the desktop: PC load and temperatures, a clock and a timer on the displays; mic mute, deafen and media on the buttons.
+* Its brightness follows the MCDU's light sensor, with an offset. See [docs/FCU.md](docs/FCU.md).
+
 ### And also
 * **Vibration** for Winwing URSA MINOR devices, from flight data, helicopter rotors included.
 * **Cockpit catalogs** to pick controls from, and **guides**: step-by-step procedures, with the steps the sim confirms ticked.
 * **Desktop controls**: joysticks as mouse and keyboard while the sim is not running; tray icon; start at login.
-* **Plugins** for new aircraft, tabs and commands. **Themes**, flight-deck ones included.
+* **Plugins** for new aircraft, tabs and commands. **Themes**, flight-deck ones included, and three densities (Comfortable,
+  Compact, Dense).
+* The MCDU and the FCU are set up on one **EFIS** page; each settings page keeps its changes until you press **Save**.
 * Wayland or X11, or `--headless`. About 0.2 % of one core next to a running sim.
 
 | | |
@@ -69,7 +76,7 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 | ![Guide](docs/screenshots/guide.png) | ![Vibration](docs/screenshots/vibration.png) |
 | **Guides**: a step of the A32NX start-up, with the control lit | **Vibration**: rules that drive the Winwing motors |
 | ![MCDU](docs/screenshots/mcdu.png) | ![Profiles](docs/screenshots/profiles.png) |
-| **MCDU**: the PC status page in the Airbus layout | **Profiles**: one per aircraft family, switched automatically |
+| **EFIS**: the MCDU's PC status page in the Airbus layout, and its settings | **Profiles**: one per aircraft family, switched automatically |
 
 ## Hardware
 
@@ -79,6 +86,7 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 | WINCTRL URSA MINOR Combat Throttle | ✓ | ✓ | ✓ colours, dynamic B keys | lever gates |
 | WINCTRL URSA MINOR Fighter Stick R | ✓ | ✓ | ✓ backlight, dynamic | |
 | WINCTRL MCDU | | | ✓ brightness | screen and keys |
+| WINCTRL 32 FCU (not tried yet) | | | ✓ brightness, lamps | displays, knobs and buttons |
 
 What was checked on the real devices, and what was not: [docs/TESTED.md](docs/TESTED.md).
 
@@ -163,6 +171,7 @@ Details, command-line options and upgrading: [docs/INSTALL.md](docs/INSTALL.md).
 | [Throttle calibration](docs/THROTTLE.md) | gates, ranges, stages, recipes, reverse thrust |
 | [Lights](docs/LIGHTS.md) | colours, dynamic lights, and how to describe a device's lights in one shareable file |
 | [Desktop controls and MCDU](docs/MCDU.md) | joystick to mouse and keyboard, tray, start at login, the WINCTRL MCDU |
+| [FCU](docs/FCU.md) | the WINCTRL 32 FCU in flight and on the desktop |
 | [Vibration](docs/VIBRATION.md) | how the Winwing motors are driven, supported devices |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | device permissions (udev), session logs when the sim crashes |
 | [What was tested](docs/TESTED.md) | what was checked on real hardware and aircraft, and what was not |

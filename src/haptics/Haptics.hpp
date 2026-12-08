@@ -27,6 +27,7 @@ namespace lr::haptics {
 struct RuleConfig {
     bool enabled = true;
     float gain = 1.0f;
+    bool operator==(const RuleConfig&) const = default;
 };
 
 struct RuleInfo {
@@ -53,6 +54,7 @@ struct HapticsOutputFrame {
 struct DeviceConfig {
     bool enabled = true;
     WinwingIdentity identity;  // unknown fields (-1) fall back to the built-in defaults
+    bool operator==(const DeviceConfig&) const = default;
 };
 
 struct HapticsConfig {

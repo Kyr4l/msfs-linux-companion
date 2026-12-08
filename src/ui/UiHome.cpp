@@ -63,7 +63,7 @@ void drawIcon(ImDrawList* dl, const char* page, ImVec2 p, float s, ImU32 c) {
         dl->AddRect(P(0.1f, 0.18f), P(0.9f, 0.7f), c, s * 0.06f, 0, t);
         dl->AddLine(P(0.5f, 0.7f), P(0.5f, 0.86f), c, t);
         dl->AddLine(P(0.3f, 0.86f), P(0.7f, 0.86f), c, t);
-    } else if (n == "MCDU") {  // a screen above a keypad
+    } else if (n == "EFIS") {  // a screen above a keypad (the MCDU)
         dl->AddRect(P(0.2f, 0.08f), P(0.8f, 0.92f), c, s * 0.06f, 0, t);
         dl->AddRect(P(0.3f, 0.18f), P(0.7f, 0.48f), c, 0.0f, 0, t);
         for (float y : {0.62f, 0.78f})
@@ -144,7 +144,7 @@ void Ui::drawRail() {
     item("Vibration", "Vibrate", "");
     item("Lights", "Lights", "");
     item("Desktop", "Desktop", "");
-    item("MCDU", "MCDU", "");
+    item("EFIS", "EFIS", "");
     if (ctx_.plugins)
         for (const auto& h : ctx_.plugins->tabs()) {
             const std::string shortName = h.name.size() > 8 ? h.name.substr(0, 7) + "." : h.name;
@@ -297,7 +297,7 @@ void Ui::drawHomeTab() {
     endCard();
 
     ImGui::Spacing();
-    sectionLabel("NEEDS A LOOK");
+    ImGui::SeparatorText("Needs a look");
     struct Item { ImVec4 c; std::string title, text, button; int what; std::string arg; };
     std::vector<Item> items;
     if (!loadedId.empty() && !fits) {
@@ -316,7 +316,7 @@ void Ui::drawHomeTab() {
         items.push_back({kRed, std::to_string(twice.size()) + (twice.size() == 1 ? " button bound twice" : " buttons bound twice"),
                          "your MSFS control profile \"" + twice[0].msfsProfile + "\" also uses button" + (twice.size() == 1 ? " " : "s ") + which, "Show", 3, "twice"});
     }
-    if (items.empty()) ImGui::TextDisabled("Nothing: everything looks fine.");
+    if (items.empty()) emptyState("None");
     for (size_t i = 0; i < items.size(); ++i) {
         const Item& it = items[i];
         ImGui::PushID(static_cast<int>(i));

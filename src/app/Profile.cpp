@@ -489,6 +489,7 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
         s.guideAutodetect = j.value("guide_autodetect", s.guideAutodetect);
         if (j.contains("ui_scale") && j["ui_scale"].is_number()) s.uiScale = std::clamp(j["ui_scale"].get<double>(), 0.75, 2.0);
         if (j.contains("ui_theme") && j["ui_theme"].is_string()) s.uiTheme = j["ui_theme"].get<std::string>();
+        if (j.contains("ui_density") && j["ui_density"].is_string()) s.uiDensity = j["ui_density"].get<std::string>();
         s.themeFromProfile = j.contains("theme_from_profile") && j["theme_from_profile"].is_boolean() && j["theme_from_profile"].get<bool>();
         s.activeProfile = j.value("active_profile", "");
         if (j.contains("bindings_view") && j["bindings_view"].is_object()) {
@@ -594,6 +595,35 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 }
                 if (!b.input.device.empty() && !b.outputs.empty()) s.desktop.bindings.push_back(std::move(b));
             }
+        }
+        if (j.contains("fcu") && j["fcu"].is_object()) {
+            const json& f = j["fcu"];
+            desktop::FcuConfig& c = s.fcu;
+            auto text = [&f](const char* key, std::string& out) {
+                if (const auto it = f.find(key); it != f.end() && it->is_string()) out = it->get<std::string>();
+            };
+            if (const auto it = f.find("flight_off"); it != f.end() && it->is_array()) {
+                c.flightOff.clear();
+                for (const auto& v : *it)
+                    if (v.is_string() && c.flightOff.size() < 64) c.flightOff.push_back(v.get<std::string>());
+            }
+            c.flightDisplays = f.value("flight_displays", c.flightDisplays);
+            text("spd_shows", c.spdShows), text("hdg_shows", c.hdgShows), text("alt_shows", c.altShows), text("vs_shows", c.vsShows);
+            text("spd_knob", c.spdKnob), text("hdg_knob", c.hdgKnob), text("alt_knob", c.altKnob), text("vs_knob", c.vsKnob);
+            if (const auto it = f.find("buttons"); it != f.end() && it->is_object()) {
+                c.buttons.clear();
+                for (const auto& [id, fn] : it->items())
+                    if (fn.is_string() && c.buttons.size() < 64) c.buttons.emplace_back(id, fn.get<std::string>());
+            }
+            c.followMcdu = f.value("follow_mcdu", c.followMcdu);
+            c.backlightOffset = std::clamp(f.value("backlight_offset", c.backlightOffset), -50, 50);
+            c.screenOffset = std::clamp(f.value("screen_offset", c.screenOffset), -50, 50);
+            c.lightsOffset = std::clamp(f.value("lights_offset", c.lightsOffset), -50, 50);
+            c.backlightPercent = std::clamp(f.value("backlight_percent", c.backlightPercent), 0, 100);
+            c.screenPercent = std::clamp(f.value("screen_percent", c.screenPercent), 0, 100);
+            c.lightsPercent = std::clamp(f.value("lights_percent", c.lightsPercent), 0, 100);
+            text("switch_button", c.switchButton);
+            c.switchHold = f.value("switch_hold", c.switchHold);
         }
         if (j.contains("mcdu") && j["mcdu"].is_object()) {
             const json& m = j["mcdu"];
@@ -747,7 +777,7 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
     json calibrations = json::array();
     for (const auto& c : s.calibrations) calibrations.push_back(toJson(c));
     json j{{"version", kConfigVersion}, {"host", s.host}, {"port", s.port}, {"auto_connect", s.autoConnect}, {"guide_autodetect", s.guideAutodetect},
-           {"ui_scale", finiteOr0(s.uiScale)}, {"ui_theme", s.uiTheme}, {"theme_from_profile", s.themeFromProfile}, {"active_profile", s.activeProfile}, {"profiles", profiles}, {"calibrations", calibrations},
+           {"ui_scale", finiteOr0(s.uiScale)}, {"ui_theme", s.uiTheme}, {"ui_density", s.uiDensity}, {"theme_from_profile", s.themeFromProfile}, {"active_profile", s.activeProfile}, {"profiles", profiles}, {"calibrations", calibrations},
            {"bindings_view", {{"group_by", s.bindingsGroupBy == BindingsGroupBy::Device ? "device" : s.bindingsGroupBy == BindingsGroupBy::InputType ? "type" : s.bindingsGroupBy == BindingsGroupBy::Custom ? "custom" : "none"}, {"auto_sort", s.bindingsAutoSort}}},
            {"haptics", {{"enabled", s.haptics.enabled}, {"master", finiteOr0(s.haptics.master)}, {"rules", rules}, {"devices", devices}}}};
     if (!s.disabledPlugins.empty() || !s.pluginSettings.empty()) {  // left out when there is nothing: files without plugins stay as before
@@ -784,6 +814,18 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
                                      {"sensitivity", finiteOr0(b.sensitivity)}});
         }
         j["desktop"] = json{{"enabled", s.desktop.enabled}, {"imported_from", s.desktop.importedFrom}, {"bindings", bindingsJ}};
+    }
+    if (!s.fcu.isDefault()) {
+        const desktop::FcuConfig& c = s.fcu;
+        json buttons = json::object();
+        for (const auto& [id, fn] : c.buttons) buttons[id] = fn;
+        j["fcu"] = json{{"flight_off", c.flightOff}, {"flight_displays", c.flightDisplays},
+                        {"spd_shows", c.spdShows}, {"hdg_shows", c.hdgShows}, {"alt_shows", c.altShows}, {"vs_shows", c.vsShows},
+                        {"spd_knob", c.spdKnob}, {"hdg_knob", c.hdgKnob}, {"alt_knob", c.altKnob}, {"vs_knob", c.vsKnob},
+                        {"buttons", std::move(buttons)}, {"follow_mcdu", c.followMcdu},
+                        {"backlight_offset", c.backlightOffset}, {"screen_offset", c.screenOffset}, {"lights_offset", c.lightsOffset},
+                        {"backlight_percent", c.backlightPercent}, {"screen_percent", c.screenPercent}, {"lights_percent", c.lightsPercent},
+                        {"switch_button", c.switchButton}, {"switch_hold", c.switchHold}};
     }
     if (!s.mcdu.isDefault()) {
         auto shortcutList = [](const std::vector<desktop::Shortcut>& list) {

@@ -51,7 +51,18 @@ DesktopService::DesktopService(sim::SimBridge& bridge, app::Engine& engine, hapt
           [this](const std::vector<std::string>& codes) { bridge_.watchLVars(codes, "mcdu-avionics"); },
           [this](const std::string& code) { return bridge_.lvarValue(code); },
           [this](bool on) { bridge_.setWaypointsWanted(on); },
-          [this] { return bridge_.waypoints(); }}) {
+          [this] { return bridge_.waypoints(); }}),
+      fcu_(fcu::FcuService::Hooks{
+          [this](const std::string& code) {
+              app::Action a;
+              a.kind = app::ActionKind::CalcCode;
+              a.name = code;
+              simEngine_.fire({a}, "FCU");
+          },
+          [this](const std::vector<std::string>& codes) { bridge_.watchLVars(codes, "fcu"); },
+          [this](const std::string& code) { return bridge_.lvarValue(code); },
+          [this](mcdu::Key k) { mcdu_.pressKey(k); },
+          [this] { return fcu::McduLevels{mcduScreen_.load(), mcduKeys_.load(), mcduLeds_.load()}; }}) {
     mcdu_.setApi(&api_);
     api_.setOnChange([this] { mcdu_.notifyApi(); });
 }
@@ -64,6 +75,7 @@ void DesktopService::stop() {
         if (stopped_) return;
         stopped_ = true;
     }
+    fcu_.stop();
     mcdu_.stop();
     api_.setOnChange(nullptr);
     api_.stop();
@@ -78,9 +90,10 @@ void DesktopService::setKeypads(std::vector<std::pair<std::string, std::string>>
     prefixes_ = std::move(prefixes);
 }
 
-void DesktopService::configure(const Config& cfg, const McduConfig& mcdu) {
+void DesktopService::configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu) {
     engine_.setBindings(cfg.bindings);
     mcdu_.configure(mcdu);
+    fcu_.configure(fcu, mcdu.commsApp);
     std::lock_guard<std::mutex> lock(m_);
     enabled_ = cfg.enabled;
     nextPoll_ = Clock::time_point{};  // a switch takes effect now, not in a second
@@ -176,9 +189,22 @@ void DesktopService::poll() {
     mcdu_.setSim(sim);
     mcdu_.setDevice(unit.first, unit.second);
 
+    // the FCU: the FlyByWire A32NX has its own events and variables, the iniBuilds Airbuses theirs, any other aircraft the standard ones
+    fcu::SimState fsim;
+    fsim.active = simUp;
+    fsim.aircraft = sim.aircraft;
+    if (sim.simBridge) fsim.kind = fcu::AircraftKind::FlyByWire;
+    else if (sim.iniBuildsKeys) fsim.kind = fcu::AircraftKind::IniBuilds;
+    fcu_.setSim(fsim);
+    const auto fcuUnit = winwing_.fcuDevice();
+    fcu_.setDevice(fcuUnit.first, fcuUnit.second);
+
     // The virtual keyboard of the MCDU's pages: there before the first key (a new device takes the desktop a moment to notice), gone while
     // the aircraft has the unit (back while the switch key gives the desktop pages the unit in flight).
     const auto mcduStatus = mcdu_.status();
+    mcduScreen_ = mcduStatus.deviceOpen ? mcduStatus.screenLevelPercent : -1;
+    mcduKeys_ = mcduStatus.keysLevelPercent;
+    mcduLeds_ = mcduStatus.ledLevelPercent;
     const bool wantTap = mcduStatus.running && (!simUp || mcduStatus.desktopInSim);
     {
         std::lock_guard<std::mutex> lock(tapMutex_);

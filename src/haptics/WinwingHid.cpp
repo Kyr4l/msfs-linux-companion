@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kyr4l
 #include "haptics/WinwingHid.hpp"
+#include "fcu/FcuProtocol.hpp"
 #include "mcdu/McduProtocol.hpp"
 #include "util/Isolated.hpp"
 
@@ -546,7 +547,7 @@ void WinwingHidManager::rescan() {
     DIR* dir = opendir("/sys/class/hidraw");
     if (!dir) { scans_++; return; }  // no hidraw class (a sandbox): nothing to find, but the scan is done
     std::vector<std::string> seen;
-    std::pair<std::string, uint16_t> mcdu{"", 0};
+    std::pair<std::string, uint16_t> mcdu{"", 0}, fcu{"", 0};
     while (dirent* e = readdir(dir)) {
         if (strncmp(e->d_name, "hidraw", 6) != 0) continue;
         const std::string sys = std::string("/sys/class/hidraw/") + e->d_name + "/device/uevent";
@@ -557,6 +558,10 @@ void WinwingHidManager::rescan() {
         if (sscanf(uevent.c_str() + p, "HID_ID=%x:%x:%x", &bus, &vid, &pid) != 3 || vid != WINWING_VID) continue;
         if (mcdu::isMcduProduct(static_cast<uint16_t>(pid))) {  // the discovery frames below are not for this panel
             mcdu = {std::string("/dev/") + e->d_name, static_cast<uint16_t>(pid)};
+            continue;
+        }
+        if (fcu::isFcuProduct(static_cast<uint16_t>(pid))) {  // the FCU too: fcu/FcuService.hpp drives it
+            fcu = {std::string("/dev/") + e->d_name, static_cast<uint16_t>(pid)};
             continue;
         }
         std::string name = "Winwing device";
@@ -603,6 +608,7 @@ void WinwingHidManager::rescan() {
     }
     closedir(dir);
     mcdu_ = mcdu;
+    fcu_ = fcu;
     for (size_t i = 0; i < devs_.size();) {
         if (std::find(seen.begin(), seen.end(), devs_[i].info.path) == seen.end()) {
             if (devs_[i].fd >= 0) ::close(devs_[i].fd);
@@ -618,6 +624,11 @@ void WinwingHidManager::rescan() {
 std::pair<std::string, uint16_t> WinwingHidManager::mcduDevice() const {
     std::lock_guard<std::mutex> lock(m_);
     return mcdu_;
+}
+
+std::pair<std::string, uint16_t> WinwingHidManager::fcuDevice() const {
+    std::lock_guard<std::mutex> lock(m_);
+    return fcu_;
 }
 
 bool WinwingHidManager::isOpen(const std::string& key) const {

@@ -200,34 +200,44 @@ void Ui::drawKeypad(const Keypad& pad, const std::vector<std::string>& sequence)
     ImGui::Dummy(size);
 }
 
-void Ui::drawGuidesTab() {
-    if (ctx_.guides.empty()) {
-        ImGui::TextDisabled("No guides");
-        return;
-    }
+const Guide* Ui::currentGuide() {
+    if (ctx_.guides.empty()) return nullptr;
     const Guide* g = ctx_.guideFor(guideAircraft_);
     if (!g) {
         g = ctx_.guideFor(ctx_.settings.ensureActive().aircraft);  // follow the active profile until the user picks one
         if (!g) g = &ctx_.guides.front();
         guideAircraft_ = g->aircraft;
     }
+    return g;
+}
+
+void Ui::drawGuidesToolbar() {
+    const Guide* g = currentGuide();
+    if (!g) return;
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Aircraft");
+    ImGui::TextUnformatted("Auto-answer");
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 22);
+    if (toggleSwitch("##auto_answer", &ctx_.settings.guideAutodetect)) ctx_.markDirty();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Answer the questions the simulator can answer");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 18);
     if (ImGui::BeginCombo("##guideAircraft", g->title.c_str())) {
         for (const auto& o : ctx_.guides)
             if (ImGui::Selectable(o.title.c_str(), sim::sameAircraft(o.aircraft, g->aircraft)) && !sim::sameAircraft(o.aircraft, g->aircraft)) {
                 guideAircraft_ = o.aircraft;
                 guideRun_ = GuideRun{};
                 guideTicked_.clear();
-                g = &o;
             }
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
-    if (ImGui::Checkbox("Auto-answer", &ctx_.settings.guideAutodetect)) ctx_.markDirty();
-    ImGui::Separator();
+}
+
+void Ui::drawGuidesTab() {
+    const Guide* g = currentGuide();
+    if (!g) {
+        emptyState("No guides");
+        return;
+    }
 
     const Catalog* cat = ctx_.catalogFor(g->aircraft);
     if (cat && !sim::sameAircraft(cat->aircraft, g->aircraft)) cat = nullptr;  // never show another aircraft's panels
@@ -249,8 +259,7 @@ void Ui::drawGuidesTab() {
             ImGui::PopTextWrapPos();
             ImGui::Spacing();
         }
-        ImGui::TextDisabled("Topics");
-        ImGui::Spacing();
+        ImGui::SeparatorText("Topics");
         const float w = std::min(ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * 34);
         for (const auto& t : g->topics) {
             ImGui::PushID(t.id.c_str());

@@ -140,16 +140,51 @@ private:
     void drawLogTab();
     void drawSettingsTab();
     void drawPluginsSection();
-    bool pluginsChanged_ = false;  // a plugin was switched on or off: takes effect at the next start
-    // Settings > Game API: edited here, highlighted while changed, applied by one Save
+    // The Settings page: edited here (the look shows at once while the page is shown), changed ones framed, kept by one Save
+    struct SettingsDraft {
+        double uiScale = 1.0;
+        desktop::TrayIcon trayIcon = desktop::TrayIcon::Colour;
+        std::string uiTheme, uiDensity;
+        bool themeFromProfile = false;
+        std::string host;
+        int port = 0;
+        bool autoConnect = true;
+        std::vector<std::string> disabledPlugins;  // sorted
+        bool operator==(const SettingsDraft&) const = default;
+    };
+    SettingsDraft settingsDraft_, settingsBase_;
+    bool settingsInit_ = false, settingsDrawn_ = false, settingsShownLastFrame_ = false;
+    SettingsDraft settingsFromSaved() const;
+    int settingsChanges() const;
     void drawGameApiSection();
+    int apiChanges() const;
     api::ApiConfig apiDraft_, apiBase_;
     bool apiInit_ = false;
     std::vector<std::string> apiRemoved_;  // apps to remove on Save, by name
     std::string apiConfirmRemove_;
     void drawVibrationTab();
+    // The Vibration page's settings: edited here (felt at once while the page is shown), kept by its Save
+    haptics::HapticsConfig vibDraft_, vibBase_;
+    bool vibInit_ = false, vibDrawn_ = false, vibPreview_ = false;
+    int vibChanges() const;
     void drawDesktopTab();   // joystick to mouse and keyboard while the simulator is not running
+    // the toolbars right of the page titles (Ui.cpp)
+    void drawBindingsToolbar();
+    std::string bindingsPopup_;  // a popup of the Bindings page the toolbar asked for
+    void drawProfilesToolbar();
+    void drawDevicesToolbar();
+    void drawGuidesToolbar();
+    const Guide* currentGuide();  // the guide shown: the one picked, else the active profile's
+    void drawCatalogToolbar();
+    void drawVibrationToolbar();
+    void drawDesktopToolbar();
+    void drawLogToolbar();
+    std::map<std::string, float> toolbarWidth_;  // by page, as drawn at the last frame
+    void drawPanelsTab();    // EFIS: a tab per WINCTRL panel (MCDU, FCU), their settings saved together
     void drawMcduTab();      // the WINCTRL MCDU and a panel on screen
+    void drawFcuTab();       // the WINCTRL FCU and a picture of it
+    void drawFcuPicture(float width);
+    void previewPanels();    // the services run the EFIS page's edits from now on
     void drawLightsTab();    // the lights of the devices that have a data/*_lights.json: stored colours and settings, live levels, profiles
     struct LightsRead {
         std::string key;                             // the device read
@@ -258,7 +293,13 @@ private:
     bool mcduLearnResultOk_ = true;
     bool mcduTypingSeen_ = false;  // Learn font was running at the last frame
     void listenForDesktopInput();
-    bool mcduPanelDrawn_ = false;
+    bool mcduPanelDrawn_ = false, fcuPanelDrawn_ = false, panelsDrawn_ = false;
+    int panelTab_ = 0, mcduSub_ = 0, fcuSub_ = 0;   // the EFIS page's panel tab and each panel's settings tab
+    // The EFIS page's settings: edited here (the panels run them while the page is shown), kept by Save, undone by Revert
+    desktop::McduConfig mcduDraft_, mcduBase_;
+    desktop::FcuConfig fcuDraft_, fcuBase_;
+    bool panelsInit_ = false, panelsPreview_ = false;  // the services run the edits (not the saved settings)
+    bool fcuBinding_ = false;                          // the FCU's switch button waits for a press
     int mcduCurve_ = 0, mcduCurveDrag_ = -1;  // the brightness curve picked on the MCDU page, the point being dragged
     int mcduKeysList_ = 0;  // which shortcuts the MCDU page edits: Keys, Keys 2, Comms
     std::string desktopImportPath_, desktopImportError_;

@@ -25,7 +25,7 @@ The page lists every axis with its live position. Select one to set its dead zon
 
 ## The MCDU
 
-Plug the unit in; it is found by itself. All three seats (Captain, First officer, Observer) work. The **MCDU** page shows a panel on screen that works the same as the unit.
+Plug the unit in; it is found by itself. All three seats (Captain, First officer, Observer) work. The **MCDU** tab of the **EFIS** page shows a panel on screen that works the same as the unit; its settings are in the tabs beside it (Desktop pages, Flight, Keys, Brightness) and are kept with **Save**. The FCU has its own tab: [FCU.md](FCU.md).
 
 On the desktop:
 
@@ -35,7 +35,7 @@ On the desktop:
 | INIT | Clock |
 | DATA | System: CPU, memory, every GPU, temperatures, every disk |
 | PERF | Media: player, track, previous, play, next, volume, shuffle, repeat. Only what the player can do is shown (a radio stream has no previous, next, shuffle or repeat); the player is named as it names itself; a browser that shows twice (its own entry and KDE's browser integration) shows once, as KDE's, which follows the tab playing media. **Mute** mutes that player's program only (its sound streams, through the sound server), and shows Unmute while it is muted. A title or artist too long for the screen scrolls (it rests at its start for 2 s, then moves left) |
-| F-PLN | Keys: 12 shortcuts you choose on the MCDU page |
+| F-PLN | Keys: 12 shortcuts you choose on the MCDU tab |
 | RAD NAV | Type: the keys type on the PC (CLR deletes, OVFY is Enter) |
 | FUEL PRED | Power: GPU watts, fans, every temperature |
 | SEC F-PLN | Keys 2: 12 more shortcuts |
@@ -43,9 +43,9 @@ On the desktop:
 | DIR | Direct To: open your 6 apps through KRunner (press twice), or type something and search for it on one of your 5 web searches |
 | PROG | Progress: every task that reports a progress bar to the desktop. A side key hides a task |
 | AIRPORT | Weather: the METAR of your airport. Type its four letters, then press 1L |
-| BRT / DIM | Screen brightness, on top of the set level or curve. Not saved: cleared when the companion restarts or the screen brightness is changed on the MCDU page |
+| BRT / DIM | Screen brightness, on top of the set level or curve. Not saved: cleared when the companion restarts or the screen brightness is changed on the MCDU tab |
 
-The side keys work on every page; the MCDU page of the program lists what they do on the page on screen. Under **System page** you choose the look (list or bars), how
+The side keys work on every page; the Keys tab of the MCDU lists what they do on the page on screen. Under **System page** you choose the look (list or bars), how
 GPUs are shown (both, one with a switch key, or on their own page) and how disks are shown (a switch key, a list to pick from, or all on a page). NVIDIA cards need the NVIDIA driver to show numbers.
 
 **Load colours** colour the CPU, memory, GPU and disk loads: the normal colour, then **Warning** above one percentage and
@@ -54,7 +54,7 @@ the whole thing turned off to show every load in the normal colour.
 
 ### Airbus style
 
-**Desktop pages › Style** on the MCDU page switches the desktop pages to an **Airbus** layout (**Classic** stays the default).
+**Desktop pages › Style** on the MCDU tab switches the desktop pages to an **Airbus** layout (**Classic** stays the default).
 The function keys open the same pages, laid out like the aircraft's MCDU: small white labels over large values, green for what
 is on or measured, cyan for what you can change or press, amber boxes for an entry still to make.
 
@@ -69,7 +69,7 @@ is on or measured, cyan for what you can change or press, amber boxes for an ent
 | ATC COMM | Comms: microphone, voice and sound of the voice app, your key (the network is on DATA) |
 | FUEL PRED | Power: CPU and GPU watts and temperatures, fans, every other temperature |
 | AIRPORT | Weather: type the airport, press 1L |
-| DIR | DIR TO: type in the scratchpad, then 1L or OVFY runs it; apps on the left, web searches on the right (set on the MCDU page: a name and an address, `%s` is the text typed; by default Google, YouTube, Wikipedia, SkyVector with an airport code, and the Steam store in the Steam app) |
+| DIR | DIR TO: type in the scratchpad, then 1L or OVFY runs it; apps on the left, web searches on the right (set on the MCDU tab: a name and an address, `%s` is the text typed; by default Google, YouTube, Wikipedia, SkyVector with an airport code, and the Steam store in the Steam app) |
 | PROG | Progress: a side key hides a task |
 
 Typing goes to the scratchpad (line 14). A side key next to a field takes what you typed, or copies the field into an empty
@@ -82,13 +82,15 @@ the KEYS pages) runs as without MSFS; a shortcut of the KEYS pages goes to the w
 
 A game connected to the [Game API](GAME_API.md) (Barotrauma, with `game-mods/barotrauma`) is a third mode. The order is MSFS, then the
 games in the order they connected, then the desktop pages, and key 18 goes through the ones there are. A game that connects while
-the desktop pages are on takes the screen; one that leaves hands it to the next mode down. Over a game's pages MCDU MENU lists the
+the desktop pages are on takes the screen. When MSFS or a game that took the screen closes, the screen goes back to what was on
+before it; a mode picked by hand (key 18 or MCDU MENU) stays, and when nothing is left to go back to the desktop pages come on. Over a
+game's pages MCDU MENU lists the
 modes. The mode switched to shows on the scratchpad row for a moment. The unit does not go to sleep while a game has it.
 
-**Switch key › Key** on the MCDU page sets the key: click it, then press the key on the unit or on the on-screen panel (BRT and
+**Keys › Mode switch › Key** on the MCDU tab sets the key: click it, then press the key on the unit or on the on-screen panel (BRT and
 DIM stay the brightness); **Clear** turns the switch off. The key is kept by its number on the unit, so any key works. A key that
 has a job (MCDU MENU, a letter ...) is always held, so that a short press keeps doing its job; for a key that does nothing else
-(18, or 28 next to AIRPORT) **Switch with** offers a long or a short press. On the on-screen panel such a key switches on a click.
+(18, or 28 next to AIRPORT) **Trigger** offers **Hold** (about a second) or **Press**. On the on-screen panel such a key switches on a click.
 
 With MSFS running the unit belongs to the aircraft:
 
@@ -104,7 +106,7 @@ With MSFS running the unit belongs to the aircraft:
 For an aircraft whose MCDU is not known, the unit shows pages of the program's own, laid out like an Airbus MCDU and made from the
 sim's standard variables and events (read and sent through the MobiFlight module), so they work in most aircraft. Green: actual
 values and engaged modes; cyan: values to change; white: labels and actions.
-Temperatures (**Aircraft without an MCDU › Temperatures** on the MCDU page): as the aircraft shows them (engine in °F, outside air
+Temperatures (**Flight › Avionics pages › Temperatures** on the MCDU tab): as the aircraft shows them (engine in °F, outside air
 in °C), all in Celsius, all in Fahrenheit, or both (the other unit small, on the label line).
 Fuel (**Fuel**, same place): gallons, litres, kilograms, or gallons or litres with the mass small on the label line. The mass
 uses the fuel's weight per gallon as the aircraft reports it (avgas about 6 lb, jet fuel about 6.7 lb).
@@ -149,7 +151,7 @@ yet**, nor the transponder mode, or leaving STD on the G1000.
 
 The Weather page asks aviationweather.gov for the report of your airport while the page is on screen, at most every 10 minutes. Only the airport code is sent.
 The Comms page mutes through the sound server, so it works whichever window has the focus. **Mic** is the default microphone for every program. **Voice** and **Deafen** act on the audio
-streams of the voice app set on the MCDU page (GoofCord by default). The voice app does not know about it: its own mute icon stays as it is, and the others simply hear silence.
+streams of the voice app set on the MCDU tab (GoofCord by default). The voice app does not know about it: its own mute icon stays as it is, and the others simply hear silence.
 
 The Progress page reads the name of the program, the title of a KDE job (such as "Copying") and the percentage. A task that has no percentage yet shows a bar that goes back and forth and `--%`. A KDE job stays until it ends or its program closes. A job that was already running when the companion started watching (at its start) is listed as `TASK`: Plasma does not say which program it belongs to, so its title shows once the program reports it. Progress is also watched while the aircraft has the unit, so a job started in flight has its name when you switch to the desktop pages. The page does not read or keep the text of notifications. Programs that do not report progress to the desktop do not appear.
 
@@ -168,7 +170,7 @@ characters right on pages of both aircraft.
 
 The comparison needs samples of the aircraft's characters, in `~/.local/share/msfs-linux-companion/mcdu-glyphs.bin`
 (Flatpak: `~/.var/app/io.github.Kyr4l.MsfsLinuxCompanion/data/msfs-linux-companion/`). They come from the aircraft's font, so
-they are not part of this repository: they are learned on your machine, on the MCDU page (*Screen reading*, shown while such an
+they are not part of this repository: they are learned on your machine, on the MCDU tab (*Screen reading*, shown while such an
 MCDU is read). Without any, every character shows as `?` and the keys still work.
 The Flatpak needs X11 access for this (`--socket=x11`).
 
@@ -219,7 +221,7 @@ officer's FMC, the RDY lamp on the unit (from `L:FMC_EXEC_ACTIVE`, which the FMC
 
 ## Font
 
-The MCDU page's **Font** setting chooses the screen's font: **Built-in** (the unit's own), **B612** (the font Airbus had made for
+The MCDU tab's **Font** setting chooses the screen's font: **Built-in** (the unit's own), **B612** (the font Airbus had made for
 cockpit screens) or **Aircraft**, made on your machine from large captures of the aircraft's own MCDU (`mcdu_aircraft-font-21x31.json`
 in the config folder; it is never shipped, the shapes are the aircraft's). B612 is sent to the unit when it is plugged in or when the setting changes (604 packets, about a second; the screen is
 blank meanwhile). The unit keeps a sent font until it loses power: after choosing Built-in, unplug the unit once to get its own font back.

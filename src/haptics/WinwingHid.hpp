@@ -25,6 +25,7 @@ struct MotorAddress {
     int device = -1;  // -1 = unknown
     int index = 0;    // SET_LEDX index
     bool known() const { return device >= 0 && index >= 0; }
+    bool operator==(const MotorAddress&) const = default;
 };
 
 struct WinwingIdentity {
@@ -32,6 +33,7 @@ struct WinwingIdentity {
     MotorAddress left, right;  // right == left on single-motor sticks
     bool known() const { return family >= 0 && left.known() && right.known(); }
     bool singleMotor() const { return left.device == right.device && left.index == right.index; }
+    bool operator==(const WinwingIdentity&) const = default;
 };
 
 struct ControllerInfo {
@@ -96,6 +98,7 @@ public:
     bool isOpen(const std::string& key) const;  // without copying the device list (called many times a second)
     // The MCDU found by the last scan: its hidraw path and product id ("" when none). It is never opened here: it has its own protocol (mcdu/McduService.hpp).
     std::pair<std::string, uint16_t> mcduDevice() const;
+    std::pair<std::string, uint16_t> fcuDevice() const;  // the same for the FCU (fcu/FcuService.hpp)
     void setIdentity(const std::string& key, const WinwingIdentity& id);
 
     // Writes motor levels (0..255). Only sends frames when a value changed unless force is set.
@@ -166,7 +169,7 @@ private:
 
     mutable std::mutex m_;
     std::vector<Dev> devs_;
-    std::pair<std::string, uint16_t> mcdu_{"", 0};
+    std::pair<std::string, uint16_t> mcdu_{"", 0}, fcu_{"", 0};
     std::vector<std::pair<std::string, WinwingIdentity>> overrides_;
     std::atomic<int> scans_{0};
     std::map<std::string, std::string> openErrorReported_;  // path -> the last open error that was logged (guarded by m_)

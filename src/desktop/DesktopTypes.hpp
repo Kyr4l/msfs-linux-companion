@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "input/Evdev.hpp"
@@ -137,12 +138,40 @@ struct McduConfig {
     // (0: none; 18 is the blank key above MCDU MENU). Held about a second, or pressed (only a key that does nothing else).
     int switchKey = 18;
     bool switchHold = true;
+    bool operator==(const McduConfig&) const = default;
     bool isDefault() const {
         const McduConfig d;
         return screenPercent == d.screenPercent && keysPercent == d.keysPercent && ledPercent == d.ledPercent && autoBrightness == d.autoBrightness && autoScreen == d.autoScreen && autoKeys == d.autoKeys && autoLeds == d.autoLeds &&
                sleepMinutes == d.sleepMinutes && keyboardLayout == d.keyboardLayout && shortcuts.empty() && shortcuts2.empty() && commsShortcuts.empty() && directApps.empty() && webSearches.empty() && commsApp == d.commsApp && homeAirport.empty() && !netBits && systemLook == d.systemLook && gpuView == d.gpuView &&
                diskView == d.diskView && diskMount.empty() && gpuIndex == 0 && refreshSeconds == d.refreshSeconds && !clockUtc && !clock12h && !mediaVolumeAll && font == d.font && loadColors == d.loadColors && pageStyle == d.pageStyle && avionicsTemp == d.avionicsTemp && avionicsFuel == d.avionicsFuel &&
                switchKey == d.switchKey && switchHold == d.switchHold;
+    }
+};
+
+// The WINCTRL 32 FCU (fcu/FcuService.hpp). Ids of its controls: fcu::buttonId().
+struct FcuConfig {
+    // In flight: controls that do nothing (their id), the rest do what the aircraft's table says (fcu/FcuAircraft.hpp)
+    std::vector<std::string> flightOff;
+    bool flightDisplays = true;  // the displays and lamps show the aircraft's FCU
+    // On the desktop: what each display shows ("none", "cpu", "cpu_temp", "gpu", "gpu_temp", "ram", "clock", "timer")
+    std::string spdShows = "cpu", hdgShows = "gpu_temp", altShows = "clock", vsShows = "none";
+    // what each knob does ("none", "timer": turn sets minutes, push starts / stops, pull resets; "mcdu_scroll": the MCDU's up / down)
+    std::string spdKnob = "none", hdgKnob = "mcdu_scroll", altKnob = "timer", vsKnob = "none";
+    // what each button does, by button id ("mic", "deafen", "timer", "play_pause", "next", "previous"); missing = nothing
+    std::vector<std::pair<std::string, std::string>> buttons{{"ap1", "mic"}, {"ap2", "deafen"}, {"athr", "timer"}};
+    // Brightness: follow the MCDU's levels (screen, keys, lamps) plus an offset each, or levels of its own
+    bool followMcdu = true;
+    int backlightOffset = 0, screenOffset = 0, lightsOffset = 0;   // -50..50 %
+    int backlightPercent = 60, screenPercent = 80, lightsPercent = 70;
+    // The button that switches the FCU between the aircraft and the desktop while MSFS runs ("" = none), held about a second or pressed
+    std::string switchButton = "spd_mach";
+    bool switchHold = true;
+    bool operator==(const FcuConfig&) const = default;
+    bool isDefault() const { return *this == FcuConfig{}; }
+    std::string buttonFunction(const std::string& id) const {
+        for (const auto& [b, f] : buttons)
+            if (b == id) return f;
+        return "none";
     }
 };
 

@@ -38,6 +38,7 @@ struct ServiceStatus {
     bool bindingKey = false;    // waiting for a key to bind (bindKey())
     int ambientPercent = -1;
     int screenLevelPercent = -1;  // the screen level sent last (Automatic included)
+    int keysLevelPercent = -1, ledLevelPercent = -1;  // the key backlight and lamp levels sent last (0 while asleep); -1: no unit
     int brightnessOffset = 0;     // what BRT and DIM add to the screen level, in %
     uint64_t screensSent = 0;
     SideLabels sideLabels;  // what the side keys do on the page on screen
@@ -207,8 +208,13 @@ private:
     };
     std::vector<Mode> modes() const;
     void setOwner(const Mode& m);
+    void pickOwner(const Mode& m);  // picked by hand (switch key, MCDU MENU): what to go back to is forgotten
     void reconcileOwner(const std::vector<Mode>& before, const std::vector<Mode>& now);
     void cycleOwner();  // the switch key
+    // What had the screen before MSFS or a program took it by itself, the last one on top: when that one goes away, the screen goes
+    // back there (or to the desktop pages when nothing is noted). Emptied by a pick by hand; a few at most.
+    std::vector<Mode> returnTo_;
+    static constexpr size_t kMaxReturnTo = 8;
     void publishOwner();  // into status_, for the window
     bool switchable() const { return lastModes_.size() > 1; }
     void renderPrompt(Screen& s) const;
@@ -272,7 +278,7 @@ private:
     bool sleeping_ = false;
     int ambient_ = -1;
     int lastLevels_[3] = {-1, -1, -1};
-    int screenShown_ = -1;
+    int screenShown_ = -1, keysShown_ = -1, ledsShown_ = -1;
     int brightnessOffset_ = 0;  // BRT / DIM, on top of the set level: never saved, 0 when the companion starts
     Clock::time_point holdStart_{}, nextRepeat_{};  // BRT / DIM held down
     Clock::time_point clrLongAt_{};  // the CJ4: CLR held until then clears the whole scratchpad (CLR_LONG); {} when not held

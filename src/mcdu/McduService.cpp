@@ -470,20 +470,34 @@ void McduService::publishOwner() {
         if (owner_ == Owner::Plugin && p.id == ownerApp_) status_.owner = p.name;
 }
 
-// What changed in the modes there are: MSFS starting takes the screen, a program connecting takes it from the desktop pages, and an
-// owner that went away hands it to the next mode down.
+void McduService::pickOwner(const Mode& m) {
+    returnTo_.clear();
+    setOwner(m);
+}
+
+// What changed in the modes there are: MSFS starting takes the screen, a program connecting takes it from the desktop pages (both note
+// what they took it from), and an owner that went away gives it back to what it was taken from, or to the desktop pages.
 void McduService::reconcileOwner(const std::vector<Mode>& before, const std::vector<Mode>& now) {
     const auto has = [](const std::vector<Mode>& list, const Mode& m) { return std::find(list.begin(), list.end(), m) != list.end(); };
-    if (activeSim_.active && !has(before, now.front())) return setOwner(now.front());
+    const Mode current{owner_, ownerApp_, ""};
+    const auto takeOver = [&](const Mode& m) {
+        if (!(m == current)) {
+            if (returnTo_.size() >= kMaxReturnTo) returnTo_.erase(returnTo_.begin());
+            returnTo_.push_back(current);
+        }
+        setOwner(m);
+    };
+    if (activeSim_.active && !has(before, now.front())) return takeOver(now.front());
     if (owner_ == Owner::Desktop)
         for (const Mode& m : now)
-            if (m.owner == Owner::App && !has(before, m)) return setOwner(m);
-    const Mode current{owner_, ownerApp_, ""};
+            if (m.owner == Owner::App && !has(before, m)) return takeOver(m);
     if (has(now, current)) return;
-    const auto it = std::find(before.begin(), before.end(), current);
-    for (auto next = it == before.end() ? before.end() : it + 1; next != before.end(); ++next)
-        if (has(now, *next)) return setOwner(*std::find(now.begin(), now.end(), *next));
-    setOwner(now.back());
+    while (!returnTo_.empty()) {  // the last one noted that is still there; ones gone since are dropped
+        const Mode back = returnTo_.back();
+        returnTo_.pop_back();
+        if (const auto it = std::find(now.begin(), now.end(), back); it != now.end()) return setOwner(*it);
+    }
+    setOwner(now.back());  // the desktop pages
 }
 
 void McduService::cycleOwner() {
@@ -491,7 +505,7 @@ void McduService::cycleOwner() {
     if (list.size() < 2) return;
     const auto it = std::find(list.begin(), list.end(), Mode{owner_, ownerApp_, ""});
     const size_t i = it == list.end() ? 0 : static_cast<size_t>(it - list.begin()) + 1;
-    setOwner(list[i % list.size()]);
+    pickOwner(list[i % list.size()]);
 }
 
 void McduService::renderPrompt(Screen& s) const {
@@ -535,7 +549,7 @@ void McduService::menuKey(Key key) {
     const std::vector<Mode> list = modes();
     if (key < Key::L1 || key > Key::L6 || index >= static_cast<int>(list.size())) return;
     menuOpen_ = false;
-    setOwner(list[static_cast<size_t>(index)]);
+    pickOwner(list[static_cast<size_t>(index)]);
 }
 
 void McduService::handleKey(Key key) {
@@ -616,7 +630,7 @@ void McduService::handleKey(Key key) {
     if (const int pick = pages_.takeModePick(); pick >= 0) {  // MCDU MENU of the desktop pages: another mode
         std::vector<Mode> others = modes();
         std::erase_if(others, [](const Mode& m) { return m.owner == Owner::Desktop; });
-        if (pick < static_cast<int>(others.size())) setOwner(others[static_cast<size_t>(pick)]);
+        if (pick < static_cast<int>(others.size())) pickOwner(others[static_cast<size_t>(pick)]);
     }
     if (pages_.takePrefsChanged()) noteRuntimePrefs();
     nextRefresh_ = Clock::time_point{};  // the page shows the key at once
@@ -643,6 +657,8 @@ void McduService::applyLights(bool force) {
     }
     if (sleeping_) screen = keys = leds = 0;
     screenShown_ = screen;
+    keysShown_ = keys;
+    ledsShown_ = leds;
     const int levels[3] = {percentToLevel(keys), percentToLevel(screen), percentToLevel(leds)};
     const Light ids[3] = {Light::Keys, Light::Screen, Light::Leds};
     for (int i = 0; i < 3; ++i) {
@@ -1121,6 +1137,8 @@ void McduService::run() {
             status_.sleeping = sleeping_;
             status_.ambientPercent = ambient_;
             status_.screenLevelPercent = screenShown_;
+            status_.keysLevelPercent = fd_ >= 0 ? keysShown_ : -1;
+            status_.ledLevelPercent = fd_ >= 0 ? ledsShown_ : -1;
             status_.brightnessOffset = brightnessOffset_;
         }
         // the Game API's programs, and who has the screen now
@@ -1337,6 +1355,7 @@ void McduService::run() {
     owner_ = Owner::Desktop;
     ownerApp_ = 0;
     lastModes_.clear();
+    returnTo_.clear();
     apiVersion_ = 0;
     menuOpen_ = false;
     blankDevice();

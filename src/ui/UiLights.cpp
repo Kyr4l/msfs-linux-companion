@@ -232,20 +232,27 @@ void Ui::drawLightsTab() {
         if (here || away) shown.push_back(i);
     }
     if (shown.empty()) {
-        ImGui::TextDisabled("No light devices connected");
+        if (emptyState("No WINCTRL devices", "Rescan")) ctx_.winwing.rescan();
         return;
     }
     if (std::find(shown.begin(), shown.end(), lightDevice_) == shown.end()) {
         lightDevice_ = shown.front();
         lightSelected_ = 0;
     }
-    for (size_t n = 0; n < shown.size(); ++n) {
-        const size_t i = shown[n];
-        if (n) ImGui::SameLine();
-        if (ImGui::RadioButton(lightDevices_[i].name.c_str(), lightDevice_ == i) && lightDevice_ != i) {
-            lightDevice_ = i;
+    if (shown.size() > 1) {
+        std::vector<const char*> names;
+        int pick = 0;
+        for (size_t n = 0; n < shown.size(); ++n) {
+            names.push_back(lightDevices_[shown[n]].name.c_str());
+            if (shown[n] == lightDevice_) pick = static_cast<int>(n);
+        }
+        if (segmented("light_device", names.data(), names.size(), pick)) {
+            lightDevice_ = shown[static_cast<size_t>(pick)];
             lightSelected_ = 0;
         }
+    } else {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(lightDevices_[lightDevice_].name.c_str());
     }
     const LightDevice& dev = lightDevices_[lightDevice_];
     const std::string key = deviceKey(dev);
@@ -318,17 +325,8 @@ void Ui::drawLightsTab() {
     if (!usable && !waking) return;  // nothing to set on a device that is not there
     // Colours (stored and live) or Dynamic (lights that follow the bindings), for a device with lit keys
     if (!dev.keys.empty() && dev.liveColors) {
-        if (ImGui::BeginTabBar("lights_tabs")) {
-            if (ImGui::BeginTabItem("Colours")) {
-                lightTab_ = 0;
-                ImGui::EndTabItem();
-            }
-            if (ImGui::BeginTabItem("Dynamic")) {
-                lightTab_ = 1;
-                ImGui::EndTabItem();
-            }
-            ImGui::EndTabBar();
-        }
+        tabRow("lights_tabs", {"Colours", "Dynamic"}, lightTab_);
+        ImGui::Spacing();
         if (lightTab_ == 1) {
             drawLightsDynamic(dev, key, usable);
             syncLightEditing();
@@ -337,17 +335,8 @@ void Ui::drawLightsTab() {
     }
     if (dev.states.empty() || dev.leds.empty()) {  // a device with settings only (no stored colours)
         if (dev.driver == "winwing" && !dev.levels.empty()) {  // Settings, or Dynamic: the light follows the simulator
-            if (ImGui::BeginTabBar("level_tabs")) {
-                if (ImGui::BeginTabItem("Settings")) {
-                    lightTab_ = 0;
-                    ImGui::EndTabItem();
-                }
-                if (ImGui::BeginTabItem("Dynamic")) {
-                    lightTab_ = 1;
-                    ImGui::EndTabItem();
-                }
-                ImGui::EndTabBar();
-            }
+            tabRow("level_tabs", {"Settings", "Dynamic"}, lightTab_);
+            ImGui::Spacing();
             if (lightTab_ == 1) {
                 drawLightsLevel(dev, key);
                 return;
@@ -363,9 +352,12 @@ void Ui::drawLightsTab() {
     lightState_ = std::min(lightState_, dev.states.size() - 1);
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("State");
-    for (size_t i = 0; i < dev.states.size(); ++i) {
+    {
+        std::vector<const char*> names;
+        for (const auto& state : dev.states) names.push_back(state.name.c_str());
+        int pick = static_cast<int>(lightState_);
         ImGui::SameLine();
-        if (ImGui::RadioButton((dev.states[i].name + "##state").c_str(), lightState_ == i)) lightState_ = i;
+        if (segmented("light_state", names.data(), names.size(), pick)) lightState_ = static_cast<size_t>(pick);
     }
     if (ctx_.lights->running(key)) {
         ImGui::SameLine();
@@ -1030,7 +1022,10 @@ void Ui::drawLightsDynamic(const LightDevice& dev, const std::string& key, bool 
     else if (st.mobiflight != sim::ModuleState::Detected) ImGui::TextColored(kYellow, "Needs MobiFlight");
     else ImGui::TextDisabled("Starting");
     ImGui::SameLine(0, fs * 1.5f);
-    if (ImGui::Checkbox("Dynamic lights", &ctx_.settings.dynamicLights)) {
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("Dynamic lights");
+    ImGui::SameLine();
+    if (toggleSwitch("##dynamic_lights", &ctx_.settings.dynamicLights)) {
         ctx_.markDirty();
         ctx_.pushLights();
     }
@@ -1280,15 +1275,11 @@ void Ui::drawLightsDynamic(const LightDevice& dev, const std::string& key, bool 
             ImGui::EndTable();
         }
         fieldLabel("Otherwise");
-        for (const auto& [id, label] : {std::pair<const char*, const char*>{"off", "Off"}, {"saved", "Saved colour"}, {"colour", "Colour"}}) {
-            if (ImGui::RadioButton(label, l.otherwise == id)) {
-                l.otherwise = id;
-                lightDynDirty_ = true;
-            }
+        if (segmented("otherwise", {{"off", "Off"}, {"saved", "Saved colour"}, {"colour", "Colour"}}, l.otherwise)) lightDynDirty_ = true;
+        if (l.otherwise == "colour") {
             ImGui::SameLine();
+            if (editColour("##other", l.r, l.g, l.b)) lightDynDirty_ = true;
         }
-        if (l.otherwise == "colour" && editColour("##other", l.r, l.g, l.b)) lightDynDirty_ = true;
-        if (l.otherwise != "colour") ImGui::NewLine();
     }
 
     // Save puts the light in the binding (and the profile file); Discard goes back to it
@@ -1360,14 +1351,15 @@ void Ui::drawLightsLevel(const LightDevice& dev, const std::string& key) {
     else if (!ctx_.settings.dynamicLights) ImGui::TextDisabled("Off");
     else ImGui::TextDisabled("Waiting for the sim");
     ImGui::SameLine(0, fs * 1.5f);
-    if (ImGui::Checkbox("Dynamic lights", &ctx_.settings.dynamicLights)) {
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("Dynamic lights");
+    ImGui::SameLine();
+    if (toggleSwitch("##dynamic_lights", &ctx_.settings.dynamicLights)) {
         ctx_.markDirty();
         ctx_.pushLights();
     }
     fieldLabel("Applies to");
-    ImGui::SetNextItemWidth(fs * 12);
-    const char* scopes[] = {"All profiles", "This profile only"};
-    if (ImGui::Combo("##scope", &lightLevelScope_, scopes, 2)) lightLevelDirty_ = true;
+    if (segmented("scope", {"All profiles", "This profile"}, lightLevelScope_)) lightLevelDirty_ = true;
     // the stick's own breathing light animates the same light: say so when it is on
     if (lightsRead_ && lightsRead_->key == key)
         for (size_t i = 0; i < dev.settings.size() && i < lightsRead_->settings.size(); ++i)
@@ -1449,14 +1441,14 @@ void Ui::drawLightsLevel(const LightDevice& dev, const std::string& key) {
 
     // when no condition is true, and the panel lights
     ImGui::SeparatorText("Otherwise");
-    if (ImGui::RadioButton("Off", l.otherwise == "off")) l.otherwise = "off", lightLevelDirty_ = true;
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Steady", l.otherwise == "steady")) l.otherwise = "steady", lightLevelDirty_ = true;
+    fieldLabel("Light");
+    if (segmented("otherwise", {{"off", "Off"}, {"steady", "Steady"}}, l.otherwise)) lightLevelDirty_ = true;
     if (l.otherwise == "steady") {
         ImGui::SameLine();
         if (percentField("other", &l.otherLevel, fs * 10)) lightLevelDirty_ = true;
     }
-    if (ImGui::Checkbox("Follow panel lights", &l.followPanel)) lightLevelDirty_ = true;
+    fieldLabel("Follow panel lights");
+    if (toggleSwitch("##follow_panel", &l.followPanel)) lightLevelDirty_ = true;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("While the panel lights are on, every level follows their brightness; alerts (fast flash, stall, master warning) stay at full brightness");
     if (l.followPanel) {
         ImGui::SameLine(0, fs * 1.5f);

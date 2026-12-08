@@ -39,6 +39,7 @@ void Ui::closing() {
     ctx_.guideProbes.clear();
     ctx_.refreshWatches();
     if (ctx_.desktop) ctx_.desktop->mcdu().setPanelOpen(false);
+    if (ctx_.desktop) ctx_.desktop->fcu().setPanelOpen(false);
 }
 
 std::string Ui::deviceDisplayName(const std::string& key) const {
@@ -81,14 +82,28 @@ bool Ui::inputIsPressed(const input::InputId& id) const {
 void Ui::draw() {
     lightsTick();
     {   // the theme: the active profile's when asked for and it has one, else the chosen one
+        // while the Settings page is shown its edits are what is shown (kept by its Save)
+        const bool preview = settingsShownLastFrame_ && settingsInit_;
+        const std::string& uiTheme = preview ? settingsDraft_.uiTheme : ctx_.settings.uiTheme;
+        const bool fromProfile = preview ? settingsDraft_.themeFromProfile : ctx_.settings.themeFromProfile;
+        const double uiScale = preview ? settingsDraft_.uiScale : ctx_.settings.uiScale;
+        const std::string& uiDensity = preview ? settingsDraft_.uiDensity : ctx_.settings.uiDensity;
         const Profile* ap = ctx_.settings.active();
-        const std::string& want = ctx_.settings.themeFromProfile && ap && !ap->uiTheme.empty() ? ap->uiTheme : ctx_.settings.uiTheme;
-        const bool themeChanged = want != ui::themeId();
+        const std::string& want = fromProfile && ap && !ap->uiTheme.empty() ? ap->uiTheme : uiTheme;
+        bool themeChanged = want != ui::themeId();
         if (themeChanged) ui::setTheme(want.c_str());
-        if (themeChanged || std::fabs(ui::themeUserScale() - static_cast<float>(ctx_.settings.uiScale)) > 1e-3f) ui::applyTheme(static_cast<float>(ctx_.settings.uiScale));
+        if (const ui::Density d = ui::densityFromId(uiDensity.c_str()); d != ui::density()) {
+            ui::setDensity(d);
+            themeChanged = true;
+        }
+        if (themeChanged || std::fabs(ui::themeUserScale() - static_cast<float>(uiScale)) > 1e-3f) ui::applyTheme(static_cast<float>(uiScale));
     }
     cockpitDrawn_ = false;
     mcduPanelDrawn_ = false;
+    fcuPanelDrawn_ = false;
+    panelsDrawn_ = false;
+    settingsDrawn_ = false;
+    vibDrawn_ = false;
     devices_ = ctx_.input.devices();
     status_ = ctx_.bridge.status();
     ctx_.syncLive();  // folds new input events / L: vars reported by the sim into the catalog
@@ -108,6 +123,7 @@ void Ui::draw() {
     if (!startTab_.empty()) {  // --tab NAME: a built-in page, or a plugin's tab of that name
         page_ = startTab_;
         if (page_ == "Cockpit") page_ = "Catalog", cockpitOpen_ = true;  // the Cockpit page became part of the Catalog page
+        if (page_ == "MCDU" || page_ == "FCU") panelTab_ = page_ == "FCU", page_ = "EFIS";  // the MCDU page became a tab of the EFIS page
         pagePlugin_.clear();
         if (ctx_.plugins)
             for (const auto& h : ctx_.plugins->tabs())
@@ -128,13 +144,32 @@ void Ui::draw() {
     ImGui::PopStyleVar();
     bool drawn = false;
     if (pagePlugin_.empty()) {
-        struct Page { const char* name; void (Ui::*draw)(); };
-        static const Page pages[] = {{"Home", &Ui::drawHomeTab}, {"Bindings", &Ui::drawBindingsTab}, {"Profiles", &Ui::drawProfilesTab}, {"Devices", &Ui::drawDevicesTab}, {"Guides", &Ui::drawGuidesTab},
-                                     {"Catalog", &Ui::drawCatalogTab}, {"Vibration", &Ui::drawVibrationTab}, {"Lights", &Ui::drawLightsTab}, {"Desktop", &Ui::drawDesktopTab}, {"MCDU", &Ui::drawMcduTab},
-                                     {"Log", &Ui::drawLogTab},           {"Settings", &Ui::drawSettingsTab}};
+        // A page's actions and pickers sit right of its title (its toolbar); its settings are in the page itself.
+        struct Page { const char* name; void (Ui::*draw)(); void (Ui::*toolbar)(); };
+        static const Page pages[] = {{"Home", &Ui::drawHomeTab, nullptr}, {"Bindings", &Ui::drawBindingsTab, &Ui::drawBindingsToolbar}, {"Profiles", &Ui::drawProfilesTab, &Ui::drawProfilesToolbar},
+                                     {"Devices", &Ui::drawDevicesTab, &Ui::drawDevicesToolbar}, {"Guides", &Ui::drawGuidesTab, &Ui::drawGuidesToolbar}, {"Catalog", &Ui::drawCatalogTab, &Ui::drawCatalogToolbar},
+                                     {"Vibration", &Ui::drawVibrationTab, &Ui::drawVibrationToolbar}, {"Lights", &Ui::drawLightsTab, nullptr}, {"Desktop", &Ui::drawDesktopTab, &Ui::drawDesktopToolbar},
+                                     {"EFIS", &Ui::drawPanelsTab, nullptr}, {"Log", &Ui::drawLogTab, &Ui::drawLogToolbar}, {"Settings", &Ui::drawSettingsTab, nullptr}};
         for (const auto& pg : pages)
             if (page_ == pg.name) {
+                const float titleY = ImGui::GetCursorPosY();
                 pageTitle(pg.name);
+                const float titleH = ImGui::GetItemRectSize().y;
+                if (pg.toolbar) {  // right-aligned on the title's line, by its width at the last frame; under the title when there is no room
+                    ImGui::SameLine();
+                    float& width = toolbarWidth_[pg.name];
+                    const float right = ImGui::GetContentRegionMax().x, x = ImGui::GetCursorPosX() + ImGui::GetFontSize();
+                    if (right - width >= x) {
+                        ImGui::SetCursorPosX(right - width);
+                        ImGui::SetCursorPosY(titleY + std::max(0.0f, (titleH - ImGui::GetFrameHeight()) * 0.5f));
+                    } else {
+                        ImGui::NewLine();
+                    }
+                    ImGui::BeginGroup();
+                    (this->*pg.toolbar)();
+                    ImGui::EndGroup();
+                    width = ImGui::GetItemRectSize().x;
+                }
                 ImGui::Spacing();
                 ImGui::BeginChild("##content", ImVec2(0, 0));
                 (this->*pg.draw)();
@@ -166,6 +201,20 @@ void Ui::draw() {
 
     if (cockpit_.running() && !cockpitDrawn_) stopCockpitWatch();  // the tab was left: no more reading of every input event
     if (!mcduPanelDrawn_ && ctx_.desktop) ctx_.desktop->mcdu().setPanelOpen(false);
+    if (!fcuPanelDrawn_ && ctx_.desktop) ctx_.desktop->fcu().setPanelOpen(false);
+    settingsShownLastFrame_ = settingsDrawn_;
+    if (!vibDrawn_ && vibPreview_) {  // the Vibration page was left: the saved settings again
+        ctx_.pushHapticsConfig();
+        vibPreview_ = false;
+    }
+    if (!panelsDrawn_ && panelsPreview_) {  // the EFIS page was left: the panels run the saved settings again (the edits wait for it)
+        ctx_.pushDesktopConfig();
+        panelsPreview_ = false;
+    }
+    if (!panelsDrawn_ && fcuBinding_ && ctx_.desktop) {
+        ctx_.desktop->fcu().bindButton(false);
+        fcuBinding_ = false;
+    }
     drawCalibrationWizard();
 
     // Debounced auto-save.

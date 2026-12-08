@@ -1,0 +1,544 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Kyr4l
+// The EFIS page: one tab per WINCTRL panel (MCDU, FCU). Their settings are edited in place (the panels show them at once while the
+// page is shown), changed ones framed, and kept together by one Save.
+#include "ui/Ui.hpp"
+#include "ui/UiCommon.hpp"
+#include "ui/Theme.hpp"
+
+#include <algorithm>
+#include <cfloat>
+#include <cstdio>
+#include <string>
+#include <tuple>
+#include <utility>
+
+#include <imgui.h>
+
+#include "desktop/DesktopService.hpp"
+#include "fcu/FcuAircraft.hpp"
+#include "fcu/FcuProtocol.hpp"
+#include "fcu/FcuService.hpp"
+
+namespace lr::app {
+
+using namespace uidetail;
+
+namespace {
+
+int mcduChanges(const desktop::McduConfig& a, const desktop::McduConfig& b) {
+    return (a.screenPercent != b.screenPercent) + (a.keysPercent != b.keysPercent) + (a.ledPercent != b.ledPercent) + (a.autoBrightness != b.autoBrightness) +
+           (a.autoScreen != b.autoScreen || a.autoKeys != b.autoKeys || a.autoLeds != b.autoLeds) + (a.sleepMinutes != b.sleepMinutes) +
+           (a.keyboardLayout != b.keyboardLayout) + (a.shortcuts != b.shortcuts) + (a.shortcuts2 != b.shortcuts2) + (a.commsShortcuts != b.commsShortcuts) +
+           (a.commsApp != b.commsApp) + (a.directApps != b.directApps) + (a.webSearches != b.webSearches) + (a.homeAirport != b.homeAirport) +
+           (a.systemLook != b.systemLook) + (a.gpuView != b.gpuView) + (a.diskView != b.diskView) + (a.font != b.font) + (a.loadColors != b.loadColors) +
+           (a.avionicsFuel != b.avionicsFuel) + (a.avionicsTemp != b.avionicsTemp) + (a.pageStyle != b.pageStyle) + (a.switchKey != b.switchKey) +
+           (a.switchHold != b.switchHold);
+}
+
+// What the MCDU's own pages change while they are used (the disk shown, the clock ...): taken into the edits as they come.
+void takeRuntimePrefs(desktop::McduConfig& to, const desktop::McduConfig& from) {
+    to.diskMount = from.diskMount;
+    to.gpuIndex = from.gpuIndex;
+    to.refreshSeconds = from.refreshSeconds;
+    to.clockUtc = from.clockUtc;
+    to.clock12h = from.clock12h;
+    to.mediaVolumeAll = from.mediaVolumeAll;
+    to.homeAirport = from.homeAirport;
+    to.netBits = from.netBits;
+}
+
+const fcu::Button kFcuButtons[] = {fcu::Button::SpdMach, fcu::Button::Loc, fcu::Button::HdgTrk, fcu::Button::Ap1, fcu::Button::Ap2,
+                                   fcu::Button::Athr, fcu::Button::Exped, fcu::Button::Metric, fcu::Button::Appr};
+const fcu::Button kFcuControls[] = {
+    fcu::Button::SpdDec, fcu::Button::SpdInc, fcu::Button::SpdPush, fcu::Button::SpdPull, fcu::Button::HdgDec, fcu::Button::HdgInc,
+    fcu::Button::HdgPush, fcu::Button::HdgPull, fcu::Button::AltDec, fcu::Button::AltInc, fcu::Button::AltPush, fcu::Button::AltPull,
+    fcu::Button::VsDec, fcu::Button::VsInc, fcu::Button::VsPush, fcu::Button::VsPull, fcu::Button::SpdMach, fcu::Button::Loc,
+    fcu::Button::HdgTrk, fcu::Button::Ap1, fcu::Button::Ap2, fcu::Button::Athr, fcu::Button::Exped, fcu::Button::Metric, fcu::Button::Appr};
+
+int fcuChanges(const desktop::FcuConfig& a, const desktop::FcuConfig& b) {
+    int n = (a.flightDisplays != b.flightDisplays) + (a.spdShows != b.spdShows) + (a.hdgShows != b.hdgShows) + (a.altShows != b.altShows) +
+            (a.vsShows != b.vsShows) + (a.spdKnob != b.spdKnob) + (a.hdgKnob != b.hdgKnob) + (a.altKnob != b.altKnob) + (a.vsKnob != b.vsKnob) +
+            (a.followMcdu != b.followMcdu) + (a.backlightOffset != b.backlightOffset) + (a.screenOffset != b.screenOffset) +
+            (a.lightsOffset != b.lightsOffset) + (a.backlightPercent != b.backlightPercent) + (a.screenPercent != b.screenPercent) +
+            (a.lightsPercent != b.lightsPercent) + (a.switchButton != b.switchButton) + (a.switchHold != b.switchHold);
+    for (fcu::Button bt : kFcuButtons) n += a.buttonFunction(fcu::buttonId(bt)) != b.buttonFunction(fcu::buttonId(bt));
+    for (fcu::Button bt : kFcuControls) {
+        const std::string id = fcu::buttonId(bt);
+        const bool offA = std::find(a.flightOff.begin(), a.flightOff.end(), id) != a.flightOff.end();
+        const bool offB = std::find(b.flightOff.begin(), b.flightOff.end(), id) != b.flightOff.end();
+        n += offA != offB;
+    }
+    return n;
+}
+
+// ---------------------------------------------------------------- the FCU's picture
+
+// Drawn on an 840 x 296 grid, after a photo of the unit (the mockup's drawing).
+constexpr float kFcuW = 840, kFcuH = 296;
+struct FcuRect { fcu::Button button; float x, y, w, h; const char* label; float lampY, lampH; };
+const FcuRect kFcuSquare[] = {
+    {fcu::Button::Ap1, 365, 156, 50, 38, "AP1", 160, 3},   {fcu::Button::Ap2, 435, 156, 50, 38, "AP2", 160, 3},
+    {fcu::Button::Athr, 398, 224, 54, 44, "A/THR", 229, 4}, {fcu::Button::Loc, 242, 236, 56, 32, "LOC", 240, 3},
+    {fcu::Button::Exped, 540, 236, 56, 32, "EXPED", 240, 3}, {fcu::Button::Appr, 705, 236, 56, 32, "APPR", 240, 3},
+};
+struct FcuRound { fcu::Button button; float x, y, r; const char* top; const char* bottom; float labelY; };
+const FcuRound kFcuRound[] = {
+    {fcu::Button::SpdMach, 45, 122, 19, "SPD", "MACH", 160},
+    {fcu::Button::HdgTrk, 424, 128, 18, "", "", 0},
+    {fcu::Button::Metric, 648, 124, 19, "METRIC", "ALT", 161},
+};
+struct FcuKnob { fcu::Button dec, inc, push, pull; float x, y, r; bool dark; };
+const FcuKnob kFcuKnobs[] = {
+    {fcu::Button::SpdDec, fcu::Button::SpdInc, fcu::Button::SpdPush, fcu::Button::SpdPull, 137, 157, 40, false},
+    {fcu::Button::HdgDec, fcu::Button::HdgInc, fcu::Button::HdgPush, fcu::Button::HdgPull, 277, 157, 40, false},
+    {fcu::Button::AltDec, fcu::Button::AltInc, fcu::Button::AltPush, fcu::Button::AltPull, 567, 162, 34, true},
+    {fcu::Button::VsDec, fcu::Button::VsInc, fcu::Button::VsPush, fcu::Button::VsPull, 735, 160, 40, false},
+};
+
+bool lampOf(const fcu::Lamps& l, fcu::Button b) {
+    switch (b) {
+        case fcu::Button::Loc: return l.loc;
+        case fcu::Button::Ap1: return l.ap1;
+        case fcu::Button::Ap2: return l.ap2;
+        case fcu::Button::Athr: return l.athr;
+        case fcu::Button::Exped: return l.exped;
+        case fcu::Button::Appr: return l.appr;
+        default: return false;
+    }
+}
+
+// What a display window shows on the page: '#' is the unit's small "o" of the hundreds
+std::string shownText(const std::string& s) {
+    std::string out = s;
+    std::replace(out.begin(), out.end(), '#', 'o');
+    return out;
+}
+
+const std::pair<const char*, const char*> kShows[] = {{"none", "None"}, {"cpu", "CPU load"}, {"cpu_temp", "CPU temperature"},
+                                                      {"gpu", "GPU load"}, {"gpu_temp", "GPU temperature"}, {"ram", "Memory"},
+                                                      {"clock", "Clock"}, {"timer", "Timer"}};
+const std::pair<const char*, const char*> kKnobs[] = {{"none", "None"}, {"timer", "Timer"}, {"mcdu_scroll", "Scroll MCDU"}};
+const std::pair<const char*, const char*> kButtonFns[] = {{"none", "None"}, {"mic", "Mute mic"}, {"deafen", "Deafen"}, {"timer", "Timer"},
+                                                          {"play_pause", "Play/Pause"}, {"next", "Next track"}, {"previous", "Previous track"}};
+
+}  // namespace
+
+void Ui::previewPanels() {
+    if (!ctx_.desktop) return;
+    ctx_.desktop->configure(ctx_.settings.desktop, mcduDraft_, fcuDraft_);
+    panelsPreview_ = true;
+}
+
+void Ui::drawPanelsTab() {
+    if (!ctx_.desktop) return;
+    panelsDrawn_ = true;
+    // the edits start from the saved settings; settings saved elsewhere (the MCDU's own pages) join them
+    if (!panelsInit_) {
+        mcduDraft_ = mcduBase_ = ctx_.settings.mcdu;
+        fcuDraft_ = fcuBase_ = ctx_.settings.fcu;
+        panelsInit_ = true;
+    }
+    if (!(ctx_.settings.mcdu == mcduBase_)) {
+        if (mcduDraft_ == mcduBase_) mcduDraft_ = ctx_.settings.mcdu;
+        else takeRuntimePrefs(mcduDraft_, ctx_.settings.mcdu);
+        mcduBase_ = ctx_.settings.mcdu;
+    }
+    if (!(ctx_.settings.fcu == fcuBase_)) {
+        if (fcuDraft_ == fcuBase_) fcuDraft_ = ctx_.settings.fcu;
+        fcuBase_ = ctx_.settings.fcu;
+    }
+    const int changes = mcduChanges(mcduDraft_, mcduBase_) + fcuChanges(fcuDraft_, fcuBase_);
+    if (!panelsPreview_ && changes) previewPanels();  // back on the page: the edits are shown again
+
+    const bool mcduThere = ctx_.desktop->mcdu().status().deviceOpen, fcuThere = ctx_.desktop->fcu().status().deviceOpen;
+    tabRow("panels", {"MCDU", "FCU"}, panelTab_, {!mcduThere, !fcuThere});
+    ImGui::Spacing();
+    const float bar = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2;
+    ImGui::BeginChild("##panel", ImVec2(0, -bar));
+    if (panelTab_ == 0) drawMcduTab();
+    else drawFcuTab();
+    ImGui::EndChild();
+    ImGui::Separator();
+    switch (saveBar("panels", changes)) {
+        case 1:
+            ctx_.settings.mcdu = mcduBase_ = mcduDraft_;
+            ctx_.settings.fcu = fcuBase_ = fcuDraft_;
+            ctx_.pushDesktopConfig();
+            ctx_.save();
+            panelsPreview_ = false;
+            break;
+        case -1:
+            mcduDraft_ = mcduBase_;
+            fcuDraft_ = fcuBase_;
+            ctx_.pushDesktopConfig();
+            panelsPreview_ = false;
+            break;
+        default: break;
+    }
+}
+
+void Ui::drawFcuPicture(float width) {
+    fcu::FcuService& svc = ctx_.desktop->fcu();
+    const fcu::ServiceStatus st = svc.status();
+    const float k = width / kFcuW, height = kFcuH * k;
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImFont* font = ImGui::GetFont();
+    auto at = [&](float x, float y) { return ImVec2(o.x + x * k, o.y + y * k); };
+    auto text = [&](float size, float cx, float baseline, ImU32 col, const char* s) {  // centred on cx, sitting on the baseline
+        const ImVec2 ts = font->CalcTextSizeA(size * k, FLT_MAX, 0.0f, s);
+        dl->AddText(font, size * k, ImVec2(o.x + cx * k - ts.x * 0.5f, o.y + baseline * k - ts.y * 0.8f), col, s);
+    };
+    const ImU32 amber = IM_COL32(247, 194, 27, 255), white = IM_COL32(232, 238, 243, 255);
+
+    // the body, its screws, the display strip
+    dl->AddRectFilled(o, at(kFcuW, kFcuH), IM_COL32(76, 90, 104, 255), 6 * k);
+    for (const ImVec2 p : {ImVec2(18, 16), ImVec2(822, 16), ImVec2(18, 280), ImVec2(822, 280), ImVec2(196, 272), ImVec2(640, 272)}) {
+        dl->AddCircleFilled(at(p.x, p.y), 5 * k, IM_COL32(58, 70, 82, 255));
+        dl->AddCircle(at(p.x, p.y), 5 * k, IM_COL32(42, 51, 60, 255));
+    }
+    dl->AddRectFilled(at(88, 26), at(768, 84), IM_COL32(11, 12, 10, 255), 3 * k);
+    dl->AddLine(at(422, 34), at(422, 76), IM_COL32(141, 146, 152, 255), 2 * k);
+    dl->AddLine(at(429, 34), at(429, 76), IM_COL32(141, 146, 152, 255), 2 * k);
+
+    // what the displays show now
+    const fcu::Display& d = st.display;
+    auto label = [&](bool on, float cx, float baseline, const char* s) { if (on) text(13, cx, baseline, amber, s); };
+    label(d.spdLabel, 116, 45, "SPD");
+    label(d.machLabel, 160, 45, "MACH");
+    label(d.hdgLabel, 244, 45, "HDG");
+    label(d.trkLabel, 278, 45, "TRK");
+    label(d.latLabel, 312, 45, "LAT");
+    label(d.hdgVsLabel, 392, 50, "HDG");
+    label(d.hdgVsLabel, 460, 50, "V/S");
+    label(d.trkFpaLabel, 392, 72, "TRK");
+    label(d.trkFpaLabel, 460, 72, "FPA");
+    label(d.altLabel, 572, 45, "ALT");
+    label(d.vsLabel, 704, 45, "V/S");
+    label(d.fpaLabel, 744, 45, "FPA");
+    if (d.lvlChLabel) {
+        text(13, 645, 45, amber, "LVL/CH");
+        const ImVec2 bracket1[] = {at(598, 48), at(598, 40), at(617, 40)}, bracket2[] = {at(672, 40), at(700, 40), at(700, 48)};
+        dl->AddPolyline(bracket1, 3, amber, 0, 2 * k);
+        dl->AddPolyline(bracket2, 3, amber, 0, 2 * k);
+    }
+    std::string vs = shownText(d.vs);
+    if (d.vsPlus) vs = "+" + vs;
+    else if (d.vsMinus) vs = "-" + vs;
+    text(30, 146, 77, amber, shownText(d.spd).c_str());
+    text(30, 278, 77, amber, shownText(d.hdg).c_str());
+    text(30, 568, 77, amber, shownText(d.alt).c_str());
+    text(30, 704, 77, amber, vs.c_str());
+    for (const auto& [on, x] : {std::pair{d.spdDot, 192.0f}, std::pair{d.hdgDot, 322.0f}, std::pair{d.altDot, 626.0f}})
+        if (on) dl->AddCircleFilled(at(x, 66), 5 * k, amber);
+
+    // the printed lines and labels
+    dl->AddLine(at(347, 112), at(347, 268), IM_COL32(201, 208, 214, 255), 1.5f * k);
+    dl->AddLine(at(500, 112), at(500, 268), IM_COL32(201, 208, 214, 255), 1.5f * k);
+    text(10, 383, 125, white, "HDG");
+    text(10, 383, 137, white, "TRK");
+    text(10, 466, 125, white, "V/S");
+    text(10, 466, 137, white, "FPA");
+    text(10, 731, 114, white, "UP");
+    text(10, 716, 216, white, "DN");
+    static const char* const kLevelOff[] = {"PUSH", "TO", "LEVEL", "OFF"};
+    for (int i = 0; i < 4; ++i) text(10, 808, 148 + 12.0f * i, white, kLevelOff[i]);
+
+    const ImVec2 cursor = ImGui::GetCursorPos();
+    auto held = [&](fcu::Button b) { return (st.buttonsDown >> static_cast<unsigned>(b)) & 1u; };
+    // the square buttons with their lamps
+    for (const FcuRect& r : kFcuSquare) {
+        const ImVec2 a = at(r.x, r.y), b = at(r.x + r.w, r.y + r.h);
+        ImGui::SetCursorScreenPos(a);
+        ImGui::PushID(static_cast<int>(r.button));
+        if (ImGui::InvisibleButton("sq", ImVec2(b.x - a.x, b.y - a.y))) svc.pressButton(r.button);
+        const bool down = ImGui::IsItemActive() || held(r.button), hovered = ImGui::IsItemHovered();
+        ImGui::PopID();
+        dl->AddRectFilled(a, b, down ? IM_COL32(48, 54, 60, 255) : hovered ? IM_COL32(34, 38, 43, 255) : IM_COL32(21, 24, 27, 255), 3 * k);
+        dl->AddRect(a, b, IM_COL32(10, 11, 12, 255), 3 * k, 0, 2 * k);
+        const float lampX = r.x + (r.w - 30) * 0.5f;
+        dl->AddRectFilled(at(lampX, r.lampY), at(lampX + 30, r.lampY + r.lampH), lampOf(st.lamps, r.button) ? IM_COL32(91, 209, 127, 255) : IM_COL32(42, 48, 56, 255));
+        text(11, r.x + r.w * 0.5f, r.y + r.h * 0.5f + 7, white, r.label);
+    }
+    // the round buttons
+    for (const FcuRound& r : kFcuRound) {
+        ImGui::SetCursorScreenPos(at(r.x - r.r, r.y - r.r));
+        ImGui::PushID(100 + static_cast<int>(r.button));
+        if (ImGui::InvisibleButton("rd", ImVec2(r.r * 2 * k, r.r * 2 * k))) svc.pressButton(r.button);
+        const bool down = ImGui::IsItemActive() || held(r.button), hovered = ImGui::IsItemHovered();
+        ImGui::PopID();
+        dl->AddCircleFilled(at(r.x, r.y), r.r * k, down ? IM_COL32(48, 54, 60, 255) : hovered ? IM_COL32(30, 34, 38, 255) : IM_COL32(14, 16, 18, 255));
+        dl->AddCircle(at(r.x, r.y), r.r * k, IM_COL32(174, 182, 189, 255), 0, 3 * k);
+        if (*r.top) text(10, r.x, r.labelY, white, r.top);
+        if (*r.bottom) text(10, r.x, r.labelY + 12, white, r.bottom);
+    }
+    // the knobs: the wheel turns, a click pushes, a right click pulls
+    for (const FcuKnob& kn : kFcuKnobs) {
+        ImGui::SetCursorScreenPos(at(kn.x - kn.r, kn.y - kn.r));
+        ImGui::PushID(200 + static_cast<int>(kn.push));
+        ImGui::InvisibleButton("knob", ImVec2(kn.r * 2 * k, kn.r * 2 * k), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+        const bool hovered = ImGui::IsItemHovered();
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) svc.pressButton(kn.push);
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) svc.pressButton(kn.pull);
+        if (ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY) && hovered) {
+            const float wheel = ImGui::GetIO().MouseWheel;
+            if (wheel > 0) svc.pressButton(kn.inc);
+            else if (wheel < 0) svc.pressButton(kn.dec);
+        }
+        if (hovered) ImGui::SetTooltip("Wheel: turn   Click: push   Right click: pull");
+        const bool down = ImGui::IsItemActive() || held(kn.push) || held(kn.pull);
+        ImGui::PopID();
+        if (kn.dark) {
+            dl->AddCircleFilled(at(kn.x, kn.y), kn.r * k, IM_COL32(23, 25, 27, 255));
+            dl->AddCircle(at(kn.x, kn.y), kn.r * k, IM_COL32(201, 130, 47, 255), 0, 3 * k);
+            dl->AddCircleFilled(at(kn.x, kn.y), 17 * k, down ? IM_COL32(150, 160, 170, 255) : hovered ? IM_COL32(220, 226, 232, 255) : IM_COL32(200, 207, 214, 255));
+        } else {
+            dl->AddCircleFilled(at(kn.x, kn.y), kn.r * k, down ? IM_COL32(150, 160, 170, 255) : hovered ? IM_COL32(220, 226, 232, 255) : IM_COL32(200, 207, 214, 255));
+            dl->AddCircleFilled(at(kn.x - kn.r * 0.2f, kn.y - kn.r * 0.3f), kn.r * 0.55f * k, IM_COL32(240, 243, 246, 90));
+            dl->AddCircle(at(kn.x, kn.y), kn.r * k, IM_COL32(201, 130, 47, 255), 0, 3 * k);
+        }
+        if (kn.push == fcu::Button::HdgPush) {  // the blue triangle of the heading knob
+            const ImVec2 tri[] = {at(277, 139), at(293, 169), at(261, 169)};
+            dl->AddPolyline(tri, 3, IM_COL32(46, 123, 214, 255), ImDrawFlags_Closed, 3 * k);
+        }
+    }
+    // the printed arcs: 100 / 1000 over the altitude knob, UP / DN beside the vertical speed knob
+    dl->PathArcTo(at(568, 155), 36 * k, -2.415f, -0.727f, 16);
+    dl->PathStroke(white, 0, 1.5f * k);
+    dl->PathArcTo(at(739.5f, 160), 50 * k, 2.278f, 4.005f, 20);
+    dl->PathStroke(white, 0, 2 * k);
+    dl->AddTriangleFilled(at(701, 120), at(711, 118), at(706, 128), white);
+    dl->AddTriangleFilled(at(701, 200), at(711, 202), at(706, 192), white);
+    // the 100 / 1000 switch around the altitude knob
+    const bool alt1000 = held(fcu::Button::Alt1000);
+    for (const auto& [b, x, name] : {std::tuple{fcu::Button::Alt100, 541.0f, "100"}, std::tuple{fcu::Button::Alt1000, 597.0f, "1000"}}) {
+        ImGui::SetCursorScreenPos(at(x - 16, 108));
+        ImGui::PushID(300 + static_cast<int>(b));
+        if (ImGui::InvisibleButton("step", ImVec2(32 * k, 18 * k))) svc.pressButton(b);
+        ImGui::PopID();
+        const bool on = (b == fcu::Button::Alt1000) == alt1000;
+        text(10, x, 121, on && st.deviceOpen ? amber : white, name);
+    }
+    ImGui::SetCursorPos(cursor);
+    ImGui::Dummy(ImVec2(width, height));
+}
+
+void Ui::drawFcuTab() {
+    fcuPanelDrawn_ = true;
+    fcu::FcuService& svc = ctx_.desktop->fcu();
+    svc.setPanelOpen(true);
+    const fcu::ServiceStatus st = svc.status();
+    desktop::FcuConfig& cfg = fcuDraft_;
+    const desktop::FcuConfig& base = fcuBase_;
+    auto apply = [&] { previewPanels(); };
+    const float fs = ImGui::GetFontSize();
+
+    if (st.deviceOpen) {
+        std::string what = "Connected";
+        if (fcu::hasEfisLeft(st.productId) && fcu::hasEfisRight(st.productId)) what += "  EFIS L + R";
+        else if (fcu::hasEfisLeft(st.productId)) what += "  EFIS L";
+        else if (fcu::hasEfisRight(st.productId)) what += "  EFIS R";
+        pill(kGreen, what.c_str());
+    } else if (!st.error.empty()) {
+        pill(kRed, st.error.c_str());
+    } else {
+        pill(kGrey, "Not connected");
+    }
+    ImGui::SameLine();
+    if (st.simOwns) pill(kGreen, ("MSFS  " + std::string(fcu::kindLabel(st.kind))).c_str());
+    else if (st.desktopInSim) pill(kYellow, "Desktop  MSFS running");
+    else pill(kGreen, "Desktop");
+    ImGui::Spacing();
+
+    // the picture takes at most about a third of the page's height: the settings below keep room
+    const ImVec2 room = ImGui::GetContentRegionAvail();
+    drawFcuPicture(std::max(fs * 20, std::min({room.x, fs * 46, room.y * 0.36f * kFcuW / kFcuH})));
+    ImGui::Spacing();
+    tabRow("fcu_sub", {"Flight", "Desktop", "Brightness", "Mode switch"}, fcuSub_);
+    ImGui::Spacing();
+    ImGui::BeginChild("##fcu_settings", ImVec2(0, 0));
+
+    auto choice = [&](const char* label, std::string& value, const std::string& was, const auto& options) {
+        fieldLabel(label);
+        if (std::size(options) <= 4) {  // a few choices: side by side
+            if (segmented(label, std::data(options), std::size(options), value)) apply();
+            markChanged(value != was);
+            return;
+        }
+        const char* preview = options[0].second;
+        for (const auto& [id, text] : options)
+            if (value == id) preview = text;
+        ImGui::SetNextItemWidth(fs * 14);
+        const bool open = ImGui::BeginCombo((std::string("##") + label).c_str(), preview);
+        markChanged(value != was);
+        if (!open) return;
+        for (const auto& [id, text] : options)
+            if (ImGui::Selectable(text, value == id)) {
+                value = id;
+                apply();
+            }
+        ImGui::EndCombo();
+    };
+
+    if (fcuSub_ == 0) {  // ---------------------------------------------------------------- Flight
+        fieldLabel("Aircraft");
+        if ((st.simOwns || st.desktopInSim) && !st.aircraft.empty()) ImGui::TextUnformatted(st.aircraft.c_str());
+        else ImGui::TextDisabled("None");
+        fieldLabel("Autopilot");
+        ImGui::TextUnformatted(fcu::kindLabel(st.kind));
+        fieldLabel("Show sim data");
+        if (toggleSwitch("##fcu_displays", &cfg.flightDisplays)) apply();
+        markChanged(cfg.flightDisplays != base.flightDisplays);
+        ImGui::SeparatorText("Controls");
+        if (ImGui::BeginTable("fcu_flight", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+            ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, fs * 2.0f);
+            ImGui::TableSetupColumn("Control", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthStretch, 1.4f);
+            ImGui::TableHeadersRow();
+            for (fcu::Button b : kFcuControls) {
+                const std::string id = fcu::buttonId(b), does = fcu::actionLabel(st.kind, b);
+                ImGui::PushID(id.c_str());
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(1);
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(fcu::buttonLabel(b));
+                ImGui::TableSetColumnIndex(2);
+                ImGui::AlignTextToFramePadding();
+                if (does.empty()) ImGui::TextDisabled("None");
+                else ImGui::TextUnformatted(does.c_str());
+                ImGui::TableSetColumnIndex(0);
+                auto& off = cfg.flightOff;
+                bool on = std::find(off.begin(), off.end(), id) == off.end();
+                const bool wasOn = std::find(base.flightOff.begin(), base.flightOff.end(), id) == base.flightOff.end();
+                ImGui::BeginDisabled(does.empty());
+                if (ImGui::Checkbox("##on", &on)) {
+                    if (on) off.erase(std::remove(off.begin(), off.end(), id), off.end());
+                    else off.push_back(id);
+                    std::sort(off.begin(), off.end());
+                    apply();
+                }
+                markChanged(on != wasOn);
+                ImGui::EndDisabled();
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+    } else if (fcuSub_ == 1) {  // ---------------------------------------------------------------- Desktop
+        ImGui::SeparatorText("Displays");
+        choice("SPD display", cfg.spdShows, base.spdShows, kShows);
+        choice("HDG display", cfg.hdgShows, base.hdgShows, kShows);
+        choice("ALT display", cfg.altShows, base.altShows, kShows);
+        choice("V/S display", cfg.vsShows, base.vsShows, kShows);
+        ImGui::SeparatorText("Knobs");
+        choice("SPD knob", cfg.spdKnob, base.spdKnob, kKnobs);
+        choice("HDG knob", cfg.hdgKnob, base.hdgKnob, kKnobs);
+        choice("ALT knob", cfg.altKnob, base.altKnob, kKnobs);
+        choice("V/S knob", cfg.vsKnob, base.vsKnob, kKnobs);
+        ImGui::TextDisabled("Timer: turn = minutes, push = start/stop, pull = reset");
+        ImGui::SeparatorText("Buttons");
+        for (fcu::Button b : kFcuButtons) {
+            const std::string id = fcu::buttonId(b);
+            std::string fn = cfg.buttonFunction(id);
+            const std::string was = base.buttonFunction(id);
+            ImGui::PushID(id.c_str());
+            choice(fcu::buttonLabel(b), fn, was, kButtonFns);
+            ImGui::PopID();
+            if (fn != cfg.buttonFunction(id)) {
+                auto& list = cfg.buttons;
+                list.erase(std::remove_if(list.begin(), list.end(), [&](const auto& p) { return p.first == id; }), list.end());
+                if (fn != "none") list.emplace_back(id, fn);
+                std::sort(list.begin(), list.end());
+            }
+        }
+        if (st.timerRunning || st.timerDone) {
+            fieldLabel("Timer");
+            ImGui::Text("%02d:%02d%s", st.timerSeconds / 60, st.timerSeconds % 60, st.timerDone ? "  Done" : "");
+        }
+    } else if (fcuSub_ == 2) {  // ---------------------------------------------------------------- Brightness
+        auto offset = [&](const char* label, int& value, int was) {
+            fieldLabel(label);
+            ImGui::PushID(label);
+            ImGui::BeginGroup();  // slider, field and sign: framed together when changed
+            ImGui::SetNextItemWidth(fs * 10);
+            bool changed = ImGui::SliderInt("##slider", &value, -50, 50, "%+d%%", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(fs * 6.5f);
+            if (ImGui::InputInt("##number", &value, 5, 10)) {
+                value = std::clamp(value, -50, 50);
+                changed = true;
+            }
+            ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
+            ImGui::TextUnformatted("%");
+            ImGui::EndGroup();
+            ImGui::PopID();
+            markChanged(value != was);
+            if (changed) apply();
+        };
+        auto level = [&](const char* label, const char* id, int& value, int was) {
+            fieldLabel(label);
+            ImGui::BeginGroup();
+            const bool changed = percentField(id, &value, fs * 10);
+            ImGui::EndGroup();
+            markChanged(value != was);
+            if (changed) apply();
+        };
+        fieldLabel("Sync with MCDU");
+        if (toggleSwitch("##follow_mcdu", &cfg.followMcdu)) apply();
+        markChanged(cfg.followMcdu != base.followMcdu);
+        if (cfg.followMcdu) {
+            ImGui::SeparatorText("Offset");
+            offset("Backlight", cfg.backlightOffset, base.backlightOffset);
+            offset("Display", cfg.screenOffset, base.screenOffset);
+            offset("Lights", cfg.lightsOffset, base.lightsOffset);
+        }
+        if (!cfg.followMcdu || !st.followingMcdu) {  // also what is used while the MCDU is unplugged
+            ImGui::SeparatorText("Manual");
+            if (cfg.followMcdu) {
+                fieldLabel("");
+                ImGui::TextColored(kYellow, "MCDU not connected");
+            }
+            level("Backlight", "backlight", cfg.backlightPercent, base.backlightPercent);
+            level("Display", "display", cfg.screenPercent, base.screenPercent);
+            level("Lights", "lights", cfg.lightsPercent, base.lightsPercent);
+        }
+        ImGui::Spacing();
+        fieldLabel("Current");
+        if (st.backlight >= 0) ImGui::Text("Backlight %d %%   Display %d %%   Lights %d %%", st.backlight, st.screen, st.lights);
+        else ImGui::TextDisabled("-");
+    } else {  // ---------------------------------------------------------------- Switch key
+        if (const std::string bound = svc.takeBoundButton(); !bound.empty()) {
+            cfg.switchButton = bound;
+            fcuBinding_ = false;
+            apply();
+        }
+        if (fcuBinding_ && !st.binding) fcuBinding_ = false;  // timed out
+        fieldLabel("Button");
+        fcu::Button b{};
+        const std::string text = fcuBinding_ ? std::string("Press a button") : fcu::buttonFromId(cfg.switchButton, b) ? std::string(fcu::buttonLabel(b)) : std::string("None");
+        if (ImGui::Button((text + "##fcu_switch").c_str(), ImVec2(fs * 14, 0))) {
+            fcuBinding_ = !fcuBinding_;
+            svc.bindButton(fcuBinding_);
+        }
+        markChanged(cfg.switchButton != base.switchButton);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip(fcuBinding_ ? "Click to cancel" : "Click, then press a button on the FCU");
+        if (!cfg.switchButton.empty() && !fcuBinding_) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Clear##fcu_switch")) {
+                cfg.switchButton.clear();
+                apply();
+            }
+        }
+        std::string press = cfg.switchHold ? "hold" : "press";
+        static const std::pair<const char*, const char*> kPress[] = {{"hold", "Hold"}, {"press", "Press"}};
+        choice("Trigger", press, base.switchHold ? "hold" : "press", kPress);
+        if (cfg.switchHold != (press == "hold")) {
+            cfg.switchHold = press == "hold";
+            apply();
+        }
+    }
+    ImGui::EndChild();
+}
+
+}  // namespace lr::app

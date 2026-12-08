@@ -14,6 +14,13 @@ void applyTheme(float dpiScale, float userScale);
 void applyTheme(float userScale);  // the screen's scale as last given
 float themeUserScale();            // the user scale the theme was last made for
 
+// Density (Settings): how much room the widgets take. Spacing only; the text size is a setting of its own.
+enum class Density { Comfortable, Compact, Dense };
+Density densityFromId(const char* id);  // "comfortable", "compact" (unknown ids), "dense"
+void setDensity(Density d);             // takes effect at the next applyTheme
+Density density();
+float labelColumn();                    // where fieldLabel() puts the widgets, in font sizes
+
 // The font size of the body text at user scale 1 (pixels before the screen's scale).
 constexpr float kBaseFontSize = 15.0f;
 

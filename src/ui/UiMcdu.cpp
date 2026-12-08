@@ -560,11 +560,9 @@ void Ui::drawMcduTab() {
     mcdu::McduService& svc = ctx_.desktop->mcdu();
     svc.setPanelOpen(true);
     const mcdu::ServiceStatus st = svc.status();
-    desktop::McduConfig& cfg = ctx_.settings.mcdu;
-    auto apply = [&] {
-        ctx_.pushDesktopConfig();
-        ctx_.markDirty();
-    };
+    desktop::McduConfig& cfg = mcduDraft_;  // edited in place, kept by the page's Save (drawPanelsTab)
+    const desktop::McduConfig& base = mcduBase_;
+    auto apply = [&] { previewPanels(); };
 
     if (st.deviceOpen) pill(kGreen, ("Connected  " + st.seat).c_str());
     else if (!st.error.empty()) pill(kRed, st.error.c_str());
@@ -583,37 +581,20 @@ void Ui::drawMcduTab() {
     ImGui::SameLine(0, fs);
     ImGui::BeginChild("##mcdu_settings", ImVec2(0, 0));
 
-    ImGui::SeparatorText("Side keys");
-    if (ImGui::BeginTable("mcdu_side", 4, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
-        ImGui::TableSetupColumn("##l", ImGuiTableColumnFlags_WidthFixed, fs * 2);
-        ImGui::TableSetupColumn("##lt", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("##rt", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("##r", ImGuiTableColumnFlags_WidthFixed, fs * 2);
-        for (size_t i = 0; i < 6; ++i) {
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            ImGui::TextDisabled("L%zu", i + 1);
-            ImGui::TableSetColumnIndex(1);
-            ImGui::TextUnformatted(st.sideLabels[i].empty() ? "-" : st.sideLabels[i].c_str());
-            ImGui::TableSetColumnIndex(2);
-            const std::string& right = st.sideLabels[i + 6];
-            const char* rightText = right.empty() ? "-" : right.c_str();
-            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(rightText).x));
-            ImGui::TextUnformatted(rightText);
-            ImGui::TableSetColumnIndex(3);
-            ImGui::TextDisabled("R%zu", i + 1);
+    auto choice = [&](const char* label, std::string& value, const std::string& was, std::initializer_list<std::pair<const char*, const char*>> options) {
+        fieldLabel(label);
+        if (options.size() <= 4) {  // a few choices: side by side
+            if (segmented(label, options, value)) apply();
+            markChanged(value != was);
+            return;
         }
-        ImGui::EndTable();
-    }
-    drawMcduLearn();
-
-    auto choice = [&](const char* label, std::string& value, std::initializer_list<std::pair<const char*, const char*>> options) {
         const char* preview = options.begin()->second;
         for (const auto& [id, text] : options)
             if (value == id) preview = text;
-        fieldLabel(label);
         ImGui::SetNextItemWidth(fs * 14);
-        if (!ImGui::BeginCombo((std::string("##") + label).c_str(), preview)) return;
+        const bool open = ImGui::BeginCombo((std::string("##") + label).c_str(), preview);
+        markChanged(value != was);
+        if (!open) return;
         for (const auto& [id, text] : options)
             if (ImGui::Selectable(text, value == id)) {
                 value = id;
@@ -621,21 +602,221 @@ void Ui::drawMcduTab() {
             }
         ImGui::EndCombo();
     };
-    ImGui::SeparatorText("Desktop pages");
-    choice("Style", cfg.pageStyle, {{"classic", "Classic"}, {"airbus", "Airbus"}});
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Airbus: laid out like the aircraft's MCDU, with a scratchpad for typing");
-    ImGui::SeparatorText("Switch key");
-    {
+    auto percent = [&](const char* label, int& value, int was, int lowest) {
+        fieldLabel(label);
+        ImGui::BeginGroup();
+        const bool changed = percentField(label, &value, fs * 10);
+        ImGui::EndGroup();
+        if (changed) {
+            value = std::max(value, lowest);
+            apply();
+        }
+        markChanged(value != was);
+    };
+
+    tabRow("mcdu_sub", {"Desktop pages", "Flight", "Keys", "Brightness"}, mcduSub_);
+    ImGui::Spacing();
+
+    if (mcduSub_ == 0) {  // ---------------------------------------------------------------- Desktop pages
+        choice("Style", cfg.pageStyle, base.pageStyle, {{"classic", "Classic"}, {"airbus", "Airbus"}});
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Airbus: laid out like the aircraft's MCDU, with a scratchpad for typing");
+        fieldLabel("Font");
+        ImGui::SetNextItemWidth(fs * 14);
+        const bool fontOpen = ImGui::BeginCombo("##font", cfg.font == "b612" ? "B612" : cfg.font == "aircraft" ? "Aircraft" : "Built-in");
+        markChanged(cfg.font != base.font);
+        if (fontOpen) {
+            if (ImGui::Selectable("Built-in", cfg.font == "built-in")) { cfg.font = "built-in"; apply(); }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("After unplugging the unit");
+            if (ImGui::Selectable("B612", cfg.font == "b612")) { cfg.font = "b612"; apply(); }
+            const bool made = !app::listDataFiles("aircraft-font-21x31.json").empty();  // made on this machine from captures
+            ImGui::BeginDisabled(!made);
+            if (ImGui::Selectable("Aircraft", cfg.font == "aircraft")) { cfg.font = "aircraft"; apply(); }
+            ImGui::EndDisabled();
+            if (!made && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Not made yet");
+            ImGui::EndCombo();
+        }
+
+        ImGui::SeparatorText("System page");
+        choice("Look", cfg.systemLook, base.systemLook, {{"list", "List"}, {"bars", "Bars"}});
+        choice("GPUs", cfg.gpuView, base.gpuView, {{"both", "Both shown"}, {"switch", "Switch key"}, {"page", "Own page"}});
+        choice("Disks", cfg.diskView, base.diskView, {{"switch", "Switch key"}, {"pick", "Pick from list"}, {"page", "All on a page"}});
+        {   // the colour of CPU, memory, GPU and disk loads
+            desktop::LoadColors& lc = cfg.loadColors;
+            const desktop::LoadColors& lb = base.loadColors;
+            auto swatch = [](const std::string& name) {
+                static const std::pair<const char*, ImVec4> colors[] = {
+                    {"green", ImVec4(0.30f, 0.90f, 0.40f, 1)}, {"amber", ImVec4(1.00f, 0.62f, 0.10f, 1)}, {"red", ImVec4(1.00f, 0.30f, 0.30f, 1)},
+                    {"yellow", ImVec4(1.00f, 0.90f, 0.20f, 1)}, {"cyan", ImVec4(0.30f, 0.85f, 1.00f, 1)}, {"white", ImVec4(1, 1, 1, 1)}, {"magenta", ImVec4(1.00f, 0.40f, 1.00f, 1)}};
+                for (const auto& [n, c] : colors)
+                    if (name == n) return c;
+                return colors[0].second;
+            };
+            auto label = [](const std::string& name) { std::string s = name; if (!s.empty()) s[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(s[0]))); return s; };
+            auto colorPick = [&](const char* id, std::string& value, const std::string& was) {
+                ImGui::SetNextItemWidth(fs * 7);
+                ImGui::PushStyleColor(ImGuiCol_Text, swatch(value));
+                const bool open = ImGui::BeginCombo(id, label(value).c_str());
+                ImGui::PopStyleColor();
+                markChanged(value != was);
+                if (!open) return;
+                for (const char* n : desktop::kLoadColorNames) {
+                    ImGui::PushStyleColor(ImGuiCol_Text, swatch(n));
+                    if (ImGui::Selectable(label(n).c_str(), value == n)) { value = n; apply(); }
+                    ImGui::PopStyleColor();
+                }
+                ImGui::EndCombo();
+            };
+            auto stage = [&](const char* name, desktop::LoadStage& st, const desktop::LoadStage& was) {
+                fieldLabel(name);
+                ImGui::PushID(name);
+                if (toggleSwitch("##on", &st.on)) apply();
+                markChanged(st.on != was.on);
+                ImGui::BeginDisabled(!st.on);
+                ImGui::SameLine();
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextDisabled("Above");
+                ImGui::SameLine();
+                if (sliderField("above", &st.above, 1, 99, "%", fs * 7)) apply();
+                markChanged(st.above != was.above);
+                ImGui::SameLine();
+                colorPick("##color", st.color, was.color);
+                ImGui::EndDisabled();
+                ImGui::PopID();
+            };
+            fieldLabel("Load colours");
+            if (toggleSwitch("##load_colors", &lc.on)) apply();
+            markChanged(lc.on != lb.on);
+            ImGui::BeginDisabled(!lc.on);
+            fieldLabel("Normal");
+            colorPick("##load_normal", lc.normal, lb.normal);
+            stage("Warning", lc.warn, lb.warn);
+            stage("Alert", lc.alert, lb.alert);
+            ImGui::EndDisabled();
+            if (!lc.on) { fieldLabel(""); ImGui::TextDisabled("All loads in the normal colour"); }
+        }
+
+        ImGui::SeparatorText("Type page");
+        std::string layout = cfg.keyboardLayout == "azerty" ? "azerty" : "qwerty";
+        choice("Keyboard", layout, base.keyboardLayout, {{"qwerty", "QWERTY"}, {"azerty", "AZERTY"}});
+        if (layout != cfg.keyboardLayout) cfg.keyboardLayout = layout;
+
+        ImGui::SeparatorText("Weather page");
+        {
+            std::string airport = cfg.homeAirport;
+            fieldLabel("Airport");
+            ImGui::SetNextItemWidth(fs * 6);
+            if (ImGui::InputText("##airport", &airport, ImGuiInputTextFlags_CharsUppercase | ImGuiInputTextFlags_CharsNoBlank)) {
+                if (airport.size() > 4) airport.resize(4);
+                if (airport.empty() || mcdu::validAirportCode(airport)) {
+                    cfg.homeAirport = airport;
+                    apply();
+                }
+            }
+            markChanged(cfg.homeAirport != base.homeAirport);
+        }
+
+        ImGui::SeparatorText("Direct To page");
+        {
+            std::vector<std::string> apps = cfg.directApps.empty() ? mcdu::defaultDirectApps() : cfg.directApps;
+            std::vector<std::string> wasApps = base.directApps.empty() ? mcdu::defaultDirectApps() : base.directApps;
+            apps.resize(static_cast<size_t>(desktop::kDirectApps));
+            wasApps.resize(static_cast<size_t>(desktop::kDirectApps));
+            bool appsChanged = false;
+            for (int i = 0; i < desktop::kDirectApps; ++i) {
+                ImGui::PushID(i);
+                char label[8];
+                snprintf(label, sizeof label, "L%d", i + 1);
+                fieldLabel(label);
+                ImGui::SetNextItemWidth(fs * 14);
+                appsChanged |= ImGui::InputText("##direct_app", &apps[static_cast<size_t>(i)]);
+                markChanged(apps[static_cast<size_t>(i)] != wasApps[static_cast<size_t>(i)]);
+                ImGui::PopID();
+            }
+            if (appsChanged) {
+                cfg.directApps = apps;
+                apply();
+            }
+            // the right side keys: web searches, %s standing for the text typed
+            std::vector<desktop::WebSearch> searches = cfg.webSearches.empty() ? mcdu::defaultWebSearches() : cfg.webSearches;
+            std::vector<desktop::WebSearch> wasSearches = base.webSearches.empty() ? mcdu::defaultWebSearches() : base.webSearches;
+            searches.resize(static_cast<size_t>(desktop::kWebSearches));
+            wasSearches.resize(static_cast<size_t>(desktop::kWebSearches));
+            bool searchesChanged = false;
+            for (int i = 0; i < desktop::kWebSearches; ++i) {
+                ImGui::PushID(100 + i);
+                char label[8];
+                snprintf(label, sizeof label, "R%d", i + 1);
+                fieldLabel(label);
+                desktop::WebSearch& w = searches[static_cast<size_t>(i)];
+                const desktop::WebSearch& was = wasSearches[static_cast<size_t>(i)];
+                ImGui::SetNextItemWidth(fs * 8);
+                searchesChanged |= ImGui::InputTextWithHint("##search_name", "Name", &w.name);
+                markChanged(w.name != was.name);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(fs * 26);
+                searchesChanged |= ImGui::InputTextWithHint("##search_address", "https://...?q=%s", &w.address);
+                markChanged(w.address != was.address);
+                ImGui::PopID();
+            }
+            ImGui::TextDisabled("%%s is the text typed on the MCDU");
+            ImGui::SameLine();
+            ImGui::BeginDisabled(cfg.webSearches.empty());
+            if (ImGui::SmallButton("Default sites")) {
+                cfg.webSearches.clear();
+                apply();
+            }
+            ImGui::EndDisabled();
+            if (searchesChanged) {
+                cfg.webSearches = searches;
+                apply();
+            }
+        }
+
+        ImGui::SeparatorText("Comms page");
+        fieldLabel("Voice app");
+        ImGui::SetNextItemWidth(fs * 14);
+        if (ImGui::InputText("##voice_app", &cfg.commsApp)) apply();
+        markChanged(cfg.commsApp != base.commsApp);
+    } else if (mcduSub_ == 1) {  // ---------------------------------------------------------------- Flight
+        ImGui::SeparatorText("Avionics pages");
+        choice("Temperatures", cfg.avionicsTemp, base.avionicsTemp, {{"aircraft", "Aircraft default"}, {"c", "Celsius"}, {"f", "Fahrenheit"}, {"both", "Both"}});
+        choice("Fuel", cfg.avionicsFuel, base.avionicsFuel, {{"gal", "Gallons"}, {"l", "Litres"}, {"kg", "Kilograms"}, {"gal_kg", "Gallons + kg"}, {"l_kg", "Litres + kg"}});
+        drawMcduLearn();
+    } else if (mcduSub_ == 2) {  // ---------------------------------------------------------------- Keys
+        ImGui::SeparatorText("Side keys");
+        if (ImGui::BeginTable("mcdu_side", 4, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+            ImGui::TableSetupColumn("##l", ImGuiTableColumnFlags_WidthFixed, fs * 2);
+            ImGui::TableSetupColumn("##lt", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableSetupColumn("##rt", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableSetupColumn("##r", ImGuiTableColumnFlags_WidthFixed, fs * 2);
+            for (size_t i = 0; i < 6; ++i) {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextDisabled("L%zu", i + 1);
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextUnformatted(st.sideLabels[i].empty() ? "-" : st.sideLabels[i].c_str());
+                ImGui::TableSetColumnIndex(2);
+                const std::string& right = st.sideLabels[i + 6];
+                const char* rightText = right.empty() ? "-" : right.c_str();
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(rightText).x));
+                ImGui::TextUnformatted(rightText);
+                ImGui::TableSetColumnIndex(3);
+                ImGui::TextDisabled("R%zu", i + 1);
+            }
+            ImGui::EndTable();
+        }
+
+        ImGui::SeparatorText("Mode switch");
         if (const int bound = svc.takeBoundKey()) {
             cfg.switchKey = bound;
             apply();
         }
         fieldLabel("Key");
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Switches between MSFS, games connected to the Game API and the desktop pages");
-        const std::string text = st.bindingKey ? std::string("Press a key...") : mcdu::keyNumberName(cfg.switchKey);
+        const std::string text = st.bindingKey ? std::string("Press a key") : mcdu::keyNumberName(cfg.switchKey);
         if (ImGui::Button((text + "##switchkey").c_str(), ImVec2(fs * 14, 0))) svc.bindKey(!st.bindingKey);
+        markChanged(cfg.switchKey != base.switchKey);
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip(st.bindingKey ? "Press the key on the MCDU or the panel. Click to cancel" : "Switches between the aircraft and the desktop pages while MSFS runs. Click, then press a key");
+            ImGui::SetTooltip(st.bindingKey ? "Click to cancel" : "Click, then press a key on the MCDU");
         if (cfg.switchKey && !st.bindingKey) {
             ImGui::SameLine();
             if (ImGui::SmallButton("Clear##switchkey")) {
@@ -643,252 +824,118 @@ void Ui::drawMcduTab() {
                 apply();
             }
         }
-    }
-    // a key with a job is always held, so that its short press keeps it
-    if (const auto key = mcdu::keyFromNumber(cfg.switchKey); key && mcdu::keyIsFree(*key)) {
-        std::string press = cfg.switchHold ? "hold" : "press";
-        choice("Switch with", press, {{"hold", "Long press"}, {"press", "Short press"}});
-        if (cfg.switchHold != (press == "hold")) {
-            cfg.switchHold = press == "hold";
-            apply();
-        }
-    }
-    ImGui::SeparatorText("Aircraft without an MCDU");
-    choice("Temperatures", cfg.avionicsTemp, {{"aircraft", "As the aircraft"}, {"c", "Celsius"}, {"f", "Fahrenheit"}, {"both", "Both"}});
-    choice("Fuel", cfg.avionicsFuel, {{"gal", "Gallons"}, {"l", "Litres"}, {"kg", "Kilograms"}, {"gal_kg", "Gallons + kg"}, {"l_kg", "Litres + kg"}});
-    ImGui::SeparatorText("System page");
-    choice("Look", cfg.systemLook, {{"list", "List"}, {"bars", "Bars"}});
-    choice("GPUs", cfg.gpuView, {{"both", "Both shown"}, {"switch", "Switch key"}, {"page", "Own page"}});
-    choice("Disks", cfg.diskView, {{"switch", "Switch key"}, {"pick", "Pick from list"}, {"page", "All on a page"}});
-    {   // the colour of CPU, memory, GPU and disk loads
-        desktop::LoadColors& lc = cfg.loadColors;
-        auto swatch = [](const std::string& name) {
-            static const std::pair<const char*, ImVec4> colors[] = {
-                {"green", ImVec4(0.30f, 0.90f, 0.40f, 1)}, {"amber", ImVec4(1.00f, 0.62f, 0.10f, 1)}, {"red", ImVec4(1.00f, 0.30f, 0.30f, 1)},
-                {"yellow", ImVec4(1.00f, 0.90f, 0.20f, 1)}, {"cyan", ImVec4(0.30f, 0.85f, 1.00f, 1)}, {"white", ImVec4(1, 1, 1, 1)}, {"magenta", ImVec4(1.00f, 0.40f, 1.00f, 1)}};
-            for (const auto& [n, c] : colors)
-                if (name == n) return c;
-            return colors[0].second;
-        };
-        auto label = [](const std::string& name) { std::string s = name; if (!s.empty()) s[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(s[0]))); return s; };
-        auto colorPick = [&](const char* id, std::string& value) {
-            ImGui::SetNextItemWidth(fs * 7);
-            ImGui::PushStyleColor(ImGuiCol_Text, swatch(value));
-            const bool open = ImGui::BeginCombo(id, label(value).c_str());
-            ImGui::PopStyleColor();
-            if (!open) return;
-            for (const char* n : desktop::kLoadColorNames) {
-                ImGui::PushStyleColor(ImGuiCol_Text, swatch(n));
-                if (ImGui::Selectable(label(n).c_str(), value == n)) { value = n; apply(); }
-                ImGui::PopStyleColor();
-            }
-            ImGui::EndCombo();
-        };
-        auto stage = [&](const char* name, desktop::LoadStage& st) {
-            fieldLabel(name);
-            ImGui::PushID(name);
-            if (ImGui::Checkbox("##on", &st.on)) apply();
-            ImGui::BeginDisabled(!st.on);
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(fs * 9);
-            if (ImGui::SliderInt("##above", &st.above, 1, 99, "Above %d %%")) apply();
-            ImGui::SameLine();
-            colorPick("##color", st.color);
-            ImGui::EndDisabled();
-            ImGui::PopID();
-        };
-        fieldLabel("Load colours");
-        if (ImGui::Checkbox("##load_colors", &lc.on)) apply();
-        ImGui::BeginDisabled(!lc.on);
-        fieldLabel("Normal");
-        colorPick("##load_normal", lc.normal);
-        stage("Warning", lc.warn);
-        stage("Alert", lc.alert);
-        ImGui::EndDisabled();
-        if (!lc.on) { fieldLabel(""); ImGui::TextDisabled("All loads in the normal colour"); }
-    }
-
-    ImGui::SeparatorText("Brightness");
-    if (ImGui::Checkbox("Automatic", &cfg.autoBrightness)) apply();
-    if (st.brightnessOffset) {
-        ImGui::SameLine();
-        ImGui::Text("   BRT/DIM %+d %%", st.brightnessOffset);
-    }
-    if (cfg.autoBrightness) {
-        ImGui::SameLine();
-        if (st.ambientPercent >= 0) ImGui::Text("   Room light %d %%", st.ambientPercent);
-        else ImGui::TextDisabled("   Room light: no unit");
-        bool reset = false;
-        if (drawBrightnessCurves(cfg, st.ambientPercent, mcduCurve_, mcduCurveDrag_, reset, fs)) apply();
-        if (reset) svc.clearBrightnessOffset();  // even when the curves were the default ones
-    } else {
-        ImGui::SetNextItemWidth(fs * 14);
-        if (ImGui::SliderInt("Screen", &cfg.screenPercent, 10, 100, "%d %%")) apply();
-        ImGui::SetNextItemWidth(fs * 14);
-        if (ImGui::SliderInt("Keys", &cfg.keysPercent, 0, 100, "%d %%")) apply();
-        ImGui::SetNextItemWidth(fs * 14);
-        if (ImGui::SliderInt("Lights", &cfg.ledPercent, 0, 100, "%d %%")) apply();
-    }
-    ImGui::SetNextItemWidth(fs * 14);
-    if (ImGui::SliderInt("Sleep after", &cfg.sleepMinutes, 0, 120, cfg.sleepMinutes ? "%d min" : "Never")) apply();
-    ImGui::SetNextItemWidth(fs * 14);
-    if (ImGui::BeginCombo("Font", cfg.font == "b612" ? "B612" : cfg.font == "aircraft" ? "Aircraft" : "Built-in")) {
-        if (ImGui::Selectable("Built-in", cfg.font == "built-in")) { cfg.font = "built-in"; apply(); }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("After unplugging the unit");
-        if (ImGui::Selectable("B612", cfg.font == "b612")) { cfg.font = "b612"; apply(); }
-        const bool made = !app::listDataFiles("aircraft-font-21x31.json").empty();  // made on this machine from captures
-        ImGui::BeginDisabled(!made);
-        if (ImGui::Selectable("Aircraft", cfg.font == "aircraft")) { cfg.font = "aircraft"; apply(); }
-        ImGui::EndDisabled();
-        if (!made && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Not made yet");
-        ImGui::EndCombo();
-    }
-
-    ImGui::SeparatorText("Type page");
-    int layout = cfg.keyboardLayout == "azerty" ? 1 : 0;
-    ImGui::SetNextItemWidth(fs * 14);
-    if (ImGui::Combo("Keyboard", &layout, "QWERTY\0AZERTY\0")) {
-        cfg.keyboardLayout = layout ? "azerty" : "qwerty";
-        apply();
-    }
-
-    ImGui::SeparatorText("Weather page");
-    {
-        std::string airport = cfg.homeAirport;
-        fieldLabel("Airport");
-        ImGui::SetNextItemWidth(fs * 6);
-        if (ImGui::InputText("##airport", &airport, ImGuiInputTextFlags_CharsUppercase | ImGuiInputTextFlags_CharsNoBlank)) {
-            if (airport.size() > 4) airport.resize(4);
-            if (airport.empty() || mcdu::validAirportCode(airport)) {
-                cfg.homeAirport = airport;
+        // a key with a job is always held, so that its short press keeps it
+        if (const auto key = mcdu::keyFromNumber(cfg.switchKey); key && mcdu::keyIsFree(*key)) {
+            std::string press = cfg.switchHold ? "hold" : "press";
+            choice("Trigger", press, base.switchHold ? "hold" : "press", {{"hold", "Hold"}, {"press", "Press"}});
+            if (cfg.switchHold != (press == "hold")) {
+                cfg.switchHold = press == "hold";
                 apply();
             }
         }
-    }
 
-    ImGui::SeparatorText("Direct To page");
-    {
-        std::vector<std::string> apps = cfg.directApps.empty() ? mcdu::defaultDirectApps() : cfg.directApps;
-        apps.resize(static_cast<size_t>(desktop::kDirectApps));
-        bool appsChanged = false;
-        for (int i = 0; i < desktop::kDirectApps; ++i) {
-            ImGui::PushID(i);
-            char label[8];
-            snprintf(label, sizeof label, "L%d", i + 1);
-            fieldLabel(label);
-            ImGui::SetNextItemWidth(fs * 14);
-            appsChanged |= ImGui::InputText("##direct_app", &apps[static_cast<size_t>(i)]);
-            ImGui::PopID();
-        }
-        if (appsChanged) {
-            cfg.directApps = apps;
-            apply();
-        }
-        // the right side keys: web searches, %s standing for the text typed
-        std::vector<desktop::WebSearch> searches = cfg.webSearches.empty() ? mcdu::defaultWebSearches() : cfg.webSearches;
-        searches.resize(static_cast<size_t>(desktop::kWebSearches));
-        bool searchesChanged = false;
-        for (int i = 0; i < desktop::kWebSearches; ++i) {
-            ImGui::PushID(100 + i);
-            char label[8];
-            snprintf(label, sizeof label, "R%d", i + 1);
-            fieldLabel(label);
-            desktop::WebSearch& w = searches[static_cast<size_t>(i)];
-            ImGui::SetNextItemWidth(fs * 8);
-            searchesChanged |= ImGui::InputTextWithHint("##search_name", "Name", &w.name);
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(fs * 26);
-            searchesChanged |= ImGui::InputTextWithHint("##search_address", "https://...?q=%s", &w.address);
-            ImGui::PopID();
-        }
-        ImGui::TextDisabled("%%s is the text typed on the MCDU");
-        ImGui::SameLine();
-        ImGui::BeginDisabled(cfg.webSearches.empty());
-        if (ImGui::SmallButton("Default sites")) {
-            cfg.webSearches.clear();
-            apply();
-        }
-        ImGui::EndDisabled();
-        if (searchesChanged) {
-            cfg.webSearches = searches;
-            apply();
-        }
-    }
-
-    ImGui::SeparatorText("Comms page");
-    fieldLabel("Voice app");
-    ImGui::SetNextItemWidth(fs * 14);
-    if (ImGui::InputText("##voice_app", &cfg.commsApp)) apply();
-
-    ImGui::SeparatorText("Shortcuts");
-    static const char* const kLists[] = {"Keys", "Keys 2", "Comms"};
-    ImGui::SetNextItemWidth(fs * 14);
-    ImGui::Combo("Page", &mcduKeysList_, kLists, 3);
-    const bool azerty = cfg.keyboardLayout == "azerty";
-    std::vector<desktop::Shortcut>& target = mcduKeysList_ == 0 ? cfg.shortcuts : mcduKeysList_ == 1 ? cfg.shortcuts2 : cfg.commsShortcuts;
-    const std::vector<desktop::Shortcut> defaults = mcduKeysList_ == 0 ? mcdu::defaultShortcuts() : mcduKeysList_ == 1 ? mcdu::defaultShortcuts2(azerty) : mcdu::defaultCommsShortcuts();
-    const int slots = mcduKeysList_ == 2 ? desktop::kCommsSlots : desktop::kShortcutSlots;
-    const auto& keys = shortcutKeyChoices();
-    auto keyName = [&](int code) -> const char* {
-        for (const auto& k : keys)
-            if (k.code == code) return k.label;
-        return code ? "Other" : "None";
-    };
-    std::vector<desktop::Shortcut> shown = target.empty() ? defaults : target;
-    shown.resize(static_cast<size_t>(slots));
-    bool changed = false;
-    if (ImGui::BeginTable("mcdu_keys", 5, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
-        ImGui::TableSetupColumn("Key", ImGuiTableColumnFlags_WidthFixed, fs * 2.5f);
-        ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableSetupColumn("Hold", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("Hold##2", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("Press", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableHeadersRow();
-        for (int i = 0; i < slots; ++i) {
-            desktop::Shortcut& sc = shown[static_cast<size_t>(i)];
-            ImGui::PushID(i);
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            if (mcduKeysList_ == 2) ImGui::TextUnformatted("L4");
-            else ImGui::Text("%c%d", i < 6 ? 'L' : 'R', i % 6 + 1);
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(-1);
-            changed |= ImGui::InputText("##label", &sc.label);
-            const int hold1 = sc.keys.size() >= 2 ? sc.keys[0] : 0;
-            const int hold2 = sc.keys.size() >= 3 ? sc.keys[1] : 0;
-            const int press = sc.keys.empty() ? 0 : sc.keys.back();
-            int newHold1 = hold1, newHold2 = hold2, newPress = press;
-            auto picker = [&](const char* id, int& code) {
+        ImGui::SeparatorText("Shortcuts");
+        static const char* const kLists[] = {"Keys", "Keys 2", "Comms"};
+        fieldLabel("Page");
+        ImGui::SetNextItemWidth(fs * 14);
+        ImGui::Combo("##shortcut_page", &mcduKeysList_, kLists, 3);
+        const bool azerty = cfg.keyboardLayout == "azerty";
+        std::vector<desktop::Shortcut>& target = mcduKeysList_ == 0 ? cfg.shortcuts : mcduKeysList_ == 1 ? cfg.shortcuts2 : cfg.commsShortcuts;
+        const std::vector<desktop::Shortcut>& saved = mcduKeysList_ == 0 ? base.shortcuts : mcduKeysList_ == 1 ? base.shortcuts2 : base.commsShortcuts;
+        const std::vector<desktop::Shortcut> defaults = mcduKeysList_ == 0 ? mcdu::defaultShortcuts() : mcduKeysList_ == 1 ? mcdu::defaultShortcuts2(azerty) : mcdu::defaultCommsShortcuts();
+        const int slots = mcduKeysList_ == 2 ? desktop::kCommsSlots : desktop::kShortcutSlots;
+        const auto& keys = shortcutKeyChoices();
+        auto keyName = [&](int code) -> const char* {
+            for (const auto& k : keys)
+                if (k.code == code) return k.label;
+            return code ? "Other" : "None";
+        };
+        std::vector<desktop::Shortcut> shown = target.empty() ? defaults : target;
+        std::vector<desktop::Shortcut> was = saved.empty() ? defaults : saved;
+        shown.resize(static_cast<size_t>(slots));
+        was.resize(static_cast<size_t>(slots));
+        bool changed = false;
+        if (ImGui::BeginTable("mcdu_keys", 5, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+            ImGui::TableSetupColumn("Key", ImGuiTableColumnFlags_WidthFixed, fs * 2.5f);
+            ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 1.2f);
+            ImGui::TableSetupColumn("Hold", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableSetupColumn("Hold##2", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableSetupColumn("Press", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableHeadersRow();
+            for (int i = 0; i < slots; ++i) {
+                desktop::Shortcut& sc = shown[static_cast<size_t>(i)];
+                const desktop::Shortcut& old = was[static_cast<size_t>(i)];
+                ImGui::PushID(i);
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                if (mcduKeysList_ == 2) ImGui::TextUnformatted("L4");
+                else ImGui::Text("%c%d", i < 6 ? 'L' : 'R', i % 6 + 1);
+                ImGui::TableSetColumnIndex(1);
                 ImGui::SetNextItemWidth(-1);
-                if (!ImGui::BeginCombo(id, keyName(code))) return;
-                if (ImGui::Selectable("None", code == 0)) code = 0;
-                for (const auto& k : keys)
-                    if (ImGui::Selectable(k.label, k.code == code)) code = k.code;
-                ImGui::EndCombo();
-            };
-            ImGui::TableSetColumnIndex(2);
-            picker("##hold1", newHold1);
-            ImGui::TableSetColumnIndex(3);
-            picker("##hold2", newHold2);
-            ImGui::TableSetColumnIndex(4);
-            picker("##press", newPress);
-            if (newHold1 != hold1 || newHold2 != hold2 || newPress != press) {
-                sc.keys.clear();
-                for (int code : {newHold1, newHold2, newPress})
-                    if (code) sc.keys.push_back(code);
-                changed = true;
+                changed |= ImGui::InputText("##label", &sc.label);
+                markChanged(sc.label != old.label);
+                const int hold1 = sc.keys.size() >= 2 ? sc.keys[0] : 0;
+                const int hold2 = sc.keys.size() >= 3 ? sc.keys[1] : 0;
+                const int press = sc.keys.empty() ? 0 : sc.keys.back();
+                int newHold1 = hold1, newHold2 = hold2, newPress = press;
+                auto picker = [&](const char* id, int& code) {
+                    ImGui::SetNextItemWidth(-1);
+                    if (!ImGui::BeginCombo(id, keyName(code))) return;
+                    if (ImGui::Selectable("None", code == 0)) code = 0;
+                    for (const auto& k : keys)
+                        if (ImGui::Selectable(k.label, k.code == code)) code = k.code;
+                    ImGui::EndCombo();
+                };
+                ImGui::TableSetColumnIndex(2);
+                picker("##hold1", newHold1);
+                ImGui::TableSetColumnIndex(3);
+                picker("##hold2", newHold2);
+                ImGui::TableSetColumnIndex(4);
+                picker("##press", newPress);
+                markChanged(sc.keys != old.keys);
+                if (newHold1 != hold1 || newHold2 != hold2 || newPress != press) {
+                    sc.keys.clear();
+                    for (int code : {newHold1, newHold2, newPress})
+                        if (code) sc.keys.push_back(code);
+                    changed = true;
+                }
+                ImGui::PopID();
             }
-            ImGui::PopID();
+            ImGui::EndTable();
         }
-        ImGui::EndTable();
-    }
-    if (changed) {
-        target = shown;
-        apply();
-    }
-    if (!target.empty() && ImGui::Button("Reset keys")) {
-        target.clear();
-        apply();
+        if (changed) {
+            target = shown;
+            apply();
+        }
+        if (!target.empty() && ImGui::Button("Reset keys")) {
+            target.clear();
+            apply();
+        }
+    } else {  // ---------------------------------------------------------------- Brightness
+        fieldLabel("Automatic");
+        if (toggleSwitch("##auto_brightness", &cfg.autoBrightness)) apply();
+        markChanged(cfg.autoBrightness != base.autoBrightness);
+        if (st.brightnessOffset) {
+            ImGui::SameLine();
+            ImGui::Text("   BRT/DIM %+d %%", st.brightnessOffset);
+        }
+        if (cfg.autoBrightness) {
+            ImGui::SameLine();
+            if (st.ambientPercent >= 0) ImGui::Text("   Room light %d %%", st.ambientPercent);
+            else ImGui::TextDisabled("   Room light: no unit");
+            bool reset = false;
+            if (drawBrightnessCurves(cfg, st.ambientPercent, mcduCurve_, mcduCurveDrag_, reset, fs)) apply();
+            markChanged(cfg.autoScreen != base.autoScreen || cfg.autoKeys != base.autoKeys || cfg.autoLeds != base.autoLeds);
+            if (reset) svc.clearBrightnessOffset();  // even when the curves were the default ones
+        } else {
+            percent("Screen", cfg.screenPercent, base.screenPercent, 10);
+            percent("Keys", cfg.keysPercent, base.keysPercent, 0);
+            percent("Lights", cfg.ledPercent, base.ledPercent, 0);
+        }
+        fieldLabel("Sleep after");
+        ImGui::SetNextItemWidth(fs * 14);
+        if (ImGui::SliderInt("##sleep_after", &cfg.sleepMinutes, 0, 120, cfg.sleepMinutes ? "%d min" : "Never")) apply();
+        markChanged(cfg.sleepMinutes != base.sleepMinutes);
     }
     ImGui::EndChild();
 }

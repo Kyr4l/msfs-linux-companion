@@ -24,25 +24,27 @@ using namespace uidetail;
 
 // ---------------------------------------------------------------- Log
 
-void Ui::drawLogTab() {
-    static const char* levels[] = {"debug", "info", "warn", "error"};
-    ImGui::SetNextItemWidth(100);
-    ImGui::Combo("Level", &logMinLevel_, levels, 4);
-    ImGui::SameLine();
-    ImGui::Checkbox("Auto-scroll", &logAutoScroll_);
-    ImGui::SameLine();
+void Ui::drawLogToolbar() {
+    ImGui::TextDisabled("Sent %llu   Errors %llu", static_cast<unsigned long long>(status_.commandsSent), static_cast<unsigned long long>(status_.exceptions));
+    ImGui::SameLine(0, ImGui::GetFontSize());
+    segmented("log_level", {"Debug", "Info", "Warn", "Error"}, logMinLevel_);
+    ImGui::SameLine(0, ImGui::GetFontSize());
+    toggleSwitch("Auto-scroll", &logAutoScroll_);
+    ImGui::SameLine(0, ImGui::GetFontSize());
     if (ImGui::Button("Clear")) Log::instance().clear();
-    ImGui::SameLine();
-    ImGui::Text("Sent: %llu  Errors: %llu", static_cast<unsigned long long>(status_.commandsSent), static_cast<unsigned long long>(status_.exceptions));
+}
 
+void Ui::drawLogTab() {
     const auto fires = ctx_.engine.recentFires();
-    if (ImGui::BeginChild("fires", ImVec2(0, ImGui::GetTextLineHeightWithSpacing() * 6), ImGuiChildFlags_Borders)) {
-        ImGui::TextDisabled("Recent bindings");
+    ImGui::SeparatorText("Recent bindings");
+    if (ImGui::BeginChild("fires", ImVec2(0, ImGui::GetTextLineHeightWithSpacing() * 5), ImGuiChildFlags_None)) {
+        if (fires.empty()) emptyState("None yet");
         for (auto it = fires.rbegin(); it != fires.rend(); ++it) ImGui::TextUnformatted(it->text.c_str());
     }
     ImGui::EndChild();
 
-    if (ImGui::BeginChild("log", ImVec2(0, 0), ImGuiChildFlags_Borders)) {
+    ImGui::SeparatorText("Log");
+    if (ImGui::BeginChild("log", ImVec2(0, 0), ImGuiChildFlags_None)) {
         // up to 3000 lines: copied when the log has changed, and only the ones in view are drawn
         const uint64_t serial = Log::instance().serial();
         if (serial != logCacheSerial_ || logMinLevel_ != logCacheLevel_) {
@@ -70,48 +72,86 @@ void Ui::drawLogTab() {
 
 // ---------------------------------------------------------------- Settings
 
+Ui::SettingsDraft Ui::settingsFromSaved() const {
+    const Settings& s = ctx_.settings;
+    SettingsDraft d;
+    d.uiScale = s.uiScale;
+    d.trayIcon = s.trayIcon;
+    d.uiTheme = s.uiTheme;
+    d.uiDensity = s.uiDensity;
+    d.themeFromProfile = s.themeFromProfile;
+    d.host = s.host;
+    d.port = s.port;
+    d.autoConnect = s.autoConnect;
+    d.disabledPlugins = s.disabledPlugins;
+    std::sort(d.disabledPlugins.begin(), d.disabledPlugins.end());
+    return d;
+}
+
+int Ui::settingsChanges() const {
+    const SettingsDraft& a = settingsDraft_;
+    const SettingsDraft& b = settingsBase_;
+    int n = (std::fabs(a.uiScale - b.uiScale) > 1e-6) + (a.trayIcon != b.trayIcon) + (a.uiTheme != b.uiTheme) + (a.uiDensity != b.uiDensity) +
+            (a.themeFromProfile != b.themeFromProfile) + (a.host != b.host) + (a.port != b.port) + (a.autoConnect != b.autoConnect);
+    for (const auto& id : a.disabledPlugins) n += !std::binary_search(b.disabledPlugins.begin(), b.disabledPlugins.end(), id);
+    for (const auto& id : b.disabledPlugins) n += !std::binary_search(a.disabledPlugins.begin(), a.disabledPlugins.end(), id);
+    return n;
+}
+
 void Ui::drawSettingsTab() {
-    Settings& s = ctx_.settings;
+    settingsDrawn_ = true;
+    const SettingsDraft saved = settingsFromSaved();
+    if (!settingsInit_) {
+        settingsDraft_ = settingsBase_ = saved;
+        settingsInit_ = true;
+    } else if (!(saved == settingsBase_)) {  // changed elsewhere (the tray, a profile): taken in when not being edited
+        if (settingsDraft_ == settingsBase_) settingsDraft_ = saved;
+        settingsBase_ = saved;
+    }
+    SettingsDraft& d = settingsDraft_;
+    const SettingsDraft& b = settingsBase_;
+    const float fs = ImGui::GetFontSize();
+    const float bar = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2;
+    ImGui::BeginChild("##settings_body", ImVec2(0, -bar));
+
     ImGui::SeparatorText("Appearance");
     {
         struct Size { const char* label; double scale; };
         static const Size sizes[] = {{"Small", 0.9}, {"Normal", 1.0}, {"Large", 1.15}, {"Larger", 1.3}, {"Largest", 1.5}};
         const char* current = "Custom";
         for (const auto& z : sizes)
-            if (std::fabs(s.uiScale - z.scale) < 1e-3) current = z.label;
+            if (std::fabs(d.uiScale - z.scale) < 1e-3) current = z.label;
         fieldLabel("Text size");
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
-        if (ImGui::BeginCombo("##text_size", current)) {
+        ImGui::SetNextItemWidth(fs * 9);
+        const bool open = ImGui::BeginCombo("##text_size", current);
+        markChanged(std::fabs(d.uiScale - b.uiScale) > 1e-6);
+        if (open) {
             for (const auto& z : sizes)
-                if (ImGui::Selectable(z.label, std::fabs(s.uiScale - z.scale) < 1e-3)) { s.uiScale = z.scale; ctx_.markDirty(); }
+                if (ImGui::Selectable(z.label, std::fabs(d.uiScale - z.scale) < 1e-3)) d.uiScale = z.scale;
             ImGui::EndCombo();
         }
     }
+    fieldLabel("Density");
+    segmented("density", {{"comfortable", "Comfortable"}, {"compact", "Compact"}, {"dense", "Dense"}}, d.uiDensity);
+    markChanged(d.uiDensity != b.uiDensity);
     {
-        static const char* const names[] = {"Colour", "Light", "Dark"};
-        static const char* const tips[] = {"", "For a dark panel", "For a light panel"};
+        int tray = static_cast<int>(d.trayIcon);
         fieldLabel("Tray icon");
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
-        const int current = static_cast<int>(s.trayIcon);
-        if (ImGui::BeginCombo("##tray_icon", names[current])) {
-            for (int i = 0; i < 3; ++i) {
-                if (ImGui::Selectable(names[i], i == current)) { s.trayIcon = static_cast<desktop::TrayIcon>(i); ctx_.markDirty(); }
-                if (*tips[i] && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tips[i]);
-            }
-            ImGui::EndCombo();
-        }
+        if (segmented("tray_icon", {"Colour", "Light", "Dark"}, tray)) d.trayIcon = static_cast<desktop::TrayIcon>(tray);
+        markChanged(d.trayIcon != b.trayIcon);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Light: for a dark panel. Dark: for a light panel");
     }
     {   // colour themes, as small cards with their colours
-        const float fs = ImGui::GetFontSize();
         int count = 0;
         const ui::ThemeInfo* list = ui::themes(count);
         fieldLabel("Theme");
-        const float startX = ImGui::GetCursorPosX(), cardW = fs * 9.5f, cardH = fs * 2.2f;
+        const float startX = ImGui::GetCursorPosX(), cardW = fs * 9.5f, cardH = fs * 2.0f;
         const char* group = "";
         for (int i = 0; i < count; ++i) {
             if (std::strcmp(group, list[i].group) != 0) {
                 group = list[i].group;
                 if (i) { ImGui::NewLine(); fieldLabel(""); }
+                ImGui::AlignTextToFramePadding();
                 ImGui::TextDisabled("%s", group);
                 ImGui::SameLine(startX + fs * 4.5f);
             } else {
@@ -119,9 +159,9 @@ void Ui::drawSettingsTab() {
                 if (ImGui::GetCursorPosX() + cardW > ImGui::GetContentRegionMax().x) { ImGui::NewLine(); ImGui::SetCursorPosX(startX + fs * 4.5f); }
             }
             ImGui::PushID(i);
-            const bool on = s.uiTheme == list[i].id;
+            const bool on = d.uiTheme == list[i].id;
             const ImVec2 p = ImGui::GetCursorScreenPos();
-            if (ImGui::InvisibleButton("theme", ImVec2(cardW, cardH))) { s.uiTheme = list[i].id; ctx_.markDirty(); }
+            if (ImGui::InvisibleButton("theme", ImVec2(cardW, cardH))) d.uiTheme = list[i].id;
             ImDrawList* dl = ImGui::GetWindowDrawList();
             dl->AddRectFilled(p, ImVec2(p.x + cardW, p.y + cardH), ImGui::GetColorU32(ui::palette::kSurface), fs * 0.35f);
             dl->AddRect(p, ImVec2(p.x + cardW, p.y + cardH), ImGui::GetColorU32(on ? kAccent : ImGui::IsItemHovered() ? ui::palette::kTextDim : ui::palette::kBorder), fs * 0.35f, 0, on ? 2.0f : 1.0f);
@@ -131,58 +171,103 @@ void Ui::drawSettingsTab() {
                 dl->AddCircle(a, fs * 0.3f, ImGui::GetColorU32(withAlpha(ui::palette::kTextDim, 0.5f)));
             }
             dl->AddText(ImVec2(p.x + fs * 2.9f, p.y + (cardH - fs) * 0.5f), ImGui::GetColorU32(ui::palette::kText), list[i].name);
+            if (on) markChanged(d.uiTheme != b.uiTheme);
             ImGui::PopID();
         }
-        fieldLabel("");
-        if (ImGui::Checkbox("Use the profile's theme", &s.themeFromProfile)) ctx_.markDirty();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("A profile with a theme of its own (Profiles page) colours the companion while it is active");
+        fieldLabel("Use profile theme");
+        toggleSwitch("##profile_theme", &d.themeFromProfile);
+        markChanged(d.themeFromProfile != b.themeFromProfile);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Profiles page: a profile can have its own theme");
     }
+
     ImGui::SeparatorText("Connection");
-    bool changed = false;
     fieldLabel("Host");
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
-    changed |= ImGui::InputText("##host", &s.host);
+    ImGui::SetNextItemWidth(fs * 14);
+    ImGui::InputText("##host", &d.host);
+    markChanged(d.host != b.host);
     fieldLabel("Port");
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
-    changed |= ImGui::InputInt("##port", &s.port);
-    changed |= ImGui::Checkbox("Auto-connect", &s.autoConnect);
-    if (changed) {
-        s.port = std::clamp(s.port, 0, 65535);
-        ctx_.bridge.setAutoConnect(s.autoConnect);
-        ctx_.dirty = true;
-    }
+    ImGui::SetNextItemWidth(fs * 9);
+    if (ImGui::InputInt("##port", &d.port)) d.port = std::clamp(d.port, 0, 65535);
+    markChanged(d.port != b.port);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("0: find the port");
+    fieldLabel("Auto-connect");
+    toggleSwitch("##auto_connect", &d.autoConnect);
+    markChanged(d.autoConnect != b.autoConnect);
+    fieldLabel("");
     if (ImGui::Button("Connect")) {
-        ctx_.bridge.setEndpoint(s.host, static_cast<uint16_t>(s.port));
+        ctx_.bridge.setEndpoint(d.host, static_cast<uint16_t>(d.port));
         ctx_.bridge.connectNow();
-        ctx_.dirty = true;
     }
     ImGui::SameLine();
     if (ImGui::Button("Disconnect")) ctx_.bridge.disconnect();
-    ImGui::TextDisabled("Port 0 scans for the port.");
 
     drawGameApiSection();
+    drawPluginsSection();
 
     ImGui::SeparatorText("Files");
-    ImGui::TextWrapped("Config:  %s", ctx_.configPath.c_str());
-    for (const auto& c : ctx_.catalogs) ImGui::TextWrapped("Catalog (%s): %s", c.aircraft.c_str(), c.sourcePath.empty() ? "from the sim / cache" : c.sourcePath.c_str());
-    if (ctx_.catalogs.empty()) ImGui::TextUnformatted("Catalog: (none)");
-    if (ImGui::Button("Save")) ctx_.save();
-
-    drawPluginsSection();
+    fieldLabel("Settings");
+    ImGui::TextWrapped("%s", ctx_.configPath.c_str());
+    for (const auto& c : ctx_.catalogs) {
+        fieldLabel(("Catalog " + c.aircraft).c_str());
+        ImGui::TextWrapped("%s", c.sourcePath.empty() ? "From the sim (cached)" : c.sourcePath.c_str());
+    }
 
     ImGui::SeparatorText("About");
     ImGui::Text("msfs-linux-companion %s (Dear ImGui %s)", COMPANION_VERSION, IMGUI_VERSION);
     ImGui::TextDisabled("GPL-3.0-only. github.com/Kyr4l/msfs-linux-companion");
+    ImGui::EndChild();
+
+    // one Save for the whole page
+    ImGui::Separator();
+    const int changes = settingsChanges() + apiChanges();
+    const bool portOk = apiDraft_.port >= 1024;
+    switch (saveBar("settings", changes, portOk)) {
+        case 1: {
+            Settings& s = ctx_.settings;
+            const bool pluginsChanged = d.disabledPlugins != b.disabledPlugins;
+            s.uiScale = d.uiScale;
+            s.trayIcon = d.trayIcon;
+            s.uiTheme = d.uiTheme;
+            s.uiDensity = d.uiDensity;
+            s.themeFromProfile = d.themeFromProfile;
+            s.host = d.host;
+            s.port = d.port;
+            s.autoConnect = d.autoConnect;
+            s.disabledPlugins = d.disabledPlugins;
+            ctx_.bridge.setAutoConnect(s.autoConnect);
+            if (apiChanges()) {
+                api::ApiConfig next = apiDraft_;
+                next.apps.erase(std::remove_if(next.apps.begin(), next.apps.end(), [&](const api::ApiApp& a) {
+                                    return std::find(apiRemoved_.begin(), apiRemoved_.end(), a.name) != apiRemoved_.end();
+                                }), next.apps.end());
+                s.api = next;
+                apiDraft_ = apiBase_ = next;
+                apiRemoved_.clear();
+                if (ctx_.desktop) ctx_.desktop->configureApi(next);
+            }
+            settingsBase_ = d;
+            ctx_.save();
+            if (pluginsChanged && ctx_.plugins) ctx_.plugins->requestReload();  // between two frames (main())
+            break;
+        }
+        case -1:
+            settingsDraft_ = settingsBase_;
+            apiDraft_ = apiBase_;
+            apiRemoved_.clear();
+            apiConfirmRemove_.clear();
+            break;
+        default: break;
+    }
 }
 
-namespace {
-// A frame around the widget just drawn, while its value differs from the saved one.
-void markChanged(bool changed) {
-    if (!changed) return;
-    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax(), pad(3, 2);
-    ImGui::GetWindowDrawList()->AddRect(ImVec2(a.x - pad.x, a.y - pad.y), ImVec2(b.x + pad.x, b.y + pad.y), ImGui::GetColorU32(kAccent), ImGui::GetStyle().FrameRounding, 0, 1.5f);
+int Ui::apiChanges() const {
+    int changes = (apiDraft_.enabled != apiBase_.enabled) + (apiDraft_.port != apiBase_.port) + (apiDraft_.network != apiBase_.network) + static_cast<int>(apiRemoved_.size());
+    for (const auto& a : apiDraft_.apps)
+        for (const auto& base : apiBase_.apps)
+            if (base.name == a.name)
+                for (const char* scope : api::kScopes) changes += a.has(scope) != base.has(scope);
+    return changes;
 }
-}  // namespace
 
 void Ui::drawGameApiSection() {
     ImGui::SeparatorText("Game API");
@@ -221,34 +306,27 @@ void Ui::drawGameApiSection() {
     ImGui::SetNextItemWidth(fs * 9);
     if (ImGui::InputInt("##api_port", &apiDraft_.port, 0, 0)) apiDraft_.port = std::clamp(apiDraft_.port, 1, 65535);
     markChanged(apiDraft_.port != apiBase_.port);
-    const bool portOk = apiDraft_.port >= 1024;
-    if (!portOk) {
+    if (apiDraft_.port < 1024) {
         ImGui::SameLine();
         ImGui::TextColored(kRed, "1024 to 65535");
     }
-    fieldLabel("Allow from");
-    ImGui::BeginGroup();
-    if (ImGui::RadioButton("This computer", !apiDraft_.network)) apiDraft_.network = false;
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Network", apiDraft_.network)) apiDraft_.network = true;
-    ImGui::EndGroup();
+    fieldLabel("Access");
+    int access = apiDraft_.network ? 1 : 0;
+    if (segmented("api_access", {"Local", "Network"}, access)) apiDraft_.network = access == 1;
     markChanged(apiDraft_.network != apiBase_.network);
 
     if (st.pending) {  // answered at once, like on the MCDU
-        ImGui::Spacing();
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(kYellow, "%s asks for access", st.pending->name.c_str());
-        ImGui::SameLine(0, fs);
-        ImGui::Text("Code %s", st.pending->code.c_str());
+        fieldLabel("Request");
+        ImGui::TextColored(kYellow, "%s  Code %s", st.pending->name.c_str(), st.pending->code.c_str());
         ImGui::SameLine(0, fs);
         if (ImGui::Button("Allow##api_pair")) ctx_.desktop->api().answer(true);
         ImGui::SameLine();
         if (ImGui::Button("Deny##api_pair")) ctx_.desktop->api().answer(false);
     }
 
-    ImGui::Spacing();
     if (apiDraft_.apps.empty()) {
-        ImGui::TextDisabled("No apps yet");
+        fieldLabel("Apps");
+        emptyState("None yet");
     } else if (ImGui::BeginTable("api_apps", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableSetupColumn("App", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Status");
@@ -263,6 +341,7 @@ void Ui::drawGameApiSection() {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
             ImGui::BeginDisabled(removed);
+            ImGui::AlignTextToFramePadding();
             ImGui::TextUnformatted(a.name.c_str());
             if (!a.paired.empty()) {
                 ImGui::SameLine();
@@ -304,42 +383,12 @@ void Ui::drawGameApiSection() {
         }
         ImGui::EndTable();
     }
-
-    int changes = (apiDraft_.enabled != apiBase_.enabled) + (apiDraft_.port != apiBase_.port) + (apiDraft_.network != apiBase_.network) + static_cast<int>(apiRemoved_.size());
-    for (const auto& a : apiDraft_.apps)
-        if (const api::ApiApp* base = savedApp(a.name))
-            for (const char* scope : api::kScopes) changes += a.has(scope) != base->has(scope);
-    ImGui::BeginDisabled(changes == 0 || !portOk);
-    if (ImGui::Button("Save##api")) {
-        api::ApiConfig next = apiDraft_;
-        next.apps.erase(std::remove_if(next.apps.begin(), next.apps.end(), [&](const api::ApiApp& a) {
-                            return std::find(apiRemoved_.begin(), apiRemoved_.end(), a.name) != apiRemoved_.end();
-                        }), next.apps.end());
-        ctx_.settings.api = next;
-        apiDraft_ = apiBase_ = next;
-        apiRemoved_.clear();
-        if (ctx_.desktop) ctx_.desktop->configureApi(next);
-        ctx_.save();
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(changes == 0);
-    if (ImGui::Button("Revert##api")) {
-        apiDraft_ = apiBase_;
-        apiRemoved_.clear();
-        apiConfirmRemove_.clear();
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (changes) ImGui::TextColored(kYellow, "%d %s", changes, changes == 1 ? "change" : "changes");
-    else ImGui::TextDisabled("Saved");
 }
 
 void Ui::drawPluginsSection() {
     ImGui::SeparatorText("Plugins");
-    Settings& s = ctx_.settings;
     const auto* pm = ctx_.plugins;
-    if (!pm || pm->plugins().empty()) ImGui::TextDisabled("None");
+    if (!pm || pm->plugins().empty()) emptyState("None");
     if (pm && !pm->plugins().empty() && ImGui::BeginTable("plugins", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 2);
         ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 1.0f);
@@ -351,14 +400,15 @@ void Ui::drawPluginsSection() {
             ImGui::PushID(r.id.c_str());
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
-            auto& off = s.disabledPlugins;
+            auto& off = settingsDraft_.disabledPlugins;  // kept by the page's Save, which reloads the plugins
+            const auto& wasOff = settingsBase_.disabledPlugins;
             bool on = std::find(off.begin(), off.end(), r.id) == off.end();
             if (ImGui::Checkbox("##on", &on)) {
                 if (on) off.erase(std::remove(off.begin(), off.end(), r.id), off.end());
                 else off.push_back(r.id);
-                pluginsChanged_ = true;
-                ctx_.dirty = true;
+                std::sort(off.begin(), off.end());
             }
+            markChanged(on != (std::find(wasOff.begin(), wasOff.end(), r.id) == wasOff.end()));
             ImGui::TableSetColumnIndex(1);
             ImGui::TextUnformatted(r.name.c_str());
             if (ImGui::IsItemHovered())
@@ -379,16 +429,11 @@ void Ui::drawPluginsSection() {
         }
         ImGui::EndTable();
     }
-    if (pm && ImGui::Button("Reload plugins")) {  // between two frames (main()), not while this list is drawn
-        ctx_.plugins->requestReload();
-        pluginsChanged_ = false;
-    }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Loads the plugins again from their folders, without restarting");
-    if (pluginsChanged_) {
-        ImGui::SameLine();
-        ImGui::TextColored(kYellow, "Reload to apply");
-    }
-    ImGui::TextDisabled("Folder: %s/plugins", configDir().c_str());
+    if (pm && ImGui::Button("Reload")) ctx_.plugins->requestReload();  // between two frames (main()), not while this list is drawn
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Load the plugins again from their folders");
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s/plugins", configDir().c_str());
     if (pm)
         for (const auto& h : pm->settingsSections()) {
             ImGui::PushID(h.plugin.c_str());

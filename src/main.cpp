@@ -121,7 +121,7 @@ void usage() {
         "  --profile NAME         activate this profile for the session\n"
         "  --config FILE          config file (default $XDG_CONFIG_HOME/msfs-linux-companion/config.json)\n"
         "  --catalog FILE         extra action catalog JSON (all data/*_catalog.json are loaded automatically)\n"
-        "  --tab NAME             start on a tab: Bindings, Devices, Guides, Catalog, Cockpit, Vibration, Log, Settings, or a plugin's tab\n"
+        "  --tab NAME             start on a tab: Bindings, Devices, Guides, Catalog, Cockpit, Vibration, Lights, EFIS (MCDU, FCU), Log, Settings, or a plugin's tab\n"
         "  --edit-binding N       open the editor on binding N (from 0) of the active profile\n"
         "  --plugin PATH          load this plugin too (a .so, a plugin folder, or a folder of plugins); see docs/PLUGINS.md\n"
         "  --no-plugins           do not load the plugins of the user's and the installed plugin folders\n"
@@ -459,7 +459,7 @@ int main(int argc, char** argv) {
             if (!pad.hEventPrefix.empty()) prefixes.emplace_back(pad.aircraft, pad.hEventPrefix);
         desktopService.setKeypads(std::move(prefixes));
     }
-    desktopService.configure(ctx.settings.desktop, ctx.settings.mcdu);
+    desktopService.configure(ctx.settings.desktop, ctx.settings.mcdu, ctx.settings.fcu);
     desktopService.configureApi(ctx.settings.api);
     input.start([&engine, &plugins, &desktopService](const input::InputEvent& ev) { plugins.onInput(ev); engine.onInput(ev); desktopService.onInput(ev); },
                 [&engine, &desktopService] {
@@ -755,6 +755,7 @@ int main(int argc, char** argv) {
         glfwGetWindowContentScale(window, &xs, &ys);
         ui::loadFonts();
         ui::setTheme(ctx.settings.uiTheme.c_str());
+        ui::setDensity(ui::densityFromId(ctx.settings.uiDensity.c_str()));
         ui::applyTheme(xs, static_cast<float>(ctx.settings.uiScale));
         // Note when the user does something: only then (and for a second after) is the window redrawn at full rate. These
         // callbacks go in first; the ImGui backend installs its own on top and calls ours.

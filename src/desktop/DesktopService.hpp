@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kyr4l
 #pragma once
 // Decides who owns the hardware: the simulator while it runs, the desktop otherwise. poll() runs on the main thread and does its work about once a second.
+#include <atomic>
 #include <chrono>
 #include <mutex>
 #include <string>
@@ -11,6 +12,7 @@
 #include "desktop/DesktopEngine.hpp"
 #include "desktop/DesktopTypes.hpp"
 #include "desktop/Uinput.hpp"
+#include "fcu/FcuService.hpp"
 #include "mcdu/McduService.hpp"
 
 namespace lr::sim { class SimBridge; }
@@ -33,7 +35,7 @@ public:
     void setAxisProbe(DesktopEngine::AxisProbe probe) { engine_.setAxisProbe(std::move(probe)); }
     // Which aircraft's MCDU keys are known: aircraft id and the prefix of its H events (data/*_keypads.json).
     void setKeypads(std::vector<std::pair<std::string, std::string>> prefixes);
-    void configure(const Config& cfg, const McduConfig& mcdu);
+    void configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu);
     void configureApi(const api::ApiConfig& cfg) { api_.configure(cfg); }
     void stop();
 
@@ -43,6 +45,7 @@ public:
     void poll();
     ServiceStatus status() const;
     mcdu::McduService& mcdu() { return mcdu_; }
+    fcu::FcuService& fcu() { return fcu_; }
     api::GameApi& api() { return api_; }
 
 private:
@@ -56,6 +59,8 @@ private:
     DesktopEngine engine_{sink_};
     mcdu::McduService mcdu_;
     api::GameApi api_;  // after mcdu_: gone before it (stop() stops the MCDU's thread first)
+    fcu::FcuService fcu_;  // after mcdu_: its hooks press the MCDU's keys (stop() stops the FCU first)
+    std::atomic<int> mcduScreen_{-1}, mcduKeys_{-1}, mcduLeds_{-1};  // the MCDU's light levels for the FCU's "Follow MCDU" (-1: no unit)
 
     mutable std::mutex m_;
     bool enabled_ = false;
