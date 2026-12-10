@@ -47,7 +47,7 @@ public:
     void add(LogLevel level, std::string text) {
         std::lock_guard<std::mutex> lock(m_);
         const auto now = std::chrono::system_clock::now();
-        if (file_) {  // flushed line by line: after a crash of the sim the last lines are what matters
+        if (file_) {  // flushed line by line: the last lines are what matters, and a quiet program must not keep them back
             const std::time_t t = std::chrono::system_clock::to_time_t(now);
             std::tm tm{};
             localtime_r(&t, &tm);
@@ -55,12 +55,9 @@ public:
             static const char kLevel[] = {'D', 'I', 'W', 'E'};
             const int written = std::fprintf(file_, "%02d:%02d:%02d.%03d %c %s\n", tm.tm_hour, tm.tm_min, tm.tm_sec, static_cast<int>(ms), kLevel[static_cast<int>(level)], text.c_str());
             if (written > 0) fileBytes_ += static_cast<size_t>(written);
-            // Warnings and errors reach the disk at once, everything else within a quarter of a second: a crash of the
-            // sim does not stop this process, so nothing is lost, and the disk is not written on every debug line.
-            if (level >= LogLevel::Warn || now - lastFlush_ > std::chrono::milliseconds(250)) {
-                std::fflush(file_);
-                lastFlush_ = now;
-            }
+            // Every line reaches the disk at once (a few lines a minute): flushing only now and then left the last lines in
+            // the buffer until something else was logged, which can be never.
+            std::fflush(file_);
             if (fileBytes_ > kMaxFileBytes) {  // the program can run for months: the file stops here, the log in memory goes on
                 std::fputs("(log file full)\n", file_);
                 std::fclose(file_);
@@ -118,7 +115,6 @@ private:
     static constexpr size_t kMaxFileBytes = 16u << 20;
     std::FILE* file_ = nullptr;
     size_t fileBytes_ = 0;
-    std::chrono::system_clock::time_point lastFlush_{};
     uint64_t serial_ = 0;
 };
 
