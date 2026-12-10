@@ -138,7 +138,7 @@ void PageHost::airbusKey(Key key) {
         case Key::Rad: to = PageId::Type; break;
         case Key::Fuel: to = PageId::Power; break;
         case Key::Sec: to = PageId::Keys2; break;
-        case Key::Atc: to = PageId::Comms; break;
+        case Key::Atc: to = PageId::Terminal; break;
         case Key::Airport: to = PageId::Weather; break;
         case Key::Dir: to = PageId::Direct; break;
         case Key::Prog: to = PageId::Progress; break;
@@ -238,14 +238,14 @@ void PageHost::buildAirbus(Frame& f) {
         case PageId::Keys: buildAKeys(f, "KEYS", shortcuts_); break;
         case PageId::Keys2: buildAKeys(f, "SEC KEYS", shortcuts2_); break;
         case PageId::Type: buildAType(f); break;
-        case PageId::Comms: buildAComms(f); break;
+        case PageId::Terminal: buildTerminal(f); break;
         case PageId::Weather: buildAWeather(f); break;
         case PageId::Direct: buildADirect(f); break;
         case PageId::Progress: buildAProgress(f); break;
     }
     Screen& s = f.screen;
     if (!toast_.empty()) s.put(13, 0, fit(toast_, 24), Color::White);
-    else if (page_ != PageId::Type) s.put(13, 0, scratch_, Color::White);
+    else if (page_ != PageId::Type && page_ != PageId::Terminal) s.put(13, 0, scratch_, Color::White);
 }
 
 void PageHost::buildAMenu(Frame& f) {
@@ -690,41 +690,6 @@ void PageHost::buildAType(Frame& f) {
     label(s, 5, "KEYS GO TO THE PC");
     s.put(10, 0, typed_, Color::Green);
     s.put(11, 1, "CLR BKSP  OVFY ENTER", Color::White, true);
-}
-
-void PageHost::buildAComms(Frame& f) {
-    Screen& s = f.screen;
-    s.putCentered(0, "COMMS");
-    if (audio_.known && !audio_.available) {
-        s.putCentered(6, "SOUND SERVER UNAVAILABLE", Color::Amber);
-    } else if (audio_.available) {
-        const bool inCall = audio_.voiceStreams > 0, hasSound = audio_.soundStreams > 0;
-        const std::string app = fit(upper(commsApp_), 14);
-        label(s, 1, "MIC");
-        s.put(2, 0, audio_.micMuted ? "<MUTED" : "<LIVE", audio_.micMuted ? Color::Amber : Color::Green);
-        f.side(0, audio_.micMuted ? "Mic muted" : "Mic live", [this] { actions_.audio(desktop::AudioCommand::ToggleMic); });
-        label(s, 2, "VOICE  " + app);
-        s.put(4, 0, !inCall ? "<--" : audio_.voiceMuted ? "<MUTED" : "<LIVE", !inCall ? Color::White : audio_.voiceMuted ? Color::Amber : Color::Green);
-        f.side(1, !inCall ? "Voice --" : audio_.voiceMuted ? "Voice muted" : "Voice live", [this, inCall] {
-            if (inCall) actions_.audio(desktop::AudioCommand::ToggleVoice);
-            else say("NOT IN A CALL");
-        });
-        label(s, 3, "SOUND  " + app);
-        s.put(6, 0, !hasSound ? "<--" : audio_.soundMuted ? "<DEAFENED" : "<ON", !hasSound ? Color::White : audio_.soundMuted ? Color::Amber : Color::Green);
-        f.side(2, !hasSound ? "Sound --" : audio_.soundMuted ? "Deafened" : "Sound on", [this, hasSound] {
-            if (hasSound) actions_.audio(desktop::AudioCommand::ToggleDeafen);
-            else say("NO SOUND FROM APP");
-        });
-    }
-    if (!comms_.empty() && !comms_[0].label.empty()) {
-        label(s, 4, "YOUR KEY  " + comboText(comms_[0].keys, azerty_));
-        s.put(8, 0, "<" + fit(upper(comms_[0].label), 11), Color::Cyan);
-        f.side(3, comms_[0].label, [this, keys = comms_[0].keys, label = comms_[0].label] {
-            if (keys.empty()) return;
-            actions_.tapKeys(keys);
-            say("SENT " + upper(label));
-        });
-    }
 }
 
 void PageHost::buildAWeather(Frame& f) {

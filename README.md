@@ -49,7 +49,7 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 * Mirrors the aircraft's MCDU (A32NX, A380X, iniBuilds Airbuses) or the CJ4's FMC; the characters are learned on your own PC.
 * For aircraft without one (C172, Corvalis TT, Vision Jet ...): Airbus-style pages for radios, autopilot, transponder, QNH,
   flight plan, fuel and engine, and the G1000 or G3000 controls.
-* On the desktop: time, PC load, media, shortcuts, web searches and weather.
+* On the desktop: time, PC load, media, shortcuts, web searches, weather and a small bash terminal.
 * Other games, through a local [Game API](docs/GAME_API.md) for mods: a client-only Barotrauma connector (`game-mods/barotrauma`)
   shows crew health, the sub, sonar and missions, and its keys give orders and set the autopilot.
 * League of Legends, through a plugin (`plugins/league`): your live game's players (rank, mastery, recent games), your history,

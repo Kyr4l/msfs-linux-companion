@@ -31,8 +31,8 @@ namespace {
 int mcduChanges(const desktop::McduConfig& a, const desktop::McduConfig& b) {
     return (a.screenPercent != b.screenPercent) + (a.keysPercent != b.keysPercent) + (a.ledPercent != b.ledPercent) + (a.autoBrightness != b.autoBrightness) +
            (a.autoScreen != b.autoScreen || a.autoKeys != b.autoKeys || a.autoLeds != b.autoLeds) + (a.sleepMinutes != b.sleepMinutes) +
-           (a.keyboardLayout != b.keyboardLayout) + (a.shortcuts != b.shortcuts) + (a.shortcuts2 != b.shortcuts2) + (a.commsShortcuts != b.commsShortcuts) +
-           (a.commsApp != b.commsApp) + (a.directApps != b.directApps) + (a.webSearches != b.webSearches) + (a.homeAirport != b.homeAirport) +
+           (a.keyboardLayout != b.keyboardLayout) + (a.shortcuts != b.shortcuts) + (a.shortcuts2 != b.shortcuts2) +
+           (a.directApps != b.directApps) + (a.webSearches != b.webSearches) + (a.homeAirport != b.homeAirport) +
            (a.systemLook != b.systemLook) + (a.gpuView != b.gpuView) + (a.diskView != b.diskView) + (a.font != b.font) + (a.loadColors != b.loadColors) +
            (a.avionicsFuel != b.avionicsFuel) + (a.avionicsTemp != b.avionicsTemp) + (a.pageStyle != b.pageStyle) + (a.switchKey != b.switchKey) +
            (a.switchHold != b.switchHold);
@@ -64,7 +64,7 @@ int fcuChanges(const desktop::FcuConfig& a, const desktop::FcuConfig& b) {
             (a.followMcdu != b.followMcdu) + (a.backlightOffset != b.backlightOffset) + (a.screenOffset != b.screenOffset) +
             (a.lightsOffset != b.lightsOffset) + (a.backlightPercent != b.backlightPercent) + (a.screenPercent != b.screenPercent) +
             (a.lightsPercent != b.lightsPercent) + (a.switchButton != b.switchButton) + (a.switchHold != b.switchHold) +
-            (a.pingHost != b.pingHost) + (a.outputLit != b.outputLit) + (a.outputUnlit != b.outputUnlit) + (a.voiceDb != b.voiceDb) + (a.voiceSource != b.voiceSource);
+            (a.pingHost != b.pingHost) + (a.outputLit != b.outputLit) + (a.outputUnlit != b.outputUnlit) + (a.voiceDb != b.voiceDb) + (a.voiceSource != b.voiceSource) + (a.voiceApp != b.voiceApp);
     for (fcu::Button bt : kFcuButtons) n += a.buttonFunction(fcu::buttonId(bt)) != b.buttonFunction(fcu::buttonId(bt));
     for (fcu::Button bt : kFcuControls) {
         const std::string id = fcu::buttonId(bt);
@@ -559,6 +559,14 @@ void Ui::drawFcuTab() {
         const auto uses = [&](const char* fn) {
             return std::any_of(cfg.buttons.begin(), cfg.buttons.end(), [&](const auto& p) { return p.second == fn; });
         };
+        if (uses("deafen")) {
+            ImGui::SeparatorText("Deafen");
+            fieldLabel("Voice app");
+            ImGui::SetNextItemWidth(fs * 14);
+            ImGui::InputText("##voice_app", &cfg.voiceApp);
+            if (ImGui::IsItemDeactivatedAfterEdit()) apply();
+            markChanged(cfg.voiceApp != base.voiceApp);
+        }
         if (uses("output")) {
             ImGui::SeparatorText("Audio output");
             auto output = [&](const char* label, std::string& value, const std::string& was) {

@@ -17,11 +17,12 @@
 #include "mcdu/McduProtocol.hpp"
 #include "mcdu/Metar.hpp"
 #include "mcdu/SystemInfo.hpp"
+#include "mcdu/Terminal.hpp"
 
 namespace lr::mcdu {
 
 // DataIndex and Network are pages of the Airbus style only.
-enum class PageId { Menu, Clock, System, Cpu, Memory, Gpus, Disks, Media, Keys, Type, Power, Keys2, Comms, Weather, Direct, Progress, DataIndex, Network };
+enum class PageId { Menu, Clock, System, Cpu, Memory, Gpus, Disks, Media, Keys, Type, Power, Keys2, Terminal, Weather, Direct, Progress, DataIndex, Network };
 
 // What the twelve line select keys do on the page on screen: L1..L6, then R1..R6. An empty label: nothing.
 using SideLabels = std::array<std::string, 12>;
@@ -32,7 +33,8 @@ public:
     virtual void tapKeys(const std::vector<int>& keys) = 0;  // pressed together, then let go
     virtual void media(desktop::MediaCommand command) = 0;
     virtual void sleepScreen() = 0;
-    virtual void audio(desktop::AudioCommand command) = 0;
+    virtual void terminalInput(const std::string& bytes) = 0;  // to the terminal's shell
+    virtual void terminalRestart() = 0;                         // a new shell after the last one ended
     virtual bool runnerQuery(const std::string& text) = 0;   // KRunner opens with this text
     virtual bool openUrl(const std::string& url) = 0;
     virtual void dismissTask(const std::string& key) = 0;
@@ -40,7 +42,6 @@ public:
 
 std::vector<desktop::Shortcut> defaultShortcuts();
 std::vector<desktop::Shortcut> defaultShortcuts2(bool azerty);  // physical keys: Ctrl+Z is another key on a French keyboard
-std::vector<desktop::Shortcut> defaultCommsShortcuts();
 std::vector<std::string> defaultDirectApps();
 std::vector<desktop::WebSearch> defaultWebSearches();
 // The physical keys that type what is printed on an MCDU key. Empty: the key types nothing.
@@ -48,13 +49,13 @@ std::vector<int> typedKeys(Key key, bool azerty);
 
 class PageHost {
 public:
-    explicit PageHost(PageActions& actions) : actions_(actions), shortcuts_(defaultShortcuts()), shortcuts2_(defaultShortcuts2(false)), comms_(defaultCommsShortcuts()) {}
+    explicit PageHost(PageActions& actions) : actions_(actions), shortcuts_(defaultShortcuts()), shortcuts2_(defaultShortcuts2(false)) {}
 
     void configure(const desktop::McduConfig& cfg);
     void setSystem(const SystemSample& s) { system_ = s; }
     void setMedia(const desktop::MediaInfo& m) { media_ = m; }
     void setWeather(const WeatherResult& w) { weather_ = w; }
-    void setAudio(const desktop::AudioState& a) { audio_ = a; }
+    void setTerminal(const TermView& v) { term_ = v; }
     void setTasks(std::vector<desktop::ProgressTask> tasks, bool available) { tasks_ = std::move(tasks); tasksAvailable_ = available; }
 
     // The other modes MCDU MENU lists (MSFS, games, plugins' pages), and the one picked there: its index, once (-1 for none).
@@ -69,7 +70,7 @@ public:
     int refreshMs() const;     // how often the page changes by itself; 0: only when a key is pressed
     bool wantsSystem() const;  // one of the pages with the computer's numbers is on screen
     bool wantsWeather() const { return page_ == PageId::Weather; }
-    bool wantsAudio() const { return page_ == PageId::Comms; }
+    bool wantsTerminal() const { return page_ == PageId::Terminal; }
     bool wantsTasks() const { return page_ == PageId::Progress; }
     const std::string& homeAirport() const { return airport_; }
     bool takeWeatherRequest();  // the airport changed, or Refresh was pressed
@@ -94,7 +95,8 @@ private:
     void buildType(Frame& f);
     void buildPower(Frame& f);
     void buildKeys2(Frame& f);
-    void buildComms(Frame& f);
+    void buildTerminal(Frame& f);  // both styles
+    bool terminalKey(Key key);     // false: not the terminal's (a page key)
     void buildWeather(Frame& f);
     void buildDirect(Frame& f);
     void buildProgress(Frame& f);
@@ -123,7 +125,6 @@ private:
     void buildAMedia(Frame& f);
     void buildAKeys(Frame& f, const char* title, const std::vector<desktop::Shortcut>& list);
     void buildAType(Frame& f);
-    void buildAComms(Frame& f);
     void buildAWeather(Frame& f);
     void buildADirect(Frame& f);
     void buildAProgress(Frame& f);
@@ -140,7 +141,7 @@ private:
     int modePick_ = -1;
     bool airbus_ = false;
     PageId lastPage_ = PageId::DataIndex;  // where DESKTOP in MCDU MENU goes back to (Airbus style)
-    std::vector<desktop::Shortcut> shortcuts_, shortcuts2_, comms_;
+    std::vector<desktop::Shortcut> shortcuts_, shortcuts2_;
     bool azerty_ = false;
     std::string look_ = "list", gpuView_ = "both", diskView_ = "switch", diskMount_;
     int gpuIndex_ = 0, refreshSeconds_ = 2;
@@ -152,7 +153,10 @@ private:
     desktop::MediaInfo media_;
     std::string typed_, toast_;
     WeatherResult weather_;
-    desktop::AudioState audio_;
+    TermView term_;
+    bool termKeys_ = false;  // the side keys' legend is on screen (ATC COMM again)
+    int termKeysPage_ = 0;
+    bool termShift_ = false;
     std::vector<desktop::ProgressTask> tasks_;
     bool tasksAvailable_ = false;
     std::vector<std::string> directApps_ = defaultDirectApps();
@@ -160,7 +164,6 @@ private:
     void openSearch(const desktop::WebSearch& w, const std::string& text);
     std::string directText_, pendingRunner_;
     std::chrono::steady_clock::time_point pendingRunnerAt_{};
-    std::string commsApp_ = "goofcord";
     std::string airport_, scratch_;
     bool weatherRequested_ = false, netBits_ = false;
     bool shift_ = false;

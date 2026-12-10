@@ -341,6 +341,26 @@ int main(int argc, char** argv) {
         CHECK(loadSettings(f.string(), u, err));
         CHECK(u.fcu.voiceDb == -70);
     }
+    {  // the voice app of the old Comms page goes to the FCU's Deafen; the FCU's own one wins
+        std::string err;
+        const fs::path f = tmp / "voice_app.json";
+        {
+            std::ofstream out(f);
+            out << R"({"mcdu": {"comms_app": "discord", "comms_shortcuts": [{"label": "x", "keys": [30]}]}})";
+        }
+        Settings s;
+        CHECK(loadSettings(f.string(), s, err) && s.fcu.voiceApp == "discord");
+        {
+            std::ofstream out(f);
+            out << R"({"fcu": {"voice_app": "vesktop"}, "mcdu": {"comms_app": "discord"}})";
+        }
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err) && t.fcu.voiceApp == "vesktop");
+        CHECK(saveSettings(f.string(), t, err));
+        std::ifstream in(f);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        CHECK(text.find("comms_app") == std::string::npos && text.find("\"voice_app\": \"vesktop\"") != std::string::npos);
+    }
     {  // the Direct To page's web searches: kept only once changed, read back the same
         std::string err;
         const fs::path f = tmp / "searches.json";

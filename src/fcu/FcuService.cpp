@@ -74,12 +74,11 @@ void FcuService::wake() {
     (void)n;
 }
 
-void FcuService::configure(const desktop::FcuConfig& cfg, const std::string& commsApp) {
+void FcuService::configure(const desktop::FcuConfig& cfg) {
     {
         std::lock_guard<std::mutex> lock(m_);
-        if (cfg == cfg_ && commsApp == commsApp_) return;
+        if (cfg == cfg_) return;
         cfg_ = cfg;
-        commsApp_ = commsApp;
     }
     wake();
 }
@@ -341,7 +340,7 @@ void FcuService::desktopPress(Button b) {
     if (fn == "mic") {
         audio_.toggleMic();
         nextAudio_ = Clock::time_point{};
-    } else if (fn == "deafen") {  // as the MCDU's Comms page: who cannot hear does not talk either
+    } else if (fn == "deafen") {  // as in a voice app: who cannot hear does not talk either
         audioState_ = audio_.read(activeComms_);
         const bool deafen = !audioState_.soundMuted;
         audio_.setSoundMuted(activeComms_, deafen);
@@ -689,9 +688,9 @@ void FcuService::run() {
         std::deque<Button> clicks;
         {
             std::lock_guard<std::mutex> lock(m_);
-            if (!(cfg_ == active_cfg_) || commsApp_ != activeComms_) {
+            if (!(cfg_ == active_cfg_)) {
                 active_cfg_ = cfg_;
-                activeComms_ = commsApp_;
+                activeComms_ = cfg_.voiceApp;
                 nextRefresh_ = Clock::time_point{};
             }
             if (!(sim_ == active_)) {

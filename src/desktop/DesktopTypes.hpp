@@ -70,7 +70,6 @@ struct WebSearch {
     std::string name, address;
     bool operator==(const WebSearch&) const = default;
 };
-inline constexpr int kCommsSlots = 1;  // the Comms page: the fourth side key is yours, the others control the sound
 
 inline constexpr int kCurvePoints = 4;
 // A brightness curve's level at a room light (0..100 %).
@@ -115,12 +114,10 @@ struct McduConfig {
     std::string keyboardLayout = "qwerty";  // "qwerty" or "azerty": the Type page sends physical keys
     std::vector<Shortcut> shortcuts;        // the Keys page; empty = the built-in set
     std::vector<Shortcut> shortcuts2;       // the Keys 2 page (SEC F-PLN); empty = the built-in set
-    std::vector<Shortcut> commsShortcuts;   // the Comms page (ATC COMM): the shortcut of its fourth side key
-    std::string commsApp = "goofcord";      // the voice program the Comms page mutes and deafens
     std::vector<std::string> directApps;    // the Direct To page (DIR): what its left side keys open; empty = the built-in set
     std::vector<WebSearch> webSearches;     // the Direct To page: its right side keys; empty = the built-in set
     std::string homeAirport;                // the Weather page (AIRPORT): four letters, empty = none yet
-    bool netBits = false;                   // the Comms page shows Mbit/s instead of MB/s
+    bool netBits = false;                   // the network pages show Mbit/s instead of MB/s
     std::string systemLook = "list";        // the System page: "list" or "bars"
     std::string gpuView = "both";           // "both" on the page, "switch" with a side key, "page" of their own
     std::string diskView = "switch";        // "switch" with a side key, "pick" from a list, "page" of their own
@@ -142,7 +139,7 @@ struct McduConfig {
     bool isDefault() const {
         const McduConfig d;
         return screenPercent == d.screenPercent && keysPercent == d.keysPercent && ledPercent == d.ledPercent && autoBrightness == d.autoBrightness && autoScreen == d.autoScreen && autoKeys == d.autoKeys && autoLeds == d.autoLeds &&
-               sleepMinutes == d.sleepMinutes && keyboardLayout == d.keyboardLayout && shortcuts.empty() && shortcuts2.empty() && commsShortcuts.empty() && directApps.empty() && webSearches.empty() && commsApp == d.commsApp && homeAirport.empty() && !netBits && systemLook == d.systemLook && gpuView == d.gpuView &&
+               sleepMinutes == d.sleepMinutes && keyboardLayout == d.keyboardLayout && shortcuts.empty() && shortcuts2.empty() && directApps.empty() && webSearches.empty() && homeAirport.empty() && !netBits && systemLook == d.systemLook && gpuView == d.gpuView &&
                diskView == d.diskView && diskMount.empty() && gpuIndex == 0 && refreshSeconds == d.refreshSeconds && !clockUtc && !clock12h && !mediaVolumeAll && font == d.font && loadColors == d.loadColors && pageStyle == d.pageStyle && avionicsTemp == d.avionicsTemp && avionicsFuel == d.avionicsFuel &&
                switchKey == d.switchKey && switchHold == d.switchHold;
     }
@@ -162,6 +159,7 @@ struct FcuConfig {
     // what each button does, by button id ("mic", "deafen", "timer", "play_pause", "next", "previous", "output", "voice", "progress");
     // missing = nothing
     std::vector<std::pair<std::string, std::string>> buttons{{"ap1", "mic"}, {"ap2", "deafen"}, {"athr", "timer"}};
+    std::string voiceApp = "goofcord";  // "deafen": the voice program whose sound (and microphone) it mutes
     std::string pingHost = "1.1.1.1";  // "ping": host or host:port (desktop::splitHostPort)
     std::string outputLit, outputUnlit;  // "output": the two sound outputs it switches between (sink names); lamp lit on the first
     int voiceDb = -40;                   // "voice": the lamp lights above this microphone level (-70..-10 dB)

@@ -131,7 +131,8 @@ private:
     void tapKeys(const std::vector<int>& keys) override;
     void media(desktop::MediaCommand command) override;
     void sleepScreen() override;
-    void audio(desktop::AudioCommand command) override;
+    void terminalInput(const std::string& bytes) override { terminal_.write(bytes); }
+    void terminalRestart() override;
     bool runnerQuery(const std::string& text) override;
     bool openUrl(const std::string& url) override;
     void dismissTask(const std::string& key) override;
@@ -266,14 +267,12 @@ private:
     WeatherClient weather_;
     desktop::ProgressWatcher progress_;
     desktop::AudioControl audioControl_;
-    desktop::AudioState audioState_;
-    Clock::time_point nextAudio_{};
+    Terminal terminal_;  // ATC COMM on the desktop: started when the page first shows, kept while the companion runs
     desktop::MediaInfo media_;           // the media page's player as last read
     Clock::time_point nextMediaMute_{};  // when to ask the sound server again whether that player is muted
     bool mediaMuted_ = false, mediaPcMuted_ = false, mediaShown_ = false;
     int mediaAppVolume_ = -1, mediaPcVolume_ = -1;
     std::string mediaSoundApp_;  // the player whose sound was read last
-    bool deafenMutedVoice_ = false;  // deafening also muted the microphone: undeafening gives it back
     Clock::time_point nextWeather_{};
     desktop::McduConfig active_;
     SimState activeSim_;

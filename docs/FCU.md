@@ -71,7 +71,7 @@ When MSFS is not running, or after the switch button gave the FCU to the desktop
 |---|---|
 | SPD, HDG, ALT, V/S displays | CPU load, CPU temperature, GPU load, GPU temperature, memory, clock, timer, ping, download, upload, progress, none |
 | Knobs | Timer (turn: minutes, push: start or stop, pull: reset), Scroll MCDU (the MCDU's up and down keys), none |
-| AP1, AP2, A/THR, LOC, EXPED, APPR, SPD/MACH, HDG-TRK, METRIC ALT | Mute mic, Deafen (the voice app of the MCDU's Comms page), Timer, Play/Pause, Next track, Previous track, Audio output, Voice (TX), Progress, none |
+| AP1, AP2, A/THR, LOC, EXPED, APPR, SPD/MACH, HDG-TRK, METRIC ALT | Mute mic, Deafen (the **Voice app** set under Deafen, GoofCord by default), Timer, Play/Pause, Next track, Previous track, Audio output, Voice (TX), Progress, none |
 
 A button's lamp shows its state: the microphone muted, the voice app deafened, the timer running (blinking once done).
 

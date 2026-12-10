@@ -771,12 +771,6 @@ void Ui::drawMcduTab() {
                 apply();
             }
         }
-
-        ImGui::SeparatorText("Comms page");
-        fieldLabel("Voice app");
-        ImGui::SetNextItemWidth(fs * 14);
-        if (ImGui::InputText("##voice_app", &cfg.commsApp)) apply();
-        markChanged(cfg.commsApp != base.commsApp);
     } else if (mcduSub_ == 1) {  // ---------------------------------------------------------------- Flight
         ImGui::SeparatorText("Avionics pages");
         choice("Temperatures", cfg.avionicsTemp, base.avionicsTemp, {{"aircraft", "Aircraft default"}, {"c", "Celsius"}, {"f", "Fahrenheit"}, {"both", "Both"}});
@@ -835,15 +829,16 @@ void Ui::drawMcduTab() {
         }
 
         ImGui::SeparatorText("Shortcuts");
-        static const char* const kLists[] = {"Keys", "Keys 2", "Comms"};
+        static const char* const kLists[] = {"Keys", "Keys 2"};
         fieldLabel("Page");
         ImGui::SetNextItemWidth(fs * 14);
-        ImGui::Combo("##shortcut_page", &mcduKeysList_, kLists, 3);
+        mcduKeysList_ = std::clamp(mcduKeysList_, 0, 1);
+        ImGui::Combo("##shortcut_page", &mcduKeysList_, kLists, 2);
         const bool azerty = cfg.keyboardLayout == "azerty";
-        std::vector<desktop::Shortcut>& target = mcduKeysList_ == 0 ? cfg.shortcuts : mcduKeysList_ == 1 ? cfg.shortcuts2 : cfg.commsShortcuts;
-        const std::vector<desktop::Shortcut>& saved = mcduKeysList_ == 0 ? base.shortcuts : mcduKeysList_ == 1 ? base.shortcuts2 : base.commsShortcuts;
-        const std::vector<desktop::Shortcut> defaults = mcduKeysList_ == 0 ? mcdu::defaultShortcuts() : mcduKeysList_ == 1 ? mcdu::defaultShortcuts2(azerty) : mcdu::defaultCommsShortcuts();
-        const int slots = mcduKeysList_ == 2 ? desktop::kCommsSlots : desktop::kShortcutSlots;
+        std::vector<desktop::Shortcut>& target = mcduKeysList_ == 0 ? cfg.shortcuts : cfg.shortcuts2;
+        const std::vector<desktop::Shortcut>& saved = mcduKeysList_ == 0 ? base.shortcuts : base.shortcuts2;
+        const std::vector<desktop::Shortcut> defaults = mcduKeysList_ == 0 ? mcdu::defaultShortcuts() : mcdu::defaultShortcuts2(azerty);
+        const int slots = desktop::kShortcutSlots;
         const auto& keys = shortcutKeyChoices();
         auto keyName = [&](int code) -> const char* {
             for (const auto& k : keys)

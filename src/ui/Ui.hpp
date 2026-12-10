@@ -345,7 +345,7 @@ private:
     } fcuLearn_;
     bool fcuBinding_ = false;                          // the FCU's switch button waits for a press
     int mcduCurve_ = 0, mcduCurveDrag_ = -1;  // the brightness curve picked on the MCDU page, the point being dragged
-    int mcduKeysList_ = 0;  // which shortcuts the MCDU page edits: Keys, Keys 2, Comms
+    int mcduKeysList_ = 0;  // which shortcuts the MCDU page edits: Keys, Keys 2
     std::string desktopImportPath_, desktopImportError_;
     std::vector<std::string> desktopImportNotes_;
     bool desktopImportDone_ = false, desktopListening_ = false, desktopShowAll_ = false, desktopHasSelection_ = false;

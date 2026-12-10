@@ -730,8 +730,10 @@ struct FakeActions final : mcdu::PageActions {
     void tapKeys(const std::vector<int>& keys) override { taps.push_back(keys); }
     void media(desktop::MediaCommand c) override { commands.push_back(c); }
     void sleepScreen() override { ++slept; }
-    std::vector<desktop::AudioCommand> audioCommands;
-    void audio(desktop::AudioCommand c) override { audioCommands.push_back(c); }
+    std::vector<std::string> typed;  // to the terminal
+    int restarts = 0;
+    void terminalInput(const std::string& bytes) override { typed.push_back(bytes); }
+    void terminalRestart() override { ++restarts; }
     std::vector<std::string> queries, urls, dismissed;
     bool runnerWorks = true;
     bool runnerQuery(const std::string& text) override { queries.push_back(text); return runnerWorks; }
@@ -1467,37 +1469,61 @@ static void testNewPages() {
     CHECK(a.taps.back() == (std::vector<int>{KEY_LEFTCTRL, KEY_W}));
 
     p.configure(desktop::McduConfig{});
+    // ATC COMM: the terminal. Keys go to the shell as a terminal sends them; the page keys still open their pages
     p.onKey(Key::Atc);
-    CHECK(p.page() == PageId::Comms && p.wantsSystem());
+    CHECK(p.page() == PageId::Terminal && p.wantsTerminal() && !p.wantsSystem() && p.refreshMs() == 0);
+    TermView tv;  // no shell yet
+    p.setTerminal(tv);
+    p.onKey(Key::A);
+    CHECK(a.typed.empty());
     p.render(s, now);
-    CHECK(rowText(s, 2).find("<MIC") != 0);  // nothing is offered before the sound server has answered
-    desktop::AudioState sound;
-    sound.known = true;
-    p.setAudio(sound);
+    CHECK(rowText(s, 13).find("NO SHELL  OVFY NEW") == 0);
+    p.onKey(Key::Ovfy);
+    CHECK(a.restarts == 1);
+    TermEmulator emu;
+    emu.feed("~$ ls\r\n\x1b[32mgreen\x1b[0m\r\n~$ ");
+    tv = emu.view();
+    tv.running = true;
+    p.setTerminal(tv);
     p.render(s, now);
-    CHECK(rowText(s, 9).find("SOUND SERVER UNAVAILABLE") == 0);
-    sound.available = true;  // outside a call
-    p.setAudio(sound);
+    CHECK(rowText(s, 0).find("~$ ls") == 0 && rowText(s, 1).find("green") == 0 && s.at(1, 0).color == Color::Green);
+    CHECK(s.at(2, 3).ch == U'_' && s.at(2, 3).color == Color::Amber);  // the cursor
+    CHECK(rowText(s, 13).find("ATC COMM KEYS") != std::string::npos);
+    auto typedText = [&a] {
+        std::string out;
+        for (const auto& t : a.typed) out += t;
+        return out;
+    };
+    for (Key k : {Key::L, Key::S, Key::Space, Key::PlusMinus, Key::A, Key::Ovfy, Key::Clr, Key::UpArrow, Key::D1, Key::Dot, Key::Slash, Key::D0}) p.onKey(k);
+    CHECK(typedText() == "ls -a\r\x7f\x1b[A1./0");
+    a.typed.clear();
+    for (Key k : {Key::L1, Key::L2, Key::R1, Key::Blank2}) p.onKey(k);  // Tab, Ctrl+C, '|', and key 28 as Tab
+    CHECK(typedText() == "\t\x03|\t");
+    p.onKey(Key::L5);  // Shift
+    p.onKey(Key::A);
+    CHECK(a.typed.back() == "A");
     p.render(s, now);
-    CHECK(rowText(s, 2).find("<MIC LIVE") == 0 && rowText(s, 4).find("<VOICE --") == 0 && rowText(s, 6).find("<SOUND --") == 0);
-    p.onKey(Key::L2);
+    CHECK(rowText(s, 13).find("SHIFT") == 0);
+    p.onKey(Key::L5);
+    // the legend: ATC COMM again; the arrows go through three sets; a side key types and closes it
+    p.onKey(Key::Atc);
+    CHECK(p.page() == PageId::Terminal);
     p.render(s, now);
-    CHECK(a.audioCommands.empty() && rowText(s, 13).find("NOT IN A CALL") == 0);
-    sound.voiceStreams = 1; sound.soundStreams = 1; sound.soundMuted = true; sound.voiceMuted = true; sound.micMuted = true;
-    p.setAudio(sound);
+    CHECK(rowText(s, 0).find("TERMINAL KEYS 1/3") != std::string::npos && rowText(s, 2).find("<TAB") == 0 && rowText(s, 2).find("|>") != std::string::npos);
+    p.onKey(Key::RightArrow);
+    p.render(s, now);
+    CHECK(rowText(s, 0).find("2/3") != std::string::npos);
+    a.typed.clear();
     p.onKey(Key::L1);
-    p.onKey(Key::L2);
-    p.onKey(Key::L3);
-    CHECK(a.audioCommands == (std::vector<desktop::AudioCommand>{desktop::AudioCommand::ToggleMic, desktop::AudioCommand::ToggleVoice, desktop::AudioCommand::ToggleDeafen}));
+    CHECK(typedText() == "&");
     p.render(s, now);
-    CHECK(rowText(s, 2).find("<MIC MUTED") == 0 && rowText(s, 4).find("<VOICE MUTED") == 0 && rowText(s, 6).find("<DEAFENED") == 0);
-    CHECK(s.at(4, 1).color == Color::Amber);
-    p.render(s, now);
-    CHECK(rowText(s, 2).find("2.5 MB/S>") != std::string::npos && rowText(s, 4).find("120 KB/S>") != std::string::npos);
-    p.onKey(Key::R1);
-    p.render(s, now);
-    CHECK(rowText(s, 2).find("20.0 MBIT>") != std::string::npos);
-    CHECK(p.takePrefsChanged());
+    CHECK(rowText(s, 0).find("~$ ls") == 0);  // closed again
+    p.onKey(Key::Atc);
+    p.onKey(Key::LeftArrow);
+    p.onKey(Key::R6);  // the third set: Ctrl+Z
+    CHECK(a.typed.back() == "\x1a");
+    p.onKey(Key::Menu);
+    CHECK(p.page() == PageId::Menu);
 
     // the airport goes through the scratchpad, as on the real unit
     p.onKey(Key::Airport);
@@ -1776,6 +1802,102 @@ static void testDirectAndProgressPages() {
     CHECK(pages::slidingBar(0, 8) == "|||||..." && pages::slidingBar(2, 8) == "..|||||." && pages::slidingBar(3, 8) == "...|||||" && pages::slidingBar(4, 8) == "..|||||." && pages::slidingBar(6, 8) == "|||||...");
 }
 
+static void testTerminal() {
+    using namespace mcdu;
+    auto row = [](const TermView& v, int r) {
+        std::string out;
+        for (int c = 0; c < kTermCols; ++c) out += v.at(r, c).ch < 0x80 ? static_cast<char>(v.at(r, c).ch) : '?';
+        while (!out.empty() && out.back() == ' ') out.pop_back();
+        return out;
+    };
+    {  // a line longer than the screen wraps; lines past the bottom scroll the top away
+        TermEmulator e;
+        e.feed(std::string(25, 'x'));
+        CHECK(row(e.view(), 0) == std::string(24, 'x') && row(e.view(), 1) == "x" && e.view().row == 1 && e.view().col == 1);
+        TermEmulator f;
+        for (int i = 1; i <= 14; ++i) f.feed(std::to_string(i) + (i < 14 ? "\r\n" : ""));
+        CHECK(row(f.view(), 0) == "2" && row(f.view(), 12) == "14");
+    }
+    {  // cursor moves, erasing, inserting and deleting characters
+        TermEmulator e;
+        e.feed("\x1b[2J\x1b[5;3Hab");
+        CHECK(e.view().at(4, 2).ch == U'a' && e.view().row == 4 && e.view().col == 4);
+        e.feed("\r\x1b[Kabc\x1b[2D\x1b[K");
+        CHECK(row(e.view(), 4) == "a");
+        e.feed("\rhello\r\x1b[2@");
+        CHECK(row(e.view(), 4) == "  hello");
+        e.feed("\x1b[3P");
+        CHECK(row(e.view(), 4) == "ello");
+        e.feed("\x1b[H\x1b[J");
+        for (int r = 0; r < kTermRows; ++r) CHECK(row(e.view(), r).empty());
+    }
+    {  // colours as the unit's; titles read past; a background is not a foreground
+        TermEmulator e;
+        e.feed("\x1b]0;my title\x07" "a\x1b[38;5;196mR\x1b[38;2;0;200;0mG\x1b[1;34mB\x1b[48;5;21mW\x1b[0mx");
+        const TermView& v = e.view();
+        CHECK(row(v, 0) == "aRGBWx" && v.at(0, 0).color == Color::White && v.at(0, 1).color == Color::Red && v.at(0, 2).color == Color::Green);
+        CHECK(v.at(0, 3).color == Color::Cyan && v.at(0, 4).color == Color::Cyan && v.at(0, 5).color == Color::White);
+    }
+    {  // a full-screen program's own screen, and back
+        TermEmulator e;
+        e.feed("main\x1b[?1049h");
+        CHECK(row(e.view(), 0).empty());
+        e.feed("alt\x1b[?1049l");
+        CHECK(row(e.view(), 0) == "main" && e.view().col == 4);
+        e.feed("\x1b[?1h\x1b[?25l");
+        CHECK(e.view().appCursor && !e.view().cursorShown && terminalBytes(Key::UpArrow, false, true) == "\x1bOA");
+    }
+    {  // the scrolling region: a line feed at its bottom scrolls only inside it
+        TermEmulator e;
+        e.feed("top\x1b[2;4r\x1b[2;1Ha\r\nb\r\nc\r\nd");
+        CHECK(row(e.view(), 0) == "top" && row(e.view(), 1) == "b" && row(e.view(), 2) == "c" && row(e.view(), 3) == "d" && row(e.view(), 4).empty());
+    }
+    {  // answers to the program, UTF-8, lines drawn with box characters
+        TermEmulator e;
+        e.feed("ab\x1b[6n");
+        CHECK(e.takeReplies() == "\x1b[1;3R" && e.takeReplies().empty());
+        e.feed("\r\xc3\xa9\xe2\x94\x80\xe2\x94\x82\xe2\x94\x8c\xff");
+        CHECK(e.view().at(0, 0).ch == 0xe9 && row(e.view(), 0).substr(1) == "-|+?");
+        e.feed("\x1b" "c");
+        CHECK(row(e.view(), 0).empty() && e.view().row == 0);
+    }
+    {  // the keys
+        CHECK(terminalBytes(Key::Q, false, false) == "q" && terminalBytes(Key::Q, true, false) == "Q");
+        CHECK(terminalBytes(Key::Dot, false, false) == "." && terminalBytes(Key::D0, false, false) == "0" && terminalBytes(Key::L1, false, false).empty());
+        CHECK(terminalBytes(Key::LeftArrow, false, false) == "\x1b[D" && terminalBytes(Key::Clr, false, false) == "\x7f");
+    }
+    {  // a real shell on this machine: a command's answer comes back, exit ends it
+        const std::string rc = (std::filesystem::temp_directory_path() / ("mcdu-term-test-" + std::to_string(::getpid()))).string();
+        {
+            std::ofstream out(rc);
+            out << "PS1='$ '\n";  // not the user's ~/.bashrc
+        }
+        Terminal t;
+        CHECK(t.start(rc) && t.running() && t.fd() >= 0);
+        auto waitFor = [&](const std::string& text) {
+            for (int i = 0; i < 300; ++i) {
+                t.read();
+                const TermView v = t.view();
+                for (int r = 0; r < kTermRows; ++r)
+                    if (row(v, r).find(text) != std::string::npos) return true;
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            return false;
+        };
+        t.write("echo $((6*7))x\r");
+        CHECK(waitFor("42x"));
+        t.write("stty size\r");
+        CHECK(waitFor("13 24"));
+        t.write("exit\r");
+        for (int i = 0; i < 300 && t.running(); ++i) {
+            t.read();
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        CHECK(!t.running() && t.ended() && t.view().status == "SHELL ENDED");
+        std::filesystem::remove(rc);
+    }
+}
+
 static void testAudioStreams() {
     using namespace desktop;
     const std::string list =
@@ -1951,6 +2073,7 @@ int main() {
     testNewPages();
     testProgressTracker();
     testDirectAndProgressPages();
+    testTerminal();
     testAudioStreams();
     testMounts();
     testAxisModes();

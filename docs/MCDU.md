@@ -39,7 +39,7 @@ On the desktop:
 | RAD NAV | Type: the keys type on the PC (CLR deletes, OVFY is Enter) |
 | FUEL PRED | Power: GPU watts, fans, every temperature |
 | SEC F-PLN | Keys 2: 12 more shortcuts |
-| ATC COMM | Comms: microphone, voice app mute and deafen with their real state, download and upload speed |
+| ATC COMM | Terminal: a bash shell on the screen (see below) |
 | DIR | Direct To: open your 6 apps through KRunner (press twice), or type something and search for it on one of your 5 web searches |
 | PROG | Progress: every task that reports a progress bar to the desktop. A side key hides a task |
 | AIRPORT | Weather: the METAR of your airport. Type its four letters, then press 1L |
@@ -66,7 +66,7 @@ is on or measured, cyan for what you can change or press, amber boxes for an ent
 | PERF | Media: one page per player (← → between them; the title shows 1/3 and ←→ when there are several; it opens on the player that is playing): track, shuffle and repeat, play, PREV / NEXT TRACK. R1 APP / ALL picks what ↑ ↓ (5 % a press) and MUTE act on: the player's program or the PC's output; the level shows next to VOLUME, and the choice is remembered. A title or artist too long for the screen scrolls |
 | F-PLN, SEC F-PLN | Keys and SEC keys: the keys each shortcut sends are shown above it |
 | RAD NAV | Text: the keys type on the PC |
-| ATC COMM | Comms: microphone, voice and sound of the voice app, your key (the network is on DATA) |
+| ATC COMM | Terminal, as in the Classic style |
 | FUEL PRED | Power: CPU and GPU watts and temperatures, fans, every other temperature |
 | AIRPORT | Weather: type the airport, press 1L |
 | DIR | DIR TO: type in the scratchpad, then 1L or OVFY runs it; apps on the left, web searches on the right (set on the MCDU tab: a name and an address, `%s` is the text typed; by default Google, YouTube, Wikipedia, SkyVector with an airport code, and the Steam store in the Steam app) |
@@ -150,8 +150,32 @@ Values were read live in the MSFS 2024 C172 (G1000 NXi); **the keys were not tri
 yet**, nor the transponder mode, or leaving STD on the G1000.
 
 The Weather page asks aviationweather.gov for the report of your airport while the page is on screen, at most every 10 minutes. Only the airport code is sent.
-The Comms page mutes through the sound server, so it works whichever window has the focus. **Mic** is the default microphone for every program. **Voice** and **Deafen** act on the audio
-streams of the voice app set on the MCDU tab (GoofCord by default). The voice app does not know about it: its own mute icon stays as it is, and the others simply hear silence.
+### Terminal (ATC COMM)
+
+A bash shell, 24 columns by 13 lines; the bottom line says SHIFT, and how to see the side keys. It starts the first time the page
+opens and keeps running while you visit other pages; `exit` or Ctrl+D ends it, then OVFY starts a new one. In the Flatpak it runs on
+the PC itself (through `flatpak-spawn --host`, which is why the Flatpak asks to talk to `org.freedesktop.Flatpak`), not in the sandbox.
+
+| Key | Types |
+|---|---|
+| Letters | lower case; upper case while Shift is on (L5) |
+| Digits, `.`, `/`, SP | themselves |
+| +/- | `-` |
+| OVFY | Enter |
+| CLR | Backspace |
+| ← → ↑ ↓ | the cursor, and the command history |
+| Key 28 (the blank one) | Tab (completion) |
+| L1 to L6 | Tab, Ctrl+C, Ctrl+D, Esc, Shift on/off, Ctrl+L (clear) |
+| R1 to R6 | `\|` `>` `~` `$` `*` `"` |
+
+ATC COMM again shows what the side keys type, in three sets (← → between them): the one above, then `& ; < = _ :` and
+`' ! ? # @ %`, then `( ) [ ] { }` and backslash, backtick, `^ + ,` and Ctrl+Z.
+A side key types and goes back to the terminal.
+The page keys (MCDU MENU, DATA ...) still open their pages.
+
+It starts bash with `mcdu-bashrc` in the companion's config folder: it reads your `~/.bashrc`, then sets a short prompt (`\W\$ `)
+that fits the screen. Change it as you like; the companion only writes it when it is missing. Colours show as the unit's (blue as
+cyan, yellow as amber). Full-screen programs (less, top, nano) get the parts of xterm they use most; not tried on the unit yet.
 
 The Progress page reads the name of the program, the title of a KDE job (such as "Copying") and the percentage. A task that has no percentage yet shows a bar that goes back and forth and `--%`. A KDE job stays until it ends or its program closes. A job that was already running when the companion started watching (at its start) is listed as `TASK`: Plasma does not say which program it belongs to, so its title shows once the program reports it. Progress is also watched while the aircraft has the unit, so a job started in flight has its name when you switch to the desktop pages. The page does not read or keep the text of notifications. Programs that do not report progress to the desktop do not appear.
 

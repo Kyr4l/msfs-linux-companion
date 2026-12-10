@@ -628,6 +628,7 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 if (!b.input.device.empty() && !b.outputs.empty()) s.desktop.bindings.push_back(std::move(b));
             }
         }
+        bool fcuVoiceApp = false;  // the FCU's own voice app, over an older config's comms_app
         if (j.contains("fcu") && j["fcu"].is_object()) {
             const json& f = j["fcu"];
             desktop::FcuConfig& c = s.fcu;
@@ -648,7 +649,8 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 for (const auto& [id, fn] : it->items())
                     if (fn.is_string() && c.buttons.size() < 64) c.buttons.emplace_back(id, fn.get<std::string>());
             }
-            text("ping_host", c.pingHost), text("output_lit", c.outputLit), text("output_unlit", c.outputUnlit), text("voice_source", c.voiceSource);
+            fcuVoiceApp = f.contains("voice_app");
+            text("voice_app", c.voiceApp), text("ping_host", c.pingHost), text("output_lit", c.outputLit), text("output_unlit", c.outputUnlit), text("voice_source", c.voiceSource);
             c.voiceDb = std::clamp(f.value("voice_db", c.voiceDb), -70, -10);
             c.followMcdu = f.value("follow_mcdu", c.followMcdu);
             c.backlightOffset = std::clamp(f.value("backlight_offset", c.backlightOffset), -50, 50);
@@ -737,9 +739,9 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
             };
             readShortcuts("shortcuts", s.mcdu.shortcuts, desktop::kShortcutSlots);
             readShortcuts("shortcuts2", s.mcdu.shortcuts2, desktop::kShortcutSlots);
-            readShortcuts("comms_shortcuts", s.mcdu.commsShortcuts, desktop::kCommsSlots);
             s.mcdu.homeAirport = m.value("home_airport", "");
-            s.mcdu.commsApp = m.value("comms_app", s.mcdu.commsApp);
+            // the voice app was the MCDU's Comms page's before the terminal took ATC COMM: the FCU's Deafen keeps it
+            if (const auto it = m.find("comms_app"); it != m.end() && it->is_string() && !fcuVoiceApp) s.fcu.voiceApp = it->get<std::string>();
             for (const auto& app : m.value("direct_apps", json::array()))
                 if (app.is_string() && s.mcdu.directApps.size() < static_cast<size_t>(desktop::kDirectApps)) s.mcdu.directApps.push_back(app.get<std::string>());
             for (const auto& w : m.value("web_searches", json::array()))
@@ -859,7 +861,7 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
         j["fcu"] = json{{"flight_off", c.flightOff}, {"flight_displays", c.flightDisplays}, {"aircraft_lighting", c.aircraftLighting},
                         {"spd_shows", c.spdShows}, {"hdg_shows", c.hdgShows}, {"alt_shows", c.altShows}, {"vs_shows", c.vsShows},
                         {"spd_knob", c.spdKnob}, {"hdg_knob", c.hdgKnob}, {"alt_knob", c.altKnob}, {"vs_knob", c.vsKnob},
-                        {"buttons", std::move(buttons)}, {"ping_host", c.pingHost}, {"output_lit", c.outputLit},
+                        {"buttons", std::move(buttons)}, {"voice_app", c.voiceApp}, {"ping_host", c.pingHost}, {"output_lit", c.outputLit},
                         {"output_unlit", c.outputUnlit}, {"voice_db", c.voiceDb}, {"voice_source", c.voiceSource}, {"follow_mcdu", c.followMcdu},
                         {"backlight_offset", c.backlightOffset}, {"screen_offset", c.screenOffset}, {"lights_offset", c.lightsOffset},
                         {"backlight_percent", c.backlightPercent}, {"screen_percent", c.screenPercent}, {"lights_percent", c.lightsPercent},
@@ -876,7 +878,7 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
                          {"sleep_minutes", s.mcdu.sleepMinutes}, {"font", s.mcdu.font}, {"keyboard_layout", s.mcdu.keyboardLayout}, {"shortcuts", shortcuts}, {"system_look", s.mcdu.systemLook},
                          {"gpu_view", s.mcdu.gpuView}, {"disk_view", s.mcdu.diskView}, {"disk_mount", s.mcdu.diskMount}, {"gpu_index", s.mcdu.gpuIndex}, {"refresh_seconds", s.mcdu.refreshSeconds},
                          {"clock_utc", s.mcdu.clockUtc}, {"clock_12h", s.mcdu.clock12h}, {"media_volume_all", s.mcdu.mediaVolumeAll}, {"shortcuts2", shortcutList(s.mcdu.shortcuts2)},
-                         {"comms_shortcuts", shortcutList(s.mcdu.commsShortcuts)}, {"home_airport", s.mcdu.homeAirport}, {"net_bits", s.mcdu.netBits}, {"comms_app", s.mcdu.commsApp}, {"direct_apps", s.mcdu.directApps}};
+                         {"home_airport", s.mcdu.homeAirport}, {"net_bits", s.mcdu.netBits}, {"direct_apps", s.mcdu.directApps}};
         json searches = json::array();
         for (const auto& w : s.mcdu.webSearches) searches.push_back({{"name", w.name}, {"address", w.address}});
         if (!searches.empty()) j["mcdu"]["web_searches"] = std::move(searches);

@@ -316,30 +316,9 @@ void McduService::media(desktop::MediaCommand command) {
     nextMedia_ = Clock::time_point{};  // the page shows the new state at once
 }
 
-void McduService::audio(desktop::AudioCommand command) {
-    const std::string& app = active_.commsApp;
-    switch (command) {
-        case desktop::AudioCommand::ToggleMic:
-            audioControl_.toggleMic();
-            break;
-        case desktop::AudioCommand::ToggleVoice:
-            audioControl_.setVoiceMuted(app, !audioState_.voiceMuted);
-            deafenMutedVoice_ = false;  // the user decides about the microphone from here on
-            break;
-        case desktop::AudioCommand::ToggleDeafen: {
-            const bool deafen = !audioState_.soundMuted;
-            audioControl_.setSoundMuted(app, deafen);
-            if (deafen && !audioState_.voiceMuted) {  // as in a voice app: who cannot hear does not talk either
-                audioControl_.setVoiceMuted(app, true);
-                deafenMutedVoice_ = true;
-            } else if (!deafen && deafenMutedVoice_) {
-                audioControl_.setVoiceMuted(app, false);
-                deafenMutedVoice_ = false;
-            }
-            break;
-        }
-    }
-    nextAudio_ = Clock::time_point{};  // the page shows the new state at once
+void McduService::terminalRestart() {
+    terminal_.start(app::configDir() + "/mcdu-bashrc");
+    nextRefresh_ = Clock::time_point{};
 }
 
 bool McduService::runnerQuery(const std::string& text) { return desktop::showInKRunner(text); }
@@ -770,14 +749,9 @@ void McduService::renderScreen(Clock::time_point now) {
             nextSystem_ = Clock::time_point{};
         }
         if (pages_.wantsTasks()) pages_.setTasks(progress_.tracker().tasks(now), progress_.available());
-        if (pages_.wantsAudio()) {
-            if (now >= nextAudio_) {
-                audioState_ = audioControl_.read(active_.commsApp);
-                pages_.setAudio(audioState_);
-                nextAudio_ = now + std::chrono::seconds(std::clamp(active_.refreshSeconds, 1, 5));
-            }
-        } else {
-            nextAudio_ = Clock::time_point{};
+        if (pages_.wantsTerminal()) {
+            if (!terminal_.running() && !terminal_.ended()) terminalRestart();  // the first time the page shows
+            pages_.setTerminal(terminal_.view());
         }
         const bool mediaPage = pages_.page() == PageId::Media;
         if (mediaPage && !mediaShown_) mediaControl_.unpin();  // the page opens on the player that is playing
@@ -1354,7 +1328,7 @@ void McduService::run() {
         const auto waitMs = std::chrono::duration_cast<std::chrono::milliseconds>(until - Clock::now()).count();
         const int timeout = static_cast<int>(std::clamp<long long>(waitMs, 0, 60000));
 
-        pollfd pfds[4];
+        pollfd pfds[5];
         nfds_t count = 0;
         pfds[count++] = {wakeFd_, POLLIN, 0};
         const int hidIndex = fd_ >= 0 ? static_cast<int>(count) : -1;
@@ -1362,6 +1336,8 @@ void McduService::run() {
         const int linkIndex = link_.fd() >= 0 ? static_cast<int>(count) : -1;
         if (link_.fd() >= 0) pfds[count++] = {link_.fd(), link_.pollEvents(), 0};
         if (progress_.fd() >= 0) pfds[count++] = {progress_.fd(), progress_.events(), 0};
+        const int termIndex = terminal_.fd() >= 0 ? static_cast<int>(count) : -1;
+        if (termIndex >= 0) pfds[count++] = {terminal_.fd(), POLLIN, 0};
         apps.unlock();
         const int rc = ::poll(pfds, count, timeout);
         apps.lock();
@@ -1384,6 +1360,8 @@ void McduService::run() {
             }
         }
         link_.process(linkIndex >= 0 ? pfds[linkIndex].revents : 0);
+        // the shell's output: always read (a full terminal would stop it), shown when its page is on screen
+        if (termIndex >= 0 && pfds[termIndex].revents && terminal_.read() && pages_.wantsTerminal()) nextRefresh_ = Clock::time_point{};
     }
     if (avionicsWatched_ && hooks_.watchCodes) hooks_.watchCodes({});
     if (waypointsWanted_ && hooks_.wantWaypoints) hooks_.wantWaypoints(false);
@@ -1407,6 +1385,7 @@ void McduService::run() {
     systemInfo_.release();
     weather_.cancel();
     progress_.setWanted(false);
+    terminal_.stop();
     std::lock_guard<std::mutex> lock(m_);
     status_.running = false;
 }

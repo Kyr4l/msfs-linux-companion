@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kyr4l
 #pragma once
-// Mutes the microphone and the voice app's own audio streams through the sound server (pactl). A keyboard shortcut only reaches the window in focus; this works whatever is
-// in focus, and tells the real state. Used only while the Comms page of the MCDU is on screen.
+// The sound server through pactl: mutes the microphone and the voice app's own audio streams (the FCU's Mute mic and Deafen), the
+// media player's volume, the sound outputs. A keyboard shortcut only reaches the window in focus; this works whatever is in focus,
+// and tells the real state.
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace lr::desktop {
-
-enum class AudioCommand { ToggleMic, ToggleVoice, ToggleDeafen };
 
 struct AudioState {
     bool known = false;      // the sound server was asked at least once

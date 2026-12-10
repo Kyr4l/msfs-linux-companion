@@ -78,7 +78,7 @@ public:
     explicit FcuService(Hooks hooks);
     ~FcuService();
 
-    void configure(const desktop::FcuConfig& cfg, const std::string& commsApp);
+    void configure(const desktop::FcuConfig& cfg);
     void setDevice(const std::string& hidrawPath, uint16_t productId);  // "" when no unit is plugged in
     void setSim(const SimState& sim);
     // The active profile's own readings, and the buttons it has bindings for (bits of Button): those do the binding instead of
@@ -130,7 +130,6 @@ private:
 
     // set by other threads, read by the service thread under m_
     desktop::FcuConfig cfg_;
-    std::string commsApp_;
     std::string wantedPath_;
     uint16_t productId_ = 0;
     SimState sim_;

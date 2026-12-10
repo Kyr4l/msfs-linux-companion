@@ -35,10 +35,6 @@ std::vector<desktop::Shortcut> defaultShortcuts2(bool azerty) {
     };
 }
 
-std::vector<desktop::Shortcut> defaultCommsShortcuts() {
-    return {{"", {}}};
-}
-
 std::vector<std::string> defaultDirectApps() { return {"Firefox", "Steam", "GoofCord", "OBS Studio", "Dolphin", "Konsole"}; }
 std::vector<desktop::WebSearch> defaultWebSearches() {
     return {{"Google", "https://www.google.com/search?q=%s"},
@@ -90,15 +86,12 @@ void PageHost::configure(const desktop::McduConfig& cfg) {
     azerty_ = cfg.keyboardLayout == "azerty";
     shortcuts2_ = cfg.shortcuts2.empty() ? defaultShortcuts2(azerty_) : cfg.shortcuts2;
     if (shortcuts2_.size() > static_cast<size_t>(desktop::kShortcutSlots)) shortcuts2_.resize(static_cast<size_t>(desktop::kShortcutSlots));
-    comms_ = cfg.commsShortcuts.empty() ? defaultCommsShortcuts() : cfg.commsShortcuts;
-    if (comms_.size() > static_cast<size_t>(desktop::kCommsSlots)) comms_.resize(static_cast<size_t>(desktop::kCommsSlots));
     if (cfg.homeAirport != airport_) {
         airport_ = cfg.homeAirport;
         weather_ = WeatherResult{};
         weatherRequested_ = !airport_.empty();
     }
     netBits_ = cfg.netBits;
-    commsApp_ = cfg.commsApp;
     directApps_ = cfg.directApps.empty() ? defaultDirectApps() : cfg.directApps;
     webSearches_ = cfg.webSearches.empty() ? defaultWebSearches() : cfg.webSearches;
     webSearches_.resize(static_cast<size_t>(desktop::kWebSearches));
@@ -151,7 +144,7 @@ bool PageHost::takeWeatherRequest() {
 }
 
 bool PageHost::wantsSystem() const {
-    return page_ == PageId::System || page_ == PageId::Network || page_ == PageId::Cpu || page_ == PageId::Memory || page_ == PageId::Gpus || page_ == PageId::Disks || page_ == PageId::Power || page_ == PageId::Comms;
+    return page_ == PageId::System || page_ == PageId::Network || page_ == PageId::Cpu || page_ == PageId::Memory || page_ == PageId::Gpus || page_ == PageId::Disks || page_ == PageId::Power;
 }
 
 int PageHost::refreshMs() const {
@@ -166,6 +159,7 @@ int PageHost::refreshMs() const {
 
 void PageHost::go(PageId page) {
     page_ = page;
+    termKeys_ = false;
     toast_.clear();
     pendingRunner_.clear();
     diskScroll_ = 0;
@@ -205,6 +199,7 @@ void PageHost::scrollDisks(bool down) {
 }
 
 void PageHost::onKey(Key key) {
+    if (page_ == PageId::Terminal && terminalKey(key)) return;
     if (airbus_) {
         airbusKey(key);
         return;
@@ -218,7 +213,7 @@ void PageHost::onKey(Key key) {
         case Key::Rad: go(PageId::Type); return;
         case Key::Fuel: go(PageId::Power); return;
         case Key::Sec: go(PageId::Keys2); return;
-        case Key::Atc: go(PageId::Comms); return;
+        case Key::Atc: go(PageId::Terminal); return;
         case Key::Airport: go(PageId::Weather); return;
         case Key::Dir: go(PageId::Direct); return;
         case Key::Prog: go(PageId::Progress); return;
@@ -305,7 +300,7 @@ void PageHost::build(Frame& f) {
         case PageId::Type: buildType(f); break;
         case PageId::Power: buildPower(f); break;
         case PageId::Keys2: buildKeys2(f); break;
-        case PageId::Comms: buildComms(f); break;
+        case PageId::Terminal: buildTerminal(f); break;
         case PageId::Weather: buildWeather(f); break;
         case PageId::Direct: buildDirect(f); break;
         case PageId::Progress: buildProgress(f); break;
@@ -701,41 +696,6 @@ void PageHost::buildPower(Frame& f) {
     f.right(6, "Rate " + std::to_string(refreshSeconds_) + "S", [this] { cycleRate(); });
 }
 
-void PageHost::buildComms(Frame& f) {
-    Screen& s = f.screen;
-    s.putCentered(0, "COMMS");
-    if (audio_.known && !audio_.available) {
-        s.put(9, 0, "SOUND SERVER UNAVAILABLE", Color::Amber, true);
-    } else if (audio_.available) {
-        const bool inCall = audio_.voiceStreams > 0, hasSound = audio_.soundStreams > 0;
-        f.left(1, audio_.micMuted ? "Mic muted" : "Mic live", [this] { actions_.audio(desktop::AudioCommand::ToggleMic); }, audio_.micMuted ? Color::Amber : Color::Green);
-        f.left(2, !inCall ? "Voice --" : audio_.voiceMuted ? "Voice muted" : "Voice live", [this, inCall] {
-            if (inCall) actions_.audio(desktop::AudioCommand::ToggleVoice);
-            else say("NOT IN A CALL");
-        }, !inCall ? Color::White : audio_.voiceMuted ? Color::Amber : Color::Green);
-        f.left(3, !hasSound ? "Sound --" : audio_.soundMuted ? "Deafened" : "Sound on", [this, hasSound] {
-            if (hasSound) actions_.audio(desktop::AudioCommand::ToggleDeafen);
-            else say("NO SOUND FROM APP");
-        }, !hasSound ? Color::White : audio_.soundMuted ? Color::Amber : Color::Green);
-        s.put(9, 0, fit(upper(commsApp_), 24), Color::White, true);
-    }
-    if (!comms_.empty() && !comms_[0].label.empty())
-        f.left(4, comms_[0].label, [this, keys = comms_[0].keys, label = comms_[0].label] {
-            if (keys.empty()) return;
-            actions_.tapKeys(keys);
-            say("SENT " + upper(label));
-        });
-    s.putRight(1, "DOWN", Color::White, true);
-    s.putRight(2, netSpeed(system_.downBytesPerSecond) + ">", Color::Green);
-    s.putRight(3, "UP", Color::White, true);
-    s.putRight(4, netSpeed(system_.upBytesPerSecond) + ">", Color::Green);
-    auto units = [this] { netBits_ = !netBits_; prefsChanged_ = true; };
-    f.side(6, "Units", units);
-    f.side(7, "Units", units);
-    f.left(6, "Return", [this] { go(PageId::Menu); });
-    f.right(6, "Rate " + std::to_string(refreshSeconds_) + "S", [this] { cycleRate(); });
-}
-
 void PageHost::buildWeather(Frame& f) {
     Screen& s = f.screen;
     s.putCentered(0, "WEATHER");
@@ -798,6 +758,97 @@ void PageHost::buildType(Frame& f) {
     f.right(4, "Select all", send("SELECT ALL", {KEY_LEFTCTRL, azerty_ ? KEY_Q : KEY_A}));
     f.left(6, "Return", [this] { go(PageId::Menu); });
     if (toast_.empty()) s.put(13, 0, typed_, Color::Amber);
+}
+
+// ---------------------------------------------------------------- ATC COMM: the terminal
+
+namespace {
+// What the side keys type on the terminal (L1..L6, R1..R6), three sets; the first works without the legend on screen. "" bytes: Shift.
+struct TermKey {
+    const char* label;
+    const char* bytes;
+};
+constexpr TermKey kTermKeys[3][12] = {
+    {{"Tab", "\t"}, {"Ctrl C", "\x03"}, {"Ctrl D", "\x04"}, {"Esc", "\x1b"}, {"Shift", ""}, {"Clear", "\x0c"},
+     {"|", "|"}, {">", ">"}, {"~", "~"}, {"$", "$"}, {"*", "*"}, {"\"", "\""}},
+    {{"&", "&"}, {";", ";"}, {"<", "<"}, {"=", "="}, {"_", "_"}, {":", ":"},
+     {"'", "'"}, {"!", "!"}, {"?", "?"}, {"#", "#"}, {"@", "@"}, {"%", "%"}},
+    {{"(", "("}, {")", ")"}, {"[", "["}, {"]", "]"}, {"{", "{"}, {"}", "}"},
+     {"\\", "\\"}, {"`", "`"}, {"^", "^"}, {"+", "+"}, {",", ","}, {"Ctrl Z", "\x1a"}},
+};
+constexpr int kTermKeySets = 3;
+}  // namespace
+
+bool PageHost::terminalKey(Key key) {
+    switch (key) {  // the page keys open their pages; BRT, DIM and the blank switch key are the unit's
+        case Key::Menu: case Key::Init: case Key::Data: case Key::Perf: case Key::Fpln: case Key::Rad: case Key::Fuel:
+        case Key::Sec: case Key::Airport: case Key::Dir: case Key::Prog: case Key::Brt: case Key::Dim: case Key::Blank1:
+            return false;
+        default: break;
+    }
+    toast_.clear();
+    if (key == Key::Atc) {  // the legend of the side keys, and back
+        termKeys_ = !termKeys_;
+        termKeysPage_ = 0;
+        return true;
+    }
+    if (!term_.running) {
+        if (key == Key::Ovfy) actions_.terminalRestart();
+        return true;
+    }
+    if (termKeys_ && (key == Key::LeftArrow || key == Key::RightArrow)) {
+        termKeysPage_ = (termKeysPage_ + (key == Key::RightArrow ? 1 : kTermKeySets - 1)) % kTermKeySets;
+        return true;
+    }
+    if (key >= Key::L1 && key <= Key::R6) {
+        const TermKey& k = kTermKeys[termKeys_ ? termKeysPage_ : 0][static_cast<int>(key) - static_cast<int>(Key::L1)];
+        termKeys_ = false;
+        if (!*k.bytes) termShift_ = !termShift_;
+        else actions_.terminalInput(k.bytes);
+        return true;
+    }
+    termKeys_ = false;
+    if (key == Key::Blank2) {  // key 28, nothing printed on it: Tab, for completion
+        actions_.terminalInput("\t");
+        return true;
+    }
+    const std::string bytes = terminalBytes(key, termShift_, term_.appCursor);
+    if (!bytes.empty()) actions_.terminalInput(bytes);
+    return true;
+}
+
+void PageHost::buildTerminal(Frame& f) {
+    Screen& s = f.screen;
+    const int set = termKeys_ ? termKeysPage_ : 0;
+    for (int i = 0; i < 12; ++i) {
+        const TermKey& k = kTermKeys[set][i];
+        f.labels[static_cast<size_t>(i)] = !*k.bytes ? (termShift_ ? "Shift off" : "Shift on") : k.label;
+    }
+    if (termKeys_) {  // the legend: what each side key types
+        s.putCentered(0, "TERMINAL KEYS " + std::to_string(set + 1) + "/" + std::to_string(kTermKeySets));
+        for (int i = 0; i < 6; ++i) {
+            const TermKey& l = kTermKeys[set][i];
+            const TermKey& r = kTermKeys[set][i + 6];
+            s.put((i + 1) * 2, 0, "<" + (!*l.bytes ? std::string(termShift_ ? "SHIFT OFF" : "SHIFT ON") : upper(l.label)), Color::Cyan);
+            s.putRight((i + 1) * 2, upper(r.label) + ">", Color::Cyan);
+        }
+        if (toast_.empty()) s.put(13, 0, "\xe2\x86\x90\xe2\x86\x92 MORE  ATC COMM BACK", Color::White, true);
+        return;
+    }
+    for (int r = 0; r < kTermRows; ++r)
+        for (int c = 0; c < kTermCols; ++c) {
+            const TermCell& t = term_.at(r, c);
+            s.at(r, c) = Cell{t.ch, t.color, false};
+        }
+    if (term_.running && term_.cursorShown && term_.row >= 0 && term_.row < kTermRows && term_.col >= 0 && term_.col < kTermCols) {
+        Cell& cur = s.at(term_.row, term_.col);
+        if (cur.ch == U' ') cur = Cell{U'_', Color::Amber, false};
+        else cur.color = Color::Amber;
+    }
+    if (!toast_.empty()) return;
+    if (!term_.running) s.put(13, 0, (term_.status.empty() ? std::string("NO SHELL") : term_.status) + "  OVFY NEW", Color::Amber);
+    else if (termShift_) s.put(13, 0, "SHIFT", Color::Amber);
+    if (term_.running) s.putRight(13, "ATC COMM KEYS", Color::White, true);
 }
 
 }  // namespace lr::mcdu

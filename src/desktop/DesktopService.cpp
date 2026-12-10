@@ -98,7 +98,7 @@ void DesktopService::setKeypads(std::vector<std::pair<std::string, std::string>>
 void DesktopService::configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu) {
     engine_.setBindings(cfg.bindings);
     mcdu_.configure(mcdu);
-    fcu_.configure(fcu, mcdu.commsApp);
+    fcu_.configure(fcu);
     std::lock_guard<std::mutex> lock(m_);
     enabled_ = cfg.enabled;
     nextPoll_ = Clock::time_point{};  // a switch takes effect now, not in a second
