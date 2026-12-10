@@ -203,7 +203,7 @@ void Service::stop() {
 void Service::configure(const Settings& s) {
     {
         std::lock_guard<std::mutex> lock(m_);
-        if (cfg_ == s) return;
+        if (cfg_.sameForRiot(s)) return;  // a display setting alone: nothing read again
         cfg_ = s;
         cfgChanged_ = true;
         wake_ = true;
@@ -1418,6 +1418,7 @@ void Service::computeStats() {
     int last20 = 0;
     int64_t oldest = 0;
     auto kept = std::make_shared<std::vector<ChampGame>>();
+    auto champRoles = std::make_shared<std::map<int, std::array<int, 5>>>();
     kept->reserve(history_.games().size());
     for (const GameRecord& g : history_.games()) {
         if (g.missing) continue;
@@ -1435,6 +1436,10 @@ void Service::computeStats() {
         c.win = g.win;
         c.remake = g.remake;
         if (g.remake || g.durationS <= 0 || !summonersRift(g.queue)) continue;
+        for (size_t i = 0; i < static_cast<size_t>(kPositions); ++i) {  // the other nine: the user's own picks would make them look like everyone's
+            if (g.allies[i] > 0 && static_cast<int>(i) != g.position) ++(*champRoles)[g.allies[i]][i];
+            if (g.enemies[i] > 0) ++(*champRoles)[g.enemies[i]][i];
+        }
         const bool in[kModes] = {last20 < 20, g.start >= from[1], g.start >= from[2], true};
         last20 += in[0];
         for (int m = 0; m < kModes; ++m)
@@ -1512,6 +1517,7 @@ void Service::computeStats() {
         state_.modeComplete = complete;
         state_.history = info;
         state_.kept = std::move(kept);
+        state_.champRoles = std::move(champRoles);
         if (shown != 0 && state_.champ && state_.champ->champion == shown) {
             detail.masteryLoaded = state_.champ->masteryLoaded;
             detail.mastery = state_.champ->mastery;

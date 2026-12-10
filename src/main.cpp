@@ -36,6 +36,8 @@
 #include "desktop/DesktopService.hpp"
 #include "desktop/SingleInstance.hpp"
 #include "desktop/Tray.hpp"
+#include "fcu/FcuMapping.hpp"
+#include "fcu/FcuProtocol.hpp"
 #include "haptics/Haptics.hpp"
 #include "haptics/WinwingHid.hpp"
 #include "input/Evdev.hpp"
@@ -453,6 +455,18 @@ int main(int argc, char** argv) {
     engine.setProbes([&input](const std::string& dev, int code) { return input.buttonDown(dev, code); },
                      [&input](const std::string& dev, int code) { return input.axisValue(dev, code); });
     desktopService.setAxisProbe([&input](const std::string& dev, int code) { return input.axisValue(dev, code); });
+    {   // the FCU's buttons are inputs of their own device: the profile's bindings and Detect see them like a joystick's
+        std::vector<std::string> names;
+        for (int i = 0; i < fcu::kButtonCount; ++i) names.emplace_back(fcu::buttonLabel(static_cast<fcu::Button>(i)));
+        input.setVirtualDevice(fcu::kInputDevice, std::move(names));
+        desktopService.setFcuInput([&input](fcu::Button b, bool pressed) {
+            input::InputEvent ev;
+            ev.id = {fcu::kInputDevice, input::InputKind::Button, static_cast<int>(b), 0};
+            ev.pressed = pressed;
+            ev.time = std::chrono::steady_clock::now();
+            input.inject(ev);
+        });
+    }
     {
         std::vector<std::pair<std::string, std::string>> prefixes;
         for (const auto& pad : ctx.keypads.pads)
@@ -799,7 +813,7 @@ int main(int argc, char** argv) {
                 else glfwRequestWindowAttention(window);
             }
             // Bindings run on their own threads; the window only has to look current. Full rate while the user interacts
-            // (and a second after, for hover and tooltips), four frames a second otherwise, none while minimised.
+            // (and a second after, for hover and tooltips), the idle rate of Settings otherwise (4 by default), none while minimised.
             {   // a line in the session log every 10 s: how many frames were drawn and what woke the window
                 ++frames;
                 const double now = glfwGetTime();
@@ -816,7 +830,8 @@ int main(int argc, char** argv) {
             // Frames are paced by the clock. A wait also returns for the compositor's own events (on Wayland, every frame shown),
             // which kept the window drawing at the screen's rate with nothing happening; only input ends the wait early.
             {
-                const double until = std::min(lastFrameAt + (lively ? 1.0 / 30.0 : 0.25), glfwGetTime() + 0.25);  // never longer than a frame
+                const double idleFrame = 1.0 / std::clamp(ctx.settings.idleFps, 1, 30);
+                const double until = std::min(lastFrameAt + (lively ? 1.0 / 30.0 : idleFrame), glfwGetTime() + idleFrame);  // never longer than a frame
                 const double activityBefore = g_lastActivity;
                 double end = until;
                 for (double t = glfwGetTime(); t < end; t = glfwGetTime()) {

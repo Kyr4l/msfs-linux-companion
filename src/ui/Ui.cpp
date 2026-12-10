@@ -43,6 +43,7 @@ void Ui::closing() {
 }
 
 std::string Ui::deviceDisplayName(const std::string& key) const {
+    if (key == fcu::kInputDevice) return "WINCTRL FCU";  // read on hidraw, not a joystick (fcu/FcuMapping.hpp)
     for (const auto& d : devices_)
         if (d.key == key) return tidyDeviceName(d.name);
     size_t p = key.find(':', 5);
@@ -101,6 +102,8 @@ void Ui::draw() {
     cockpitDrawn_ = false;
     mcduPanelDrawn_ = false;
     fcuPanelDrawn_ = false;
+    fcuPickMode_ = fcuMapDrawn_;
+    fcuMapDrawn_ = false;
     panelsDrawn_ = false;
     settingsDrawn_ = false;
     vibDrawn_ = false;
@@ -202,6 +205,7 @@ void Ui::draw() {
     if (cockpit_.running() && !cockpitDrawn_) stopCockpitWatch();  // the tab was left: no more reading of every input event
     if (!mcduPanelDrawn_ && ctx_.desktop) ctx_.desktop->mcdu().setPanelOpen(false);
     if (!fcuPanelDrawn_ && ctx_.desktop) ctx_.desktop->fcu().setPanelOpen(false);
+    if (!fcuMapDrawn_ && (!fcuMapWatched_.empty() || fcuLearn_.on)) stopFcuMappingWatch();  // the Mapping tab was left
     settingsShownLastFrame_ = settingsDrawn_;
     if (!vibDrawn_ && vibPreview_) {  // the Vibration page was left: the saved settings again
         ctx_.pushHapticsConfig();

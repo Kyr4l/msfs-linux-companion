@@ -106,15 +106,10 @@ void Ui::drawLeverRecipes(const AxisCalibration* cal) {
         cutoffCustom_ = r.cutoffMode == ZoneMode::Actions && (!r.onCutoff.empty() || !r.onCutoffLeave.empty());
     };
 
-    fieldLabel("Start from");
-    ImGui::TextDisabled("a recipe fills in the lever below");
-    ImGui::SameLine();
-    ImGui::TextDisabled("· engine");
-    ImGui::SameLine();
+    fieldLabel("Engine");
     int eng = engine;
     ImGui::SetNextItemWidth(fs * 2.5f);
-    if (ImGui::InputInt("##recipe_engine", &eng, 0)) recipeEngine_ = std::clamp(eng, 1, 8);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("The engine this lever moves: {n} in the recipe's event and variable names");
+    if (ImGui::InputInt("##recipe_engine", &eng, 0)) recipeEngine_ = std::clamp(eng, 1, 8);  // {n} in the recipe's events and variables
 
     // cards for this aircraft (and the user's own), side by side, wrapping
     const float cardW = fs * 15.5f;
@@ -143,8 +138,7 @@ void Ui::drawLeverRecipes(const AxisCalibration* cal) {
     if (shown > 0) ImGui::SameLine();
     ImGui::SetNextItemWidth(fs * 11);
     if (ImGui::BeginCombo("##other_recipes", shown ? "Other recipes" : "Recipes", ImGuiComboFlags_HeightLarge)) {
-        if (ImGui::Selectable("Plain lever (idle to full)")) { applyLeverPreset(LeverPreset::Linear, draft_, cal, ctx_); draft_.recipe.clear(); cutoffCustom_ = false; }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("No stages, the whole range of the event");
+        if (ImGui::Selectable("Plain lever")) { applyLeverPreset(LeverPreset::Linear, draft_, cal, ctx_); draft_.recipe.clear(); cutoffCustom_ = false; }  // no stages, the event's whole range
         for (size_t i = 0; i < ctx_.leverRecipes.size(); ++i) {
             const LeverRecipe& r = ctx_.leverRecipes[i];
             if (forThis(r) || r.userMade) continue;
@@ -166,11 +160,11 @@ void Ui::drawLeverRecipes(const AxisCalibration* cal) {
             ImGui::SameLine();
             ImGui::TextColored(kYellow, "changed");
             ImGui::SameLine();
-            if (ImGui::SmallButton("Back to the recipe")) apply(*from);
+            if (ImGui::SmallButton("Reset")) apply(*from);
         }
     }
     fieldLabel("");
-    if (ImGui::SmallButton("Save as recipe...")) {
+    if (ImGui::SmallButton("Save as recipe")) {
         newRecipeTitle_ = draft_.label.empty() ? "My lever" : draft_.label;
         ImGui::OpenPopup("save_recipe");
     }
@@ -178,7 +172,6 @@ void Ui::drawLeverRecipes(const AxisCalibration* cal) {
         ImGui::TextUnformatted("Name");
         ImGui::SetNextItemWidth(fs * 18);
         ImGui::InputText("##recipe_title", &newRecipeTitle_);
-        ImGui::TextDisabled("Kept in my_levers.json in the settings folder;\nengine numbers become {n}.");
         const bool named = !newRecipeTitle_.empty();
         if (!named) ImGui::BeginDisabled();
         if (ImGui::Button("Save")) {
@@ -210,8 +203,8 @@ void Ui::drawCutoffZone() {
     enum { kNothing, kReverse, kCustom };
     const int mode = draft_.cutoffMode == ZoneMode::Reverse ? kReverse
                    : (cutoffCustom_ || !draft_.onCutoff.empty() || !draft_.onCutoffLeave.empty()) ? kCustom : kNothing;
-    const char* names[] = {"Nothing", "Reverse thrust", "Custom actions"};
-    fieldLabel("What it does");
+    const char* names[] = {"None", "Reverse", "Custom"};
+    fieldLabel("Action");
     ImGui::SetNextItemWidth(fs * 13);
     if (ImGui::BeginCombo("##cutoff_mode", names[mode])) {
         if (ImGui::Selectable(names[kNothing], mode == kNothing)) {
@@ -220,7 +213,6 @@ void Ui::drawCutoffZone() {
             draft_.onCutoffLeave.clear();
             cutoffCustom_ = false;
         }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("The lever only sends its cut-off value");
         if (ImGui::Selectable(names[kReverse], mode == kReverse)) {
             draft_.cutoffMode = ZoneMode::Reverse;
             cutoffCustom_ = false;
@@ -237,12 +229,10 @@ void Ui::drawCutoffZone() {
                     break;
                 }
         }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("The program switches reverse on and sends the reverse amount");
         if (ImGui::Selectable(names[kCustom], mode == kCustom)) {
             draft_.cutoffMode = ZoneMode::Actions;
             cutoffCustom_ = true;
         }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Your own actions when the lever enters and leaves the cut-off");
         ImGui::EndCombo();
     }
 
@@ -254,29 +244,24 @@ void Ui::drawCutoffZone() {
         drawActionList("cutoff_leave", draft_.onCutoffLeave, 3);
         return;
     }
-    if (mode == kNothing) {
-        ImGui::TextDisabled("The lever sends its cut-off value (%g) and nothing else.", draft_.axis.detents.outCutoff);
-        return;
-    }
+    if (mode == kNothing) return;  // the lever sends its cut-off value and nothing else
 
     // reverse thrust
     bool shared = !r.others.empty();
-    fieldLabel("Only on the ground");
+    fieldLabel("Ground only");
     toggleSwitch("##ground_only", &r.groundOnly);
     fieldLabel("Shared with levers");
     if (toggleSwitch("##shared", &shared)) {
         r.others.clear();
         if (shared) r.others = sharedLevers();
     }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("One reverse switch for all engines (an Airbus, a Boeing, the ES-30):\nreverse stays on while any of these levers is in its cut-off");
     if (shared) {
         ImGui::SameLine();
         std::string list;
         for (int e : r.others) list += (list.empty() ? "" : ", ") + std::to_string(e);
         if (!sharedEditing_) sharedText_ = list;  // shows the levers unless being typed in
         ImGui::SetNextItemWidth(fs * 6);
-        ImGui::InputText("##other_engines", &sharedText_);
+        ImGui::InputTextWithHint("##other_engines", "2, 3, 4", &sharedText_);  // the other levers by the first engine each moves
         sharedEditing_ = ImGui::IsItemActive();
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             std::vector<int> picked;
@@ -285,47 +270,29 @@ void Ui::drawCutoffZone() {
             std::sort(picked.begin(), picked.end());
             if (!picked.empty()) r.others = picked;
         }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("The other levers, by the first engine each one moves (THROTTLE3_... = 3)");
     }
     fieldLabel("Amount");
     ImGui::SetNextItemWidth(fs * 8);
-    ImGui::InputDouble("##rev_amount", &r.amount, 0, 0, "%.0f");
-    ImGui::SameLine();
-    ImGui::TextDisabled("axis value in reverse (maximum: the top of the event)");
+    ImGui::InputDouble("##rev_amount", &r.amount, 0, 0, "%.0f");  // axis value in reverse, at most the top of the event
     fieldLabel("Reverse idle");
     ImGui::SetNextItemWidth(fs * 8);
-    ImGui::InputDouble("##rev_idle", &r.idle, 0, 0, "%.0f");
-    ImGui::SameLine();
-    ImGui::TextDisabled("axis value when the lever leaves");
+    ImGui::InputDouble("##rev_idle", &r.idle, 0, 0, "%.0f");  // axis value when the lever leaves
     if (r.reversedCode.empty()) {
         fieldLabel("");
-        ImGui::TextColored(kYellow, "Set \"Reverse is on when\" for this aircraft below: until then the zone does nothing.");
+        ImGui::TextColored(kYellow, "Reverse condition not set");
     }
     if (ImGui::TreeNode("Aircraft values")) {
-        fieldLabel("Reverse switch");
+        fieldLabel("Reverse event");
         ImGui::SetNextItemWidth(fs * 20);
-        ImGui::InputText("##rev_toggle", &r.toggleEvent);
-        ImGui::SameLine();
-        ImGui::TextDisabled("K: event");
-        fieldLabel("Reverse is on when");
+        ImGui::InputText("##rev_toggle", &r.toggleEvent);  // a K: event
+        fieldLabel("Reverse condition");
         ImGui::SetNextItemWidth(fs * 24);
-        ImGui::InputTextWithHint("##rev_reversed", "(L:INI_AUTOTHRUST_TLA:{n}, Number) -1 <", &r.reversedCode);
-        ImGui::SameLine();
-        ImGui::TextDisabled("{n} = engine");
+        ImGui::InputTextWithHint("##rev_reversed", "(L:INI_AUTOTHRUST_TLA:{n}, Number) -1 <", &r.reversedCode);  // {n}: the engine
         ImGui::TreePop();
     }
 
-    ImGui::Spacing();
-    ImGui::TextUnformatted("What happens");
-    ImGui::Indent(fs);
-    ImGui::TextWrapped("1. The lever enters the cut-off: reverse switches on%s, if it is off.", r.groundOnly ? " (on the ground only)" : "");
-    ImGui::TextWrapped("2. Once the aircraft reports reverse, the lever goes to %.0f.", r.amount);
-    ImGui::TextWrapped("3. The lever leaves: it goes to %.0f (reverse idle).", r.idle);
-    if (!r.others.empty()) ImGui::TextWrapped("4. Reverse switches off once no other lever is in its cut-off.");
-    else ImGui::TextWrapped("4. Reverse switches off.");
-    ImGui::TextDisabled("It never sends forward thrust: without reverse the lever stays at its cut-off value.");
-    ImGui::Unindent(fs);
-    if (ImGui::TreeNode("What it sends")) {
+    // how the zone runs, step by step: docs/THROTTLE.md
+    if (ImGui::TreeNode("Events")) {
         const std::vector<std::string> axis = leverAxisEvents(draft_);
         for (int pass = 0; pass < 2; ++pass) {
             ImGui::TextDisabled(pass == 0 ? "Entering" : "Leaving");
@@ -365,7 +332,6 @@ void Ui::drawDetentOptions() {
     {
         int top = d.top == LeverTop::Full ? 1 : 0;
         if (segmented("lever_top", {"Idle to max gate", "Idle to end"}, top)) d.top = top ? LeverTop::Full : LeverTop::Max;
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Idle to max gate: the afterburner zone stays at max");
     }
 
     drawLeverRecipes(cal);
@@ -664,7 +630,6 @@ void Ui::drawBindingsToolbar() {
     }
     ImGui::SameLine();
     if (ImGui::Button("Profiles")) page_ = "Profiles";
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Aircraft of each profile, automatic switching, themes");
     ImGui::SameLine(0, ImGui::GetFontSize() * 0.3f);
     if (dotsButton("##profile_more")) ImGui::OpenPopup("profile_menu");
     {
@@ -815,7 +780,7 @@ void Ui::drawBindingsTab() {
         if (warned > 0) {
             ImGui::SameLine(0, fsz);
             ImGui::TextColored(kRed, "%zu bound twice with MSFS", warned);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Your MSFS control profile \"%s\" also acts on these buttons:\none press, two actions. Remove them there.", twice[0].msfsProfile.c_str());
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Also bound in MSFS profile \"%s\"", twice[0].msfsProfile.c_str());
         }
     }
     auto shownByFilter = [&](int i) {
@@ -906,12 +871,13 @@ void Ui::drawBindingsTab() {
                 const DoubleBinding* dbl = twiceFor(i);
                 const ImVec2 dc(dotX, p0.y + rowH * 0.5f);
                 if (dbl) dl->AddCircleFilled(dc, fsz * 0.28f, ImGui::GetColorU32(dbl->ignored ? ui::palette::kTextDim : kRed));
+                if (ImGui::IsItemHovered() && b.input.device == fcu::kInputDevice && !dbl && b.enabled) ImGui::SetTooltip("Edited in EFIS › FCU › Mapping");
                 if (ImGui::IsItemHovered() && (dbl || !b.enabled))
                     ImGui::SetTooltip("%s%s%s", dbl ? ("MSFS also: " + dbl->msfsAction + " (\"" + dbl->msfsProfile + "\")").c_str() : "", dbl && dbl->ignored ? " - ignored" : "",
                                       b.enabled ? "" : (dbl ? "\nSwitched off" : "Switched off"));
                 bool askDelete = false;
                 if (ImGui::BeginPopup("row_menu")) {
-                    if (ImGui::MenuItem("Edit")) selectBinding(i);
+                    if (ImGui::MenuItem(b.input.device == fcu::kInputDevice ? "Edit in EFIS" : "Edit")) selectBinding(i);
                     if (ImGui::MenuItem(b.enabled ? "Switch off" : "Switch on")) { b.enabled = !b.enabled; ctx_.markDirty(); }
                     if (ImGui::MenuItem("Test")) {
                         if (b.input.kind == input::InputKind::Axis && b.axis.mode == AxisMode::Value) {
@@ -944,7 +910,7 @@ void Ui::drawBindingsTab() {
             }
         }
     }
-    if (rowsShown == 0) ImGui::TextDisabled(prof.bindings.empty() ? "No bindings yet: Add binding, or Home > Bind a control." : "Nothing matches.");
+    if (rowsShown == 0) emptyState(prof.bindings.empty() ? "No bindings" : "No results");
     ImGui::EndChild();
     if (toDelete >= 0) {
         if (editorOpen_ && editIndex_ == toDelete) editorOpen_ = false;
@@ -963,9 +929,7 @@ void Ui::drawBindingsTab() {
     ImGui::BeginChild("##inspector", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding);
     if (editorOpen_) drawBindingEditor();
     else {
-        ImGui::Dummy(ImVec2(0, fsz * 2));
-        ImGui::TextDisabled("Select a binding on the left to see and change it.");
-        ImGui::TextDisabled("Add binding, or Home > Bind a control, makes a new one.");
+        emptyState("No binding selected");
     }
     ImGui::EndChild();
 
@@ -992,6 +956,16 @@ bool Ui::draftChanged() const {
 }
 
 void Ui::selectBinding(int index) {
+    {   // the FCU's buttons are edited on EFIS › FCU › Mapping, next to their lamps and the aircraft's defaults
+        const Profile& p = ctx_.settings.ensureActive();
+        if (index >= 0 && index < static_cast<int>(p.bindings.size())) {
+            const Binding& b = p.bindings[static_cast<size_t>(index)];
+            if (b.input.device == fcu::kInputDevice && b.input.code >= 0 && b.input.code < fcu::kButtonCount) {
+                openFcuPart(fcu::buttonId(static_cast<fcu::Button>(b.input.code)));
+                return;
+            }
+        }
+    }
     if (editorOpen_ && editIndex_ == index) return;
     if (editorOpen_ && draftChanged()) { pendingSelect_ = index; return; }
     openEditor(index);
@@ -1011,22 +985,27 @@ void Ui::saveDraft() {
 void Ui::drawActionList(const char* id, std::vector<Action>& actions, int listIndex) {
     ImGui::PushID(id);
     const float fs = ImGui::GetFontSize();
+    // the widths fit a narrow panel too (EFIS › FCU › Mapping): kind, name and value share what is left beside Remove
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float room = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize("Remove").x - style.FramePadding.x * 2 - style.ItemSpacing.x * 3;
+    const float kindW = std::clamp(room * 0.38f, fs * 7, fs * 17), valueW = std::clamp(room * 0.16f, fs * 3.5f, fs * 6);
+    const float nameW = std::clamp(room - kindW - valueW, fs * 6, fs * 22);
     int toDelete = -1;
     for (int i = 0; i < static_cast<int>(actions.size()); ++i) {
         Action& a = actions[static_cast<size_t>(i)];
         ImGui::PushID(i);
-        ImGui::SetNextItemWidth(fs * 17);
+        ImGui::SetNextItemWidth(kindW);
         actionKindCombo("##kind", a.kind);
         ImGui::SameLine();
         if (a.kind == ActionKind::Delay) {
-            ImGui::SetNextItemWidth(fs * 6);
+            ImGui::SetNextItemWidth(valueW);
             ImGui::InputDouble("##value", &a.value, 0, 0, "%g");
             ImGui::SameLine();
             ImGui::TextDisabled("ms");
         } else if (a.kind == ActionKind::Plugin) {
             // the commands of the loaded plugins; a name no plugin has (its plugin is off or gone) is kept and shown as it is
             const plugin::Command* cur = ctx_.plugins ? ctx_.plugins->findCommand(a.name) : nullptr;
-            ImGui::SetNextItemWidth(fs * 22);
+            ImGui::SetNextItemWidth(nameW);
             if (ImGui::BeginCombo("##command", cur ? cur->label.c_str() : a.name.empty() ? "Command" : a.name.c_str())) {
                 if (ctx_.plugins)
                     for (const auto& c : ctx_.plugins->commands()) {
@@ -1037,11 +1016,11 @@ void Ui::drawActionList(const char* id, std::vector<Action>& actions, int listIn
                 ImGui::EndCombo();
             }
             ImGui::SameLine();
-            ImGui::SetNextItemWidth(fs * 6);
+            ImGui::SetNextItemWidth(valueW);
             ImGui::InputDouble("##value", &a.value, 0, 0, "%g");
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Value");
         } else {
-            ImGui::SetNextItemWidth(fs * 22);
+            ImGui::SetNextItemWidth(nameW);
             const char* hint = a.kind == ActionKind::SimEvent ? "A32NX.FCU_AP_1_PUSH or GEAR_UP" :
                                a.kind == ActionKind::HEvent ? "A32NX_EFIS_L_CHRONO_PUSHED" :
                                a.kind == ActionKind::LVarSet ? "A32NX_AUTOBRAKES_ARMED_MODE_SET" :
@@ -1050,7 +1029,7 @@ void Ui::drawActionList(const char* id, std::vector<Action>& actions, int listIn
             ImGui::InputTextWithHint("##name", hint, &a.name);
             if (a.kind == ActionKind::SimEvent || a.kind == ActionKind::LVarSet || a.kind == ActionKind::InputEvent || a.kind == ActionKind::InputEventToggle) {
                 ImGui::SameLine();
-                ImGui::SetNextItemWidth(fs * 6);
+                ImGui::SetNextItemWidth(valueW);
                 ImGui::InputDouble("##value", &a.value, 0, 0, "%g");
                 if (ImGui::IsItemHovered())
                     ImGui::SetTooltip(a.kind == ActionKind::SimEvent ? "Parameter"
@@ -1074,12 +1053,13 @@ void Ui::drawActionList(const char* id, std::vector<Action>& actions, int listIn
     ImGui::SameLine();
     ImGui::BeginDisabled(actions.empty());
     if (ImGui::SmallButton("Run")) {
-        if (draft_.input.kind == input::InputKind::Axis && draft_.axis.mode == AxisMode::Value && listIndex == 0) {
-            const float now = axisNow(draft_.input);
-            const AxisCalibration* cal = draft_.axis.detents.enabled ? ctx_.settings.calibrationFor(draft_.input) : nullptr;
-            const double out = cal && cal->valid() ? Engine::detentOutput(draft_.axis.detents, *cal, now >= 0 ? now : 0.5, AxisZone::Dry, gateStateNow(*cal)).value
-                                                   : Engine::axisOutput(draft_.axis, Engine::axisPosition(draft_.axis, now >= 0 ? now : 0.5f));
-            ctx_.engine.fire(Engine::withValue(actions, out, draft_.axis.integer), "test (axis at its current position)");
+        const Binding& d = pickDraft();
+        if (d.input.kind == input::InputKind::Axis && d.axis.mode == AxisMode::Value && listIndex == 0) {
+            const float now = axisNow(d.input);
+            const AxisCalibration* cal = d.axis.detents.enabled ? ctx_.settings.calibrationFor(d.input) : nullptr;
+            const double out = cal && cal->valid() ? Engine::detentOutput(d.axis.detents, *cal, now >= 0 ? now : 0.5, AxisZone::Dry, gateStateNow(*cal)).value
+                                                   : Engine::axisOutput(d.axis, Engine::axisPosition(d.axis, now >= 0 ? now : 0.5f));
+            ctx_.engine.fire(Engine::withValue(actions, out, d.axis.integer), "test (axis at its current position)");
         } else {
             ctx_.engine.fire(actions, "test");
         }
@@ -1168,7 +1148,7 @@ void Ui::drawBindingEditor() {
     if (!capturing) {
         if (ImGui::Button("Detect")) ctx_.engine.beginCapture();
     } else {
-        ImGui::TextColored(kYellow, "Press a button or move an axis...");
+        ImGui::TextColored(kYellow, "Waiting for input");
         ImGui::SameLine();
         if (ImGui::Button("Cancel##listen")) ctx_.engine.cancelCapture();
     }
@@ -1236,7 +1216,6 @@ void Ui::drawBindingEditor() {
         bool hold = draft_.holdMs > 0;
         fieldLabel("Hold to trigger");
         if (toggleSwitch("##hold", &hold)) draft_.holdMs = hold ? 1200 : 0;
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Runs only when held this long. A shorter press does nothing.");
         if (hold) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(fs * 6);
@@ -1249,7 +1228,6 @@ void Ui::drawBindingEditor() {
     if (draft_.input.kind == input::InputKind::Button) {
         fieldLabel("Ignore \"bound twice\"");
         toggleSwitch("##allow_twice", &draft_.allowTwice);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Your MSFS control profile also uses this button.\nTick it when both actions are wanted: it stays under Bound twice,\nwith a grey dot, and Home no longer warns about it.");
     }
     if (!isAxis) {
         fieldLabel("Repeat while held");
@@ -1278,7 +1256,7 @@ void Ui::drawBindingEditor() {
     if (ImGui::Button("Save", ImVec2(fs * 9, 0))) saveDraft();
     if (!canSave) ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button(editIndex_ >= 0 ? "Undo changes" : "Cancel", ImVec2(fs * 9, 0))) {
+    if (ImGui::Button(editIndex_ >= 0 ? "Revert" : "Cancel", ImVec2(fs * 9, 0))) {
         if (editIndex_ >= 0) openEditor(editIndex_);  // back to what is saved
         else { editorOpen_ = false; ctx_.engine.cancelCapture(); }
     }

@@ -17,7 +17,7 @@ Turn it on in **Settings > Game API**. It's off by default.
 The first time, a program has no token:
 
 ```json
-{"t":"hello","v":1,"app":"Barotrauma","code":"4721","want":["screen","keys"]}
+{"t":"hello","v":1,"app":"Barotrauma","code":"4721","want":["screen","keys","fcu"]}
 ```
 
 - `app`: the name shown to the user (printable ASCII, 24 characters at most).
@@ -46,6 +46,9 @@ A program removed in Settings receives `{"t":"revoked"}` and is disconnected.
 |----------|-----------------------------------------------------------|
 | `screen` | its pages on the MCDU (key 18 and MCDU MENU switch to it) |
 | `keys`   | the MCDU keys pressed while its pages are on screen       |
+| `fcu`    | values and lamps on the WINCTRL FCU, and its buttons and knobs, while its pages are on screen |
+
+`fcu` is only given when the program asks for it (`want`), or when the user ticks it in Settings.
 
 ## Pages
 
@@ -118,6 +121,32 @@ While shown, with the `keys` scope:
 | `A` to `Z`, `0` to `9`, `.`, `/`, `+/-`, `SP`, `OVFY`, `CLR`   | keypad                                   |
 
 BRT, DIM, MCDU MENU and the switch key are never sent.
+
+## FCU
+
+With the `fcu` scope, while its pages are on the MCDU, a program can show four numbers and six lamps on the FCU. It comes before the
+aircraft and the desktop; until the program sends one, the FCU keeps what it showed.
+
+```json
+{"t":"fcu","spd":"42","hdg":"62","alt":"3450","vs":"12","sign":"-","lamps":["ap1","athr"],"flash":["exped"]}
+```
+
+| Field | |
+|---|---|
+| `spd`, `hdg`, `alt`, `vs` | right-aligned, at most 3, 3, 5 and 4 characters: digits, space, `-` and the letters 7 segments can draw (`A C D E F G H I J L N O P R S T U X Y Z`, lower case too). Missing: blank |
+| `sign` | `"+"` or `"-"` in front of V/S, `""` none |
+| `lamps`, `flash` | lamps lit / flashing twice a second: `loc`, `ap1`, `ap2`, `athr`, `exped`, `appr` |
+
+Each message replaces the last one. `{"t":"fcu","off":true}` gives the FCU back. Send it when something changes, not on a timer.
+
+Its buttons and knob clicks:
+
+```json
+{"t":"fcu_key","k":"HDG_INC"}
+```
+
+`SPD_MACH`, `LOC`, `HDG_TRK`, `AP1`, `AP2`, `ATHR`, `EXPED`, `METRIC`, `APPR`, and for each knob (`SPD`, `HDG`, `ALT`, `VS`): `_DEC` and
+`_INC` (one click left or right), `_PUSH`, `_PULL`.
 
 ## Other messages
 

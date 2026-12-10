@@ -144,7 +144,26 @@ float InputManager::axisValue(const std::string& deviceKey, int evdevCode) const
     return -1.0f;
 }
 
+void InputManager::setVirtualDevice(const std::string& key, std::vector<std::string> buttonNames) {
+    std::lock_guard<std::mutex> lock(m_);
+    virtualNames_[key] = std::move(buttonNames);
+}
+
+void InputManager::inject(const InputEvent& ev) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (injected_.size() >= 256) return;  // the input thread is stuck: drop rather than grow
+        injected_.push_back(ev);
+    }
+    wake();
+}
+
 std::string InputManager::describe(const InputId& id) const {
+    if (id.kind == InputKind::Button) {
+        std::lock_guard<std::mutex> lock(m_);
+        if (auto it = virtualNames_.find(id.device); it != virtualNames_.end())
+            return id.code >= 0 && id.code < static_cast<int>(it->second.size()) ? it->second[static_cast<size_t>(id.code)] : "Btn " + std::to_string(id.code + 1);
+    }
     if (id.kind == InputKind::Hat) return "Hat " + std::to_string(id.code + 1) + " " + hatDirName(id.dir);
     if (id.kind == InputKind::Axis) {
         std::lock_guard<std::mutex> lock(m_);
@@ -468,6 +487,15 @@ void InputManager::threadMain() {
                 while (::read(inotifyFd_, buf, sizeof buf) > 0) {}
                 rescanRequested_ = true;
             }
+        }
+        {   // the presses handed in by inject()
+            std::deque<InputEvent> injected;
+            {
+                std::lock_guard<std::mutex> lock(m_);
+                injected.swap(injected_);
+            }
+            for (const auto& ev : injected)
+                if (onEvent_) onEvent_(ev);
         }
         nextTickMs = onTick_ ? onTick_() : -1;
     }

@@ -91,6 +91,11 @@ and `shown(bool)` when they get it or lose it (lost too when the unit is unplugg
 do on their own, like asking a server, can stop until they are shown again). From any other thread, `refresh()` asks for a redraw and `askForScreen()` asks for the
 screen (granted only while no aircraft has it). `refreshMs()` redraws on a timer; `keepAwake()` keeps the screen from sleeping.
 The unit draws ASCII, `°`, the arrows `←↑→↓`, `☐`, `Δ`, `▶`, `◀` and `⬡`; accented Latin letters lose their accents, anything else shows `?`.
+
+Pages that also derive from `lr::fcu::FcuClient` ([`src/fcu/FcuApp.hpp`](../src/fcu/FcuApp.hpp)) have the WINCTRL FCU while they have
+the screen: `fcuView(view)` is called after each `render()` and fills an `lr::fcu::AppView` (the SPD, HDG, ALT and V/S texts, the V/S
+sign, lamps lit and flashing); returning false leaves the FCU to the aircraft or the desktop. Its buttons and knob clicks come to
+`onFcu(button)`, on the MCDU thread like the keys. It is optional: pages without it, and companions older than it, simply leave the FCU alone.
 [`plugins/league`](../plugins/league) is a full example.
 
 ### Reloading

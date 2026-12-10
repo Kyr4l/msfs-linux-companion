@@ -136,6 +136,21 @@ static void pageModel() {
     CHECK(api::cleanAppName("  Baro\ttrauma  ") == "Barotrauma" && api::cleanAppName("\x01\x02").empty());
 }
 
+static void fcuModel() {
+    std::optional<fcu::AppView> v;
+    std::string err;
+    CHECK(api::parseFcu(json::parse(R"({"t":"fcu","spd":"42","hdg":"3-1","alt":"41-37","vs":"45","sign":"-","lamps":["ap1","loc"],"flash":["athr"]})"), v, err));
+    CHECK(v && v->spd == "42" && v->hdg == "3-1" && v->alt == "41-37" && v->vs == "45" && v->vsSign == -1);
+    CHECK(v && v->lamps == (fcu::kLampAp1 | fcu::kLampLoc) && v->flash == fcu::kLampAthr);
+    CHECK(api::parseFcu(json::parse(R"({"t":"fcu","alt":"otp"})"), v, err) && v && v->alt == "OTP");  // lower case is shown upper case
+    CHECK(api::parseFcu(json::parse(R"({"t":"fcu","off":true})"), v, err) && !v);
+    CHECK(!api::parseFcu(json::parse(R"({"t":"fcu","spd":"1234"})"), v, err) && !err.empty());  // 3 digits at most
+    CHECK(!api::parseFcu(json::parse(R"({"t":"fcu","hdg":"W"})"), v, err) && !err.empty());     // no W on 7 segments
+    CHECK(!api::parseFcu(json::parse(R"({"t":"fcu","sign":"x"})"), v, err));
+    CHECK(!api::parseFcu(json::parse(R"({"t":"fcu","lamps":["fd"]})"), v, err));
+    CHECK(fcu::appText("12345", 3) == "345" && fcu::appText("a*b", 3) == "A B");
+}
+
 static void server() {
     api::GameApi api;
     int changes = 0;
@@ -198,6 +213,26 @@ static void server() {
         m.send({{"t", "ping"}});
         CHECK(m.nextOf("pong").is_object());
         CHECK(waitFor([&] { return changes > before; }));  // the shown page changed: the MCDU is woken
+
+        // the FCU: refused without its scope, shown once the user allows it, its buttons sent back
+        m.send({{"t", "fcu"}, {"spd", "42"}});
+        CHECK(m.nextOf("error").is_object());
+        CHECK(!api.fcuView(id));
+        cfg.apps[0].scopes.push_back("fcu");
+        api.configure(cfg);
+        CHECK(m.nextOf("scopes").is_object());
+        m.send({{"t", "fcu"}, {"spd", "42"}, {"alt", "3450"}, {"sign", "+"}, {"vs", "12"}, {"lamps", {"ap1"}}});
+        m.send({{"t", "ping"}});
+        CHECK(m.nextOf("pong").is_object());
+        const auto view = api.fcuView(id);
+        CHECK(view && view->spd == "42" && view->alt == "3450" && view->vsSign == 1 && view->lamps == fcu::kLampAp1);
+        api.sendFcu(id, fcu::Button::HdgInc);
+        const json fcuKey = m.nextOf("fcu_key");
+        CHECK(fcuKey.value("k", "") == "HDG_INC");
+        m.send({{"t", "fcu"}, {"off", true}});
+        m.send({{"t", "ping"}});
+        CHECK(m.nextOf("pong").is_object());
+        CHECK(!api.fcuView(id));
         api.sendKey(id, mcdu::Key::L3);
         const json key = m.nextOf("key");
         CHECK(key.value("k", "") == "L3");
@@ -276,6 +311,7 @@ static void server() {
 
 int main() {
     pageModel();
+    fcuModel();
     server();
     if (failures) {
         std::printf("game_api: %d failure(s)\n", failures);

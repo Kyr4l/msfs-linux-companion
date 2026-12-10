@@ -232,6 +232,9 @@ struct Snapshot {
     std::array<int, kModes> modeGames{};
     std::array<bool, kModes> modeComplete{};                 // every game of the period is kept (SEASON, ALL may still be reading)
     std::shared_ptr<const std::vector<ChampGame>> kept;      // every game kept (not the missing ones), newest first
+    // Champion -> games in each position (TOP JUNGLE MID ADC SUPPORT), all ten players of every kept Summoner's Rift game: which
+    // role a champion is played in, for the live game's role guess.
+    std::shared_ptr<const std::map<int, std::array<int, 5>>> champRoles;
     HistoryInfo history;
     std::optional<ChampDetail> champ;                        // asked for with Service::wantChampion
     std::optional<LiveMatchups> live;

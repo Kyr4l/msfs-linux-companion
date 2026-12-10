@@ -397,6 +397,14 @@ void GameApi::handleMessage(Client& c, const json& msg) {
                 if (ok && shown && page == c.shownPage) changed();
             }
         }
+    } else if (t == "fcu") {
+        const ApiApp* a = appOf(c);
+        std::optional<fcu::AppView> view;
+        if (!a || !a->has(kScopeFcu)) err = "the \"fcu\" scope is not allowed";
+        else if (parseFcu(msg, view, err) && view != c.fcu) {
+            c.fcu = view;
+            if (shown) changed();
+        }
     }  // anything else is from a newer protocol: ignored
     if (!err.empty()) send(c, json{{"t", "error"}, {"msg", err}});
 }
@@ -486,6 +494,26 @@ void GameApi::sendKey(int id, mcdu::Key key) {
     const ApiApp* a = appOf(it->second);
     if (!a || !a->has(kScopeKeys)) return;
     send(it->second, json{{"t", "key"}, {"k", name}});
+}
+
+std::optional<fcu::AppView> GameApi::fcuView(int id) const {
+    std::lock_guard<std::mutex> lock(m_);
+    const auto it = clients_.find(id);
+    if (it == clients_.end() || it->second.state != State::Ready) return std::nullopt;
+    const ApiApp* a = appOf(it->second);
+    if (!a || !a->has(kScopeFcu)) return std::nullopt;
+    return it->second.fcu;
+}
+
+void GameApi::sendFcu(int id, fcu::Button b) {
+    std::string name = fcu::buttonId(b);  // "ap1", "hdg_inc" ... as "AP1", "HDG_INC"
+    for (char& ch : name) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    std::lock_guard<std::mutex> lock(m_);
+    const auto it = clients_.find(id);
+    if (it == clients_.end() || it->second.state != State::Ready) return;
+    const ApiApp* a = appOf(it->second);
+    if (!a || !a->has(kScopeFcu)) return;
+    send(it->second, json{{"t", "fcu_key"}, {"k", name}});
 }
 
 std::optional<PairRequest> GameApi::pending() const {

@@ -19,6 +19,7 @@
 #include "desktop/DesktopTypes.hpp"
 #include "desktop/ProgressWatcher.hpp"
 #include "mcdu/AvionicsPages.hpp"
+#include "fcu/FcuApp.hpp"
 #include "mcdu/McduApp.hpp"
 #include "mcdu/McduPages.hpp"
 #include "mcdu/McduProtocol.hpp"
@@ -72,6 +73,9 @@ public:
         // the GPS's previous and next waypoint names (text, which calculator code cannot return): asked only while F-PLN shows them
         std::function<void(bool)> wantWaypoints;
         std::function<std::pair<std::string, std::string>()> readWaypoints;
+        // what the owner of the screen (a plugin's pages, a Game API program) shows on the FCU, when it changes: nullopt gives the
+        // FCU back to the aircraft or the desktop
+        std::function<void(const std::string& owner, const std::optional<fcu::AppView>& view)> fcuView;
     };
 
     explicit McduService(Hooks hooks);
@@ -90,6 +94,7 @@ public:
     void setSim(const SimState& sim);
     void setPanelOpen(bool open);  // the on-screen panel of the MCDU page
     void pressKey(Key key);        // a key of that panel
+    void fcuPress(fcu::Button b);  // an FCU button or knob click while the owner of the screen has the FCU (any thread)
     // Press-to-bind: the next key pressed on the unit or the panel (not BRT or DIM) is kept instead of acting; takeBoundKey()
     // gives its number once (from 1; 0 while there is none).
     void bindKey(bool on);
@@ -165,6 +170,7 @@ private:
     SimState sim_;
     bool panelOpen_ = false;
     std::deque<Key> queuedKeys_;
+    std::deque<fcu::Button> queuedFcu_;
     bool binding_ = false;
     Clock::time_point bindingSince_{};
     static constexpr auto kBindTimeout = std::chrono::seconds(20);
@@ -242,6 +248,10 @@ private:
     // The plugin pages last told shown(true): the owner while a unit is plugged in or the panel is open. Kept in step by syncShown().
     McduApp* shownTo_ = nullptr;
     void syncShown(bool visible);
+    void publishFcu(bool visible);  // the owner's FCU view to hooks_.fcuView, when it changed
+    std::optional<fcu::AppView> fcuSent_;
+    std::string fcuOwnerSent_;
+    bool fcuSentValid_ = false;
     std::optional<api::PairRequest> prompt_;  // a program asks for access: on the screen (not over MSFS) until answered
     bool menuOpen_ = false;                   // MCDU MENU over a program's pages: the list of modes
     std::string toast_;                       // the mode switched to, a moment on the scratchpad row

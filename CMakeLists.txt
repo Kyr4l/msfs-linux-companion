@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
 cmake_minimum_required(VERSION 3.20)
-project(msfs-linux-companion VERSION 0.9.33 LANGUAGES CXX)
+project(msfs-linux-companion VERSION 0.9.34 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
 set(COMPANION_VERSION_FIX "")
@@ -92,6 +92,7 @@ add_executable(msfs-linux-companion
   src/ui/UiDesktop.cpp
   src/ui/UiMcdu.cpp
   src/ui/UiPanels.cpp
+  src/ui/UiFcuMapping.cpp
   src/ui/UiLights.cpp
   src/plugin/PluginManager.cpp
   src/api/GameApi.cpp
@@ -105,6 +106,8 @@ add_executable(msfs-linux-companion
   src/desktop/ProgressTracker.cpp
   src/desktop/ProgressWatcher.cpp
   src/desktop/MediaControl.cpp
+  src/desktop/Pinger.cpp
+  src/desktop/VoiceLevel.cpp
   src/desktop/SdBus.cpp
   src/desktop/SimPresence.cpp
   src/desktop/SingleInstance.cpp
@@ -188,7 +191,7 @@ if(COMPANION_BUILD_TESTS)
   target_link_libraries(live_catalog PRIVATE Threads::Threads)
   add_test(NAME live_catalog COMMAND live_catalog)
   # the Game API: its page model, and the server talked to over a socket of this computer as a game mod would
-  add_executable(game_api tests/game_api.cpp src/api/GameApi.cpp src/api/GameApiPages.cpp src/mcdu/McduProtocol.cpp)
+  add_executable(game_api tests/game_api.cpp src/api/GameApi.cpp src/api/GameApiPages.cpp src/mcdu/McduProtocol.cpp src/fcu/FcuProtocol.cpp)
   target_include_directories(game_api PRIVATE src third_party)
   target_link_libraries(game_api PRIVATE Threads::Threads)
   add_test(NAME game_api COMMAND game_api)
@@ -210,6 +213,11 @@ if(COMPANION_BUILD_TESTS)
   target_include_directories(fcu_protocol PRIVATE src)
   target_link_libraries(fcu_protocol PRIVATE Threads::Threads)
   add_test(NAME fcu_protocol COMMAND fcu_protocol)
+  # the desktop FCU's sources: ping (on this machine only), voice level, sound outputs (no microphone, no sound server)
+  add_executable(fcu_desktop tests/fcu_desktop.cpp src/desktop/Pinger.cpp src/desktop/VoiceLevel.cpp src/desktop/AudioControl.cpp)
+  target_include_directories(fcu_desktop PRIVATE src third_party)
+  target_link_libraries(fcu_desktop PRIVATE Threads::Threads)
+  add_test(NAME fcu_desktop COMMAND fcu_desktop)
   add_executable(flaps_motion tests/flaps_motion.cpp)
   target_include_directories(flaps_motion PRIVATE src)
   add_test(NAME flaps_motion COMMAND flaps_motion)

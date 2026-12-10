@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
+#include <limits>
 #include <map>
 
 namespace league {
@@ -16,6 +18,7 @@ using lr::mcdu::Screen;
 
 namespace {
 constexpr int kPerPage = 5;
+constexpr int kSummonersRift = 11;  // Riot's mapId
 const char* const kTiers[] = {"IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"};
 const char* const kUpDown = "\xe2\x86\x91\xe2\x86\x93";  // ↑↓
 
@@ -77,6 +80,14 @@ std::string rankShort(const std::string& tier, const std::string& div, int lp) {
     std::string t = tier == "GRANDMASTER" ? "GM" : tier.substr(0, 1);
     if (!apex(tier)) t += std::to_string(division(div));
     return t + " " + std::to_string(lp) + "LP";
+}
+
+// G2, M, GM: the rank without LP, for the team lists (3 characters at most)
+std::string rankTier(const std::string& tier, const std::string& div) {
+    if (tier.empty()) return "UNR";
+    std::string t = tier == "GRANDMASTER" ? "GM" : tier.substr(0, 1);
+    if (!apex(tier)) t += std::to_string(division(div));
+    return t;
 }
 
 // GOLD 2  45LP
@@ -240,28 +251,141 @@ bool sameId(const std::string& a, const std::string& b) {
 
 std::string playerName(const Player& p) { return p.bot ? "BOT" : nameOnly(p.riotId); }
 
-// M7 312K when it fits in 7, else the points alone
-std::string masteryShort(const Player& p) {
+// M7 312K when it fits in `width`, else the points alone
+std::string masteryShort(const Player& p, size_t width = 7) {
     if (!p.rankLoaded) return "...";
     if (!p.mastery.known) return "";
     const std::string s = "M" + std::to_string(p.mastery.level) + " " + big(p.mastery.points);
-    return s.size() <= 7 ? s : big(p.mastery.points);
+    return s.size() <= width ? s : big(p.mastery.points);
 }
 
 Color resultColor(const GameStat& g) { return g.remake ? Color::Grey : g.win ? Color::Green : Color::Red; }
 const char* resultLetter(const GameStat& g) { return g.remake ? "R" : g.win ? "W" : "L"; }
 
-// The best teammate in this game the player queued with: name, games together in their recent ones.
-std::pair<const Player*, int> premade(const Player& p, const Game* g) {
-    std::pair<const Player*, int> best{nullptr, 0};
-    if (!g) return best;
-    for (const Player& q : g->players) {
-        if (&q == &p || q.team != p.team || q.puuid.empty() || q.puuid == p.puuid) continue;
-        int n = 0;
-        for (const GameStat& s : p.recent) n += std::count(s.mates.begin(), s.mates.end(), q.puuid) > 0;
-        if (n > best.second) best = {&q, n};
+// ---- premades: teammates in at least 2 of the recent games, read from either player's history (the same games, but one of them
+// may be loaded first, or have played more since). Players linked that way form a group: DUO, TRIO, PRE4, PRE5; two duos on a team
+// are DUO1 and DUO2, so it shows who goes with whom.
+constexpr int kTogether = 2;
+
+int gamesWith(const Player& p, const Player& q) {  // p's recent games with q on p's team
+    int n = 0;
+    for (const GameStat& s : p.recent) n += std::find(s.mates.begin(), s.mates.end(), q.puuid) != s.mates.end();
+    return n;
+}
+
+int together(const Player& p, const Player& q) {
+    if (&p == &q || p.team != q.team || p.puuid.empty() || q.puuid.empty() || p.puuid == q.puuid) return 0;
+    return std::max(gamesWith(p, q), gamesWith(q, p));
+}
+
+struct Premade {
+    std::string shortName, longName;  // DUO1 / DUO 1
+    const Player* mate = nullptr;     // the one played with most
+    int games = 0, of = 0;            // games together, of that many recent ones
+};
+
+std::map<const Player*, Premade> premades(const Game* g) {
+    std::map<const Player*, Premade> out;
+    if (!g) return out;
+    const size_t n = g->players.size();
+    std::vector<size_t> group(n);
+    for (size_t i = 0; i < n; ++i) group[i] = i;
+    const auto root = [&](size_t i) {
+        while (group[i] != i) i = group[i] = group[group[i]];
+        return i;
+    };
+    for (size_t i = 0; i < n; ++i)
+        for (size_t j = i + 1; j < n; ++j)
+            if (together(g->players[i], g->players[j]) >= kTogether) group[root(j)] = root(i);
+    std::map<size_t, std::vector<size_t>> groups;  // by root, in the order of the game's players
+    for (size_t i = 0; i < n; ++i) groups[root(i)].push_back(i);
+    std::map<int, std::map<int, int>> counts;  // team -> size -> groups of that size
+    for (const auto& [r, members] : groups)
+        if (members.size() >= 2) ++counts[g->players[members.front()].team][static_cast<int>(members.size())];
+    std::map<int, std::map<int, int>> numbered;
+    for (const auto& [r, members] : groups) {
+        if (members.size() < 2) continue;
+        const int size = static_cast<int>(members.size()), team = g->players[members.front()].team;
+        std::string shortName = size == 2 ? "DUO" : size == 3 ? "TRIO" : "PRE" + std::to_string(size);
+        std::string longName = size == 2 ? "DUO" : size == 3 ? "TRIO" : "PREMADE " + std::to_string(size);
+        if (counts[team][size] > 1) {
+            const std::string k = std::to_string(++numbered[team][size]);
+            shortName = shortName.size() < 4 ? shortName + k : shortName;
+            longName += " " + k;
+        }
+        for (size_t i : members) {
+            const Player& p = g->players[i];
+            Premade& pm = out[&p];
+            pm.shortName = shortName;
+            pm.longName = longName;
+            for (size_t j : members) {
+                const Player& q = g->players[j];
+                const int t = together(p, q);
+                if (&q != &p && t > pm.games) {
+                    pm.mate = &q;
+                    pm.games = t;
+                    pm.of = static_cast<int>(gamesWith(p, q) >= gamesWith(q, p) ? p.recent.size() : q.recent.size());
+                }
+            }
+        }
     }
-    return best;
+    return out;
+}
+
+// ---- roles: Riot's live game has none. Guessed per team, the best of the 120 ways to give out the five roles:
+// - Smite: the jungler, always; without it never, unless nobody has it.
+// - the role the champion is played in, from every kept game (both teams), when it was seen in 5 games or more;
+// - the player's recent games: above all on the champion played now;
+// - the other spells, only to break a tie: they say little (Ignite goes anywhere, top laners take Ghost or Ignite as often as
+//   Teleport, supports Heal, Exhaust or Ignite, ADCs mostly Barrier).
+constexpr int kSpellExhaust = 3, kSpellGhost = 6, kSpellHeal = 7, kSpellSmite = 11, kSpellTeleport = 12, kSpellBarrier = 21;
+constexpr int kChampionSeen = 5;  // games a champion needs before its usual role counts
+using ChampRoles = std::map<int, std::array<int, 5>>;
+
+int positionOf(const std::string& position) {  // 0 TOP, 1 JUNGLE, 2 MID, 3 ADC, 4 SUPPORT, -1
+    static const char* const names[5] = {"TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"};
+    for (int i = 0; i < 5; ++i)
+        if (position == names[i]) return i;
+    return -1;
+}
+
+int roleScore(const Player& p, int role, const ChampRoles* champRoles) {
+    const auto has = [&p](int spell) { return p.spell1 == spell || p.spell2 == spell; };
+    int score = 0;
+    if (has(kSpellSmite)) score += role == 1 ? 1000 : -1000;
+    else if (role == 1) score -= 100;
+    if (champRoles) {
+        if (const auto it = champRoles->find(p.champion); it != champRoles->end()) {
+            int games = 0;
+            for (int n : it->second) games += n;
+            if (games >= kChampionSeen) score += 20 * it->second[static_cast<size_t>(role)] / games;
+        }
+    }
+    for (const GameStat& g : p.recent)
+        if (positionOf(g.position) == role) score += g.champion == p.champion ? 4 : 1;
+    if (role == 3) score += 2 * has(kSpellBarrier) + has(kSpellHeal);
+    if (role == 4) score += has(kSpellExhaust) + has(kSpellHeal);
+    if (role == 0) score += has(kSpellTeleport) + has(kSpellGhost);
+    return score;
+}
+
+// The guessed role of each of the five (same order), or nothing when it is not a team of five.
+std::vector<int> guessRoles(const std::vector<const Player*>& team, const ChampRoles* champRoles) {
+    if (team.size() != 5) return {};
+    int score[5][5];
+    for (int i = 0; i < 5; ++i)
+        for (int r = 0; r < 5; ++r) score[i][r] = roleScore(*team[static_cast<size_t>(i)], r, champRoles);
+    std::array<int, 5> roles{0, 1, 2, 3, 4}, best = roles;
+    int bestSum = std::numeric_limits<int>::min();
+    do {  // a tie keeps the first: Riot's own order
+        int sum = 0;
+        for (int i = 0; i < 5; ++i) sum += score[i][roles[static_cast<size_t>(i)]];
+        if (sum > bestSum) {
+            bestSum = sum;
+            best = roles;
+        }
+    } while (std::next_permutation(roles.begin(), roles.end()));
+    return {best.begin(), best.end()};
 }
 
 int onChampion(const Player& p) {
@@ -274,10 +398,10 @@ struct Tag {
 };
 
 std::vector<Tag> tags(const Player& p, const Game* g) {
-    std::vector<Tag> out;
+    std::vector<Tag> out;  // most important first: the first shows on the name line
+    if (const auto all = premades(g); all.count(&p)) out.push_back({all.at(&p).shortName, all.at(&p).longName, Color::Magenta});
     if (p.mastery.known && p.mastery.points == 0) out.push_back({"1ST", "1ST TIME", Color::Amber});
     if (p.level > 0 && p.level < 50) out.push_back({"LOW", "LOW LEVEL", Color::Amber});
-    if (premade(p, g).second >= 2) out.push_back({"DUO", "PREMADE", Color::Magenta});
     if (p.solo.hot) out.push_back({"HOT", "HOT STREAK", Color::Amber});
     if (p.recent.size() >= 8 && onChampion(p) >= 7) out.push_back({"OTP", "ONE-TRICK", Color::Magenta});
     if (p.solo.veteran) out.push_back({"VET", "VETERAN", Color::Cyan});
@@ -444,6 +568,14 @@ std::vector<const Player*> Pages::side(bool allies) const {
     if (!snap_.game) return out;
     for (const Player& p : snap_.game->players)
         if ((p.team == snap_.game->myTeam) == allies) out.push_back(&p);
+    if (snap_.game->map == kSummonersRift) {  // TOP JGL MID ADC SUP
+        const std::vector<int> roles = guessRoles(out, snap_.champRoles.get());
+        if (!roles.empty()) {
+            std::vector<const Player*> sorted(out.size());
+            for (size_t i = 0; i < out.size(); ++i) sorted[static_cast<size_t>(roles[i])] = out[i];
+            out = std::move(sorted);
+        }
+    }
     return out;
 }
 
@@ -493,31 +625,39 @@ void Pages::render(Screen& s) {
         for (const Listed& l : listed()) ids.push_back(l.puuid);
         svc_.wantRanks(ids);
     }
-    // the scratchpad row: a message, or what the plugin is doing
+    // the scratchpad row: the first message not cleared with CLR, most important first
+    struct Message {
+        int id;  // what it is about: a progress line keeps its id while its numbers change
+        std::string text;
+        Color color;
+    };
+    std::vector<Message> messages;
+    if (clr_) messages.push_back({1, "CLR", Color::White});
+    if (std::chrono::steady_clock::now() < toastUntil_) messages.push_back({2, toast_, Color::Amber});
+    if (snap_.waitingLimit) messages.push_back({3, "RIOT LIMIT, WAITING", Color::Amber});
+    if (snap_.lookupBusy) messages.push_back({4, "LOOKING UP", Color::White});
+    if (snap_.status != Status::InGame && snap_.status != Status::NotInGame)
+        messages.push_back({100 + static_cast<int>(snap_.status), statusText(), Color::Amber});
+    if ((page_ == Page::Champs || page_ == Page::Matchups || (page_ == Page::Champ && champPage_ >= 1 && champPage_ <= 3)) && modeReading() &&
+        snap_.history.open) {  // the match history is still being read
+        const HistoryInfo& h = snap_.history;
+        messages.push_back({5, h.listed ? "HISTORY " + std::to_string(h.kept) + "/" + std::to_string(h.kept + h.queued) : "LISTING YOUR GAMES", Color::Amber});
+    }
+    if ((page_ == Page::Allies || page_ == Page::Enemies) && snap_.historyDone < snap_.historyTotal)
+        messages.push_back({6, "HISTORY " + std::to_string(snap_.historyDone) + "/" + std::to_string(snap_.historyTotal), Color::White});
+    if (page_ == Page::Home && (snap_.status == Status::InGame || snap_.status == Status::NotInGame))
+        messages.push_back({100 + static_cast<int>(snap_.status), statusText(), Color::White});
+    for (auto it = cleared_.begin(); it != cleared_.end();)  // a cleared message whose cause has ended can come back later
+        it = std::any_of(messages.begin(), messages.end(), [&](const Message& m) { return m.id == *it; }) ? std::next(it) : cleared_.erase(it);
     std::string line;
     Color color = Color::White;
-    if (std::chrono::steady_clock::now() < toastUntil_) {
-        line = toast_;
-        color = Color::Amber;
-    } else if (clr_) {
-        line = "CLR";
-    } else if (snap_.waitingLimit) {
-        line = "RIOT LIMIT, WAITING";
-        color = Color::Amber;
-    } else if (snap_.lookupBusy) {
-        line = "LOOKING UP";
-    } else if (snap_.status != Status::InGame && snap_.status != Status::NotInGame) {
-        line = statusText();
-        color = Color::Amber;
-    } else if ((page_ == Page::Champs || page_ == Page::Matchups || (page_ == Page::Champ && champPage_ >= 1 && champPage_ <= 3)) && modeReading() &&
-               snap_.history.open) {  // the match history is still being read
-        const HistoryInfo& h = snap_.history;
-        line = h.listed ? "HISTORY " + std::to_string(h.kept) + "/" + std::to_string(h.kept + h.queued) : "LISTING YOUR GAMES";
-        color = Color::Amber;
-    } else if ((page_ == Page::Allies || page_ == Page::Enemies) && snap_.historyDone < snap_.historyTotal) {
-        line = "HISTORY " + std::to_string(snap_.historyDone) + "/" + std::to_string(snap_.historyTotal);
-    } else if (page_ == Page::Home) {
-        line = statusText();
+    shownMessage_ = 0;
+    for (const Message& m : messages) {
+        if (cleared_.count(m.id)) continue;
+        line = m.text;
+        color = m.color;
+        shownMessage_ = m.id;
+        break;
     }
     s.put(13, 0, cut(line, 24), color);
 }
@@ -547,6 +687,36 @@ void Pages::drawHome(Screen& s) const {
     s.putRight(12, "REFRESH>");
 }
 
+// Between the champion and the rank, at most 5 characters: Settings > League of Legends > Champion line.
+void Pages::drawTeamLine(Screen& s, int row, int col, const Player& p, const Game* g) const {
+    const TeamLine line = teamLine_.load();
+    if (p.bot) return;
+    if (line == TeamLine::SecondTag) {  // the next tag after the one on the name line
+        int shown = 0;
+        for (const Tag& tag : tags(p, g))
+            if (!tag.shortName.empty() && ++shown == 2) return s.put(row, col, tag.shortName, tag.color);
+        return;
+    }
+    if (!p.historyLoaded) return s.put(row, col, "...", Color::Grey);
+    if (line == TeamLine::Form) {  // the last 5 games, newest first
+        for (size_t i = 0; i < p.recent.size() && i < 5; ++i)
+            s.put(row, col + static_cast<int>(i), resultLetter(p.recent[i]), resultColor(p.recent[i]));
+        return;
+    }
+    int games = 0, k = 0, d = 0, a = 0;
+    for (const GameStat& r : p.recent)
+        if (r.champion == p.champion) {
+            ++games;
+            k += r.kills;
+            d += r.deaths;
+            a += r.assists;
+        }
+    if (line == TeamLine::ChampionGames)
+        return s.put(row, col, std::to_string(games) + "/" + std::to_string(p.recent.size()), games == 0 ? Color::Amber : Color::White);
+    if (games == 0) return s.put(row, col, "--", Color::Grey);
+    s.put(row, col, ratio(static_cast<double>(k + a) / std::max(d, 1)), Color::White);  // KDA on the champion
+}
+
 void Pages::drawTeam(Screen& s, bool allies) const {
     const std::vector<const Player*> team = side(allies);
     const Game* g = snap_.game ? &*snap_.game : nullptr;
@@ -563,16 +733,20 @@ void Pages::drawTeam(Screen& s, bool allies) const {
         const int row = 1 + 2 * i;
         const bool me = !snap_.me.riotId.empty() && p.riotId == snap_.me.riotId;
         s.put(row, 1, clip(playerName(p), 11), me ? Color::Green : Color::White, true);
+        size_t tagWidth = 0;
         for (const Tag& tag : tags(p, g))
             if (!tag.shortName.empty()) {
                 s.put(row, 13, tag.shortName, tag.color, true);
+                tagWidth = tag.shortName.size();
                 break;
             }
-        s.putRight(row, masteryShort(p), p.rankLoaded ? Color::Green : Color::Grey, true);
-        s.put(row + 1, 0, champ(svc_.names().champion(p.champion), 9));
-        if (p.bot) s.put(row + 1, 10, "--", Color::Grey);
-        else if (!p.rankLoaded) s.put(row + 1, 10, "...", Color::Grey);
-        else s.put(row + 1, 10, rankShort(p.solo.tier, p.solo.division, p.solo.lp), p.solo.ranked() ? Color::Green : Color::Grey);
+        s.putRight(row, masteryShort(p, tagWidth > 3 ? 6 : 7), p.rankLoaded ? Color::Green : Color::Grey, true);  // a space after the tag
+        // champion (10), what the settings chose (5), rank without LP, win rate
+        s.put(row + 1, 0, champ(svc_.names().champion(p.champion), 10));
+        drawTeamLine(s, row + 1, 11, p, g);
+        if (p.bot) s.put(row + 1, 17, "--", Color::Grey);
+        else if (!p.rankLoaded) s.put(row + 1, 17, "...", Color::Grey);
+        else s.put(row + 1, 17, rankTier(p.solo.tier, p.solo.division), p.solo.ranked() ? Color::Green : Color::Grey);
         if (p.rankLoaded) s.putRight(row + 1, pct(p.solo.wins, p.solo.losses));
     }
     s.put(11, 1, "TEAM  " + averageRank(team) + "  " + averageWinRate(team), Color::White, true);
@@ -690,10 +864,12 @@ void Pages::drawPlayer2(Screen& s, const Player& p) const {
     if (!rune.empty()) s.put(10, 0, cut(rune, 24), Color::Green);
     else s.put(10, 0, "--", Color::Grey);
     const Game* g = who_ == Who::Game && snap_.game ? &*snap_.game : nullptr;
-    const auto [mate, together] = premade(p, g);
-    if (mate && together >= 2) {
-        s.put(11, 1, "DUO", Color::Magenta, true);
-        s.put(11, 5, clip(playerName(*mate), 12) + " " + std::to_string(together) + "/" + std::to_string(n), Color::Magenta, true);
+    const auto all = premades(g);
+    if (const auto it = all.find(&p); it != all.end() && it->second.mate) {
+        const Premade& pm = it->second;
+        s.put(11, 1, pm.shortName, Color::Magenta, true);
+        const int col = 2 + static_cast<int>(pm.shortName.size());
+        s.put(11, col, clip(playerName(*pm.mate), 22 - col - 6) + " " + std::to_string(pm.games) + "/" + std::to_string(pm.of), Color::Magenta, true);
     } else if (g) {
         s.put(11, 1, p.historyLoaded ? "NO DUO" : "...", Color::Grey, true);
     }
@@ -1188,14 +1364,93 @@ void Pages::drawMatchups(Screen& s) const {
     s.putRight(12, "ENEMIES>");
 }
 
+// ---------------------------------------------------------------- the FCU
+
+// In game: SPD / HDG the average win rate of your team / the enemies, V/S today's LP. Between games: SPD your LP, HDG today's
+// wins-losses, ALT the season's (the win rate when that is too long), V/S today's LP. Lamps: AP1 in game, LOC an enemy premade,
+// APPR an enemy one-trick, AP2 a watched player in game, EXPED 3 losses in a row, A/THR flashing while Riot asks to wait.
+bool Pages::fcuView(lr::fcu::AppView& v) {
+    using namespace lr::fcu;
+    const Profile& me = snap_.me;
+    const LpInfo& lp = me.lp;
+    const Game* g = snap_.game ? &*snap_.game : nullptr;
+    const auto winRate = [](int wins, int losses) { return std::to_string(static_cast<int>(std::lround(100.0 * wins / (wins + losses)))); };
+    if (g) {
+        const auto teamRate = [&](bool allies) -> std::string {
+            int n = 0;
+            double sum = 0;
+            for (const Player* p : side(allies))
+                if (p->rankLoaded && p->solo.wins + p->solo.losses > 0) sum += 100.0 * p->solo.wins / (p->solo.wins + p->solo.losses), ++n;
+            return n ? std::to_string(static_cast<int>(std::lround(sum / n))) : "--";
+        };
+        v.spd = teamRate(true);
+        v.hdg = teamRate(false);
+        for (const Player* p : side(false))
+            for (const Tag& t : tags(*p, g)) {
+                if (t.shortName.rfind("DUO", 0) == 0 || t.shortName == "TRIO" || t.shortName.rfind("PRE", 0) == 0) v.lamps |= kLampLoc;
+                if (t.shortName == "OTP") v.lamps |= kLampAppr;
+            }
+        v.lamps |= kLampAp1;
+    } else if (me.loaded) {
+        v.spd = me.solo.ranked() ? std::to_string(std::min(me.solo.lp, 999)) : "--";
+        if (lp.todayKnown) {
+            const std::string today = std::to_string(lp.todayWins) + "-" + std::to_string(lp.todayLosses);
+            v.hdg = today.size() <= 3 ? today : std::to_string(lp.todayWins);
+        }
+        if (me.solo.wins + me.solo.losses > 0) {
+            const std::string season = std::to_string(me.solo.wins) + "-" + std::to_string(me.solo.losses);
+            v.alt = season.size() <= 5 ? season : winRate(me.solo.wins, me.solo.losses);
+        }
+    }
+    if (lp.todayKnown) {
+        v.vs = std::to_string(std::abs(lp.today));
+        v.vsSign = lp.today > 0 ? 1 : lp.today < 0 ? -1 : 0;
+    }
+    for (const Watched& w : snap_.watch)
+        if (w.inGame) v.lamps |= kLampAp2;
+    if (lp.streak.size() >= 2 && lp.streak[0] == 'L' && std::atoi(lp.streak.c_str() + 1) >= 3) v.lamps |= kLampExped;
+    if (snap_.waitingLimit) v.flash |= kLampAthr;
+    return true;
+}
+
+void Pages::onFcu(lr::fcu::Button b) {
+    using lr::fcu::Button;
+    events();
+    const bool inGame = snap_.game.has_value();
+    switch (b) {
+        case Button::Loc:
+            if (!inGame) return say("NOT IN GAME");
+            sidePage_ = 0;
+            return go(Page::Enemies);
+        case Button::Appr:
+            if (!inGame) return say("NOT IN GAME");
+            return go(Page::Matchups);
+        case Button::Ap1:
+            if (!inGame) return say("NOT IN GAME");
+            return go(Page::Game);
+        case Button::Ap2: return go(Page::Watch);
+        case Button::Athr: svc_.refresh(); return say("UPDATING");
+        case Button::Exped: return go(Page::Lp);
+        case Button::HdgInc: return onKey(Key::DownArrow);  // the HDG knob scrolls, its push goes back
+        case Button::HdgDec: return onKey(Key::UpArrow);
+        case Button::HdgPush: return onKey(Key::L6);
+        case Button::AltInc: return onKey(Key::RightArrow);  // the ALT knob turns the pages
+        case Button::AltDec: return onKey(Key::LeftArrow);
+        default: return;
+    }
+}
+
 // ---------------------------------------------------------------- keys
 
 void Pages::onKey(Key key) {
     events();
     const bool inGame = snap_.game.has_value();
-    if (key == Key::Clr && page_ == Page::Watch && !snap_.watch.empty()) {  // the next player's key removes them
-        clr_ = !clr_;
-        toastUntil_ = {};
+    if (key == Key::Clr) {  // as on an Airbus MCDU: CLR clears the message shown, and with nothing shown it is typed in
+        if (shownMessage_ == 1) clr_ = false;
+        else if (shownMessage_ == 2) toastUntil_ = {};
+        else if (shownMessage_ != 0) cleared_.insert(shownMessage_);
+        else if (page_ == Page::Watch && !snap_.watch.empty()) clr_ = true;  // the next player's key removes them
+        refresh();
         return;
     }
     if (key == Key::Brt || key == Key::Dim || key == Key::Blank1 || key == Key::Blank2) return;

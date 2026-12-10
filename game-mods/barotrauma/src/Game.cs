@@ -50,6 +50,29 @@ internal static class Game
         return null;
     }
 
+    // The nav terminal's own controls mark a change for the server (unsentChanges) and hold off its answer meanwhile (correctionTimer);
+    // the FCU does the same in multiplayer.
+    private static System.Reflection.FieldInfo steeringUnsent, steeringCorrection;
+    private static System.Reflection.MethodInfo steeringDock;
+    public static void SteeringChanged(Steering s)
+    {
+        if (GameMain.Client == null) return;
+        steeringUnsent ??= FindField(typeof(Steering), "unsentChanges");
+        steeringCorrection ??= FindField(typeof(Steering), "correctionTimer");
+        steeringUnsent?.SetValue(s, true);
+        steeringCorrection?.SetValue(s, 1.0f);
+    }
+
+    // The terminal's dock / undock button (its SendDockingSignal: a signal in single player, an event to the server otherwise).
+    public static string ToggleDocking(Steering s)
+    {
+        steeringDock ??= typeof(Steering).GetMethod("SendDockingSignal", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        if (steeringDock == null) return "NO DOCKING";
+        if (!s.DockingModeEnabled && !(Sub?.DockedTo.Any() ?? false)) return "NO PORT IN REACH";
+        steeringDock.Invoke(s, null);
+        return null;
+    }
+
     private static System.Reflection.FieldInfo FindField(Type type, string name)
     {
         for (Type t = type; t != null; t = t.BaseType)

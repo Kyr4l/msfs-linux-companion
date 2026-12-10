@@ -17,6 +17,7 @@
 
 #include "api/GameApiPages.hpp"
 #include "api/GameApiTypes.hpp"
+#include "fcu/FcuApp.hpp"
 #include "mcdu/McduProtocol.hpp"
 
 namespace lr::api {
@@ -63,6 +64,8 @@ public:
     void render(int id, mcdu::Screen& out) const;  // the program's page on screen (a waiting note until it shows one)
     void setShown(int id);                         // the program now on the MCDU (0: none): it is told shown / hidden
     void sendKey(int id, mcdu::Key key);           // only with the "keys" scope, and never BRT, DIM or MCDU MENU
+    std::optional<fcu::AppView> fcuView(int id) const;  // what the program shows on the FCU (the "fcu" scope; nullopt: nothing)
+    void sendFcu(int id, fcu::Button b);           // an FCU button or knob click, with the "fcu" scope
     std::optional<PairRequest> pending() const;
     void answer(bool allow);                       // to the pending request
 
@@ -86,6 +89,7 @@ private:
         std::vector<std::string> want;
         std::map<std::string, Page> pages;
         std::string shownPage;
+        std::optional<fcu::AppView> fcu;  // its last "fcu" message
         bool writing = false;  // waiting for room to send the rest of `out`
     };
 

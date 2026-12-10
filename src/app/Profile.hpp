@@ -10,6 +10,7 @@
 
 #include "api/GameApiTypes.hpp"
 #include "desktop/DesktopTypes.hpp"
+#include "fcu/FcuMapping.hpp"
 #include "haptics/Haptics.hpp"
 #include "input/Evdev.hpp"
 
@@ -181,6 +182,7 @@ struct Profile {
     std::string lightProfile;                 // the light profile (Lights page) the throttle shows live while this profile flies; empty = its own colours
     std::map<std::string, LevelLights> levelLights;  // by device ("4098:bc2a"): this profile's own, instead of the settings' ones
     std::vector<Binding> bindings;
+    fcu::Readings fcuReadings;  // what the FCU's displays and lamps read in this profile's aircraft (EFIS › FCU › Mapping); empty = the defaults
 };
 
 
@@ -203,6 +205,7 @@ struct Settings {
     std::string uiTheme = "slate";  // colour theme (ui/Theme.hpp)
     std::string uiDensity = "compact";  // "comfortable", "compact" or "dense": how much room the widgets take
     bool themeFromProfile = false;  // the active profile's theme, when it has one, wins over uiTheme
+    int idleFps = 4;                // frames a second the window draws while nobody uses it (1 to 30; 30 while in use)
     std::string activeProfile;
     std::vector<Profile> profiles;
     haptics::HapticsConfig haptics;

@@ -4,6 +4,7 @@
 // Decides who owns the hardware: the simulator while it runs, the desktop otherwise. poll() runs on the main thread and does its work about once a second.
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <utility>
@@ -33,6 +34,8 @@ public:
     ~DesktopService();
 
     void setAxisProbe(DesktopEngine::AxisProbe probe) { engine_.setAxisProbe(std::move(probe)); }
+    // Where the FCU's presses go while the aircraft has it (the input manager, for the profile's bindings). Set once, before poll().
+    void setFcuInput(std::function<void(fcu::Button, bool)> fn) { fcuInput_ = std::move(fn); }
     // Which aircraft's MCDU keys are known: aircraft id and the prefix of its H events (data/*_keypads.json).
     void setKeypads(std::vector<std::pair<std::string, std::string>> prefixes);
     void configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu);
@@ -55,6 +58,7 @@ private:
     sim::SimBridge& bridge_;
     app::Engine& simEngine_;
     haptics::WinwingHidManager& winwing_;
+    std::function<void(fcu::Button, bool)> fcuInput_;
     UinputSink sink_;
     DesktopEngine engine_{sink_};
     mcdu::McduService mcdu_;

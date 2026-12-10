@@ -227,8 +227,11 @@ inline int saveBar(const char* id, int changes, bool canSave = true) {
 // A label on the left and the widget at a fixed column, so a form reads as a list: call it, then draw the widget.
 inline void fieldLabel(const char* text) {
     ImGui::AlignTextToFramePadding();
+    const float x = ImGui::GetCursorPosX();
     ImGui::TextUnformatted(text, std::strstr(text, "##"));
-    ImGui::SameLine(ImGui::GetFontSize() * ui::labelColumn());
+    const float column = ImGui::GetFontSize() * ui::labelColumn();
+    if (ImGui::GetItemRectSize().x + ImGui::GetStyle().ItemSpacing.x <= column) ImGui::SameLine(x + column);
+    else ImGui::SameLine();  // a label longer than the column: the field moves right rather than over it
 }
 
 // THE slider: a slider (no text: the number is in the field) and a number field beside it, kept in sync (the field's arrows step

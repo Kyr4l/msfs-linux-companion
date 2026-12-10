@@ -153,12 +153,19 @@ struct FcuConfig {
     // In flight: controls that do nothing (their id), the rest do what the aircraft's table says (fcu/FcuAircraft.hpp)
     std::vector<std::string> flightOff;
     bool flightDisplays = true;  // the displays and lamps show the aircraft's FCU
-    // On the desktop: what each display shows ("none", "cpu", "cpu_temp", "gpu", "gpu_temp", "ram", "clock", "timer")
+    bool aircraftLighting = true;  // the aircraft's power, light knobs and annunciator test dim or light the panel (fcu::aircraftLighting)
+    // On the desktop: what each display shows ("none", "cpu", "cpu_temp", "gpu", "gpu_temp", "ram", "clock", "timer", "ping",
+    // "net_down", "net_up", "progress")
     std::string spdShows = "cpu", hdgShows = "gpu_temp", altShows = "clock", vsShows = "none";
     // what each knob does ("none", "timer": turn sets minutes, push starts / stops, pull resets; "mcdu_scroll": the MCDU's up / down)
     std::string spdKnob = "none", hdgKnob = "mcdu_scroll", altKnob = "timer", vsKnob = "none";
-    // what each button does, by button id ("mic", "deafen", "timer", "play_pause", "next", "previous"); missing = nothing
+    // what each button does, by button id ("mic", "deafen", "timer", "play_pause", "next", "previous", "output", "voice", "progress");
+    // missing = nothing
     std::vector<std::pair<std::string, std::string>> buttons{{"ap1", "mic"}, {"ap2", "deafen"}, {"athr", "timer"}};
+    std::string pingHost = "1.1.1.1";  // "ping": host or host:port (desktop::splitHostPort)
+    std::string outputLit, outputUnlit;  // "output": the two sound outputs it switches between (sink names); lamp lit on the first
+    int voiceDb = -40;                   // "voice": the lamp lights above this microphone level (-70..-10 dB)
+    std::string voiceSource;             // "voice": the microphone it listens to and mutes (a source name; "" the default)
     // Brightness: follow the MCDU's levels (screen, keys, lamps) plus an offset each, or levels of its own
     bool followMcdu = true;
     int backlightOffset = 0, screenOffset = 0, lightsOffset = 0;   // -50..50 %

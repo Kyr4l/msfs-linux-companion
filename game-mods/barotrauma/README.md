@@ -44,4 +44,27 @@ distance to the walls above, below, left and right.
 
 Key 18 (the companion's switch key) cycles MSFS, the game and the desktop pages.
 
+## FCU
+
+With a WINCTRL FCU, while the game's pages are on the MCDU (a pairing made before this needs **FCU** ticked for Barotrauma in
+**Settings › Game API**):
+
+| | Shows | Knob |
+|---|---|---|
+| SPD | speed forward or back, km/h | target speed forward / back (5 % a click); push: stop |
+| HDG | the direction of travel: 000 up, 090 right, 180 down, 270 left (`---` when still); the fission rate, %, for 3 s while it is set | sets the fission rate (automatic off); push: automatic |
+| ALT | depth, m | push: hold position |
+| V/S | climb (+) or dive (−), km/h | target climb / dive; push: level off |
+
+Turning the SPD or V/S knob takes the helm off autopilot, as dragging on the nav terminal does.
+
+| Button | Press | Lamp |
+|---|---|---|
+| AP1 | autopilot to the level's end | autopilot on |
+| AP2 | hold position | holding position |
+| A/THR | reactor automatic | automatic |
+| LOC | sonar active / passive | active |
+| EXPED | SECURITY page | flashes: breach, fire or flooded room |
+| APPR | dock / undock | a docking port in reach, or docked |
+
 In multiplayer, autopilot and reactor keys work only while you're at that terminal (the server's rule). Orders and chat work anywhere.

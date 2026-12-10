@@ -15,8 +15,11 @@
 #include "Service.hpp"
 #include "app/Paths.hpp"
 #include "plugin/Plugin.hpp"
+#include "ui/UiCommon.hpp"  // the program's own settings widgets, so the section looks like the rest
 
 namespace {
+
+using namespace lr::app::uidetail;
 
 std::string trim(std::string s) {
     while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back()))) s.pop_back();
@@ -24,6 +27,10 @@ std::string trim(std::string s) {
     while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i]))) ++i;
     return s.substr(i);
 }
+
+// team_line in the config, in the order of league::TeamLine
+const char* const kTeamLineKeys[] = {"last_5_games", "games_on_champion", "second_tag", "kda_on_champion"};
+const char* const kTeamLineNames[] = {"Last 5 games", "Games on champion", "Second tag", "KDA on champion"};
 
 league::Settings readSettings(const lr::plugin::Host& host) {
     const nlohmann::json j = host.settings();
@@ -35,6 +42,9 @@ league::Settings readSettings(const lr::plugin::Host& host) {
     s.poll = std::clamp(j.value("poll_seconds", 30), 15, 120);
     s.seasonStart = j.value("season_start", std::string());
     if (league::Service::parseDate(s.seasonStart) == 0) s.seasonStart.clear();
+    const std::string line = j.value("team_line", std::string());
+    for (int i = 0; i < 4; ++i)
+        if (line == kTeamLineKeys[i]) s.teamLine = static_cast<league::TeamLine>(i);
     return s;
 }
 
@@ -46,20 +56,8 @@ void writeSettings(lr::plugin::Host& host, const league::Settings& s) {
     j["api_key"] = s.apiKey;
     j["poll_seconds"] = s.poll;
     j["season_start"] = s.seasonStart;
+    j["team_line"] = kTeamLineKeys[static_cast<int>(s.teamLine)];
     host.setSettings(j);
-}
-
-// A frame around the widget just drawn while its value differs from the saved one (as the program's own settings do).
-void markChanged(bool changed) {
-    if (!changed) return;
-    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-    ImGui::GetWindowDrawList()->AddRect(ImVec2(a.x - 3, a.y - 2), ImVec2(b.x + 3, b.y + 2), ImGui::GetColorU32(ImGuiCol_CheckMark), ImGui::GetStyle().FrameRounding, 0, 1.5f);
-}
-
-void label(const char* text) {
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(text);
-    ImGui::SameLine(ImGui::GetFontSize() * 9);
 }
 
 struct Editor {
@@ -67,7 +65,8 @@ struct Editor {
     league::Settings base, draft;
     // Find a player: any Riot ID, typed here since the MCDU cannot type most names
     std::string find, findMsg;
-    bool findAsked = false, findBad = false;
+    const ImVec4* findColor = &kGrey;
+    bool findAsked = false;
     uint64_t findDone = 0;  // the look-up count when Show was pressed
 };
 
@@ -76,53 +75,62 @@ bool riotIdOk(const std::string& id) {
     return hash != std::string::npos && hash > 0 && hash + 1 < id.size() && id.find('#', hash + 1) == std::string::npos;
 }
 
+void say(Editor& ed, const char* text, const ImVec4& color) {
+    ed.findMsg = text;
+    ed.findColor = &color;
+}
+
+// Find a player: shown on the MCDU (and kept under PLAYERS > OPENED LATELY) or added to the watch list. Needs a working key.
 void drawFind(league::Service& svc, league::Pages& pages, Editor& ed, const league::Snapshot& snap) {
     const float fs = ImGui::GetFontSize();
     const bool ready = snap.status == league::Status::NotInGame || snap.status == league::Status::InGame || snap.status == league::Status::Paused;
     ImGui::SeparatorText("Find a player");
-    label("Riot ID");
+    fieldLabel("Riot ID");
     ImGui::SetNextItemWidth(fs * 14);
     ImGui::InputTextWithHint("##league_find", "Name#TAG", &ed.find);
     const std::string id = trim(ed.find);
+    ImGui::SameLine();
     ImGui::BeginDisabled(!ready || id.empty());
     if (ImGui::Button("Show on MCDU##league")) {
+        ed.findAsked = false;
         if (!riotIdOk(id)) {
-            ed.findMsg = "Type Name#TAG.";
-            ed.findBad = true;
-            ed.findAsked = false;
+            say(ed, "Name#TAG", kRed);
         } else {
             ed.findDone = snap.lookupDone;
             ed.findAsked = true;
-            ed.findMsg.clear();
             svc.lookup(id);
             pages.askForScreen();
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Add to watch list##league")) {
+    if (ImGui::Button("Watch##league")) {
         ed.findAsked = false;
-        ed.findBad = true;
         switch (riotIdOk(id) ? svc.addWatch(id) : league::AddWatch::Bad) {
-            case league::AddWatch::Added: ed.findMsg = "Added to the watch list."; ed.findBad = false; break;
-            case league::AddWatch::Full: ed.findMsg = "The watch list is full (5)."; break;
-            case league::AddWatch::Already: ed.findMsg = "Already on the watch list."; break;
-            case league::AddWatch::Bad: ed.findMsg = "Type Name#TAG."; break;
+            case league::AddWatch::Added: say(ed, "Added", kGreen); break;
+            case league::AddWatch::Full: say(ed, "Watch list full", kYellow); break;
+            case league::AddWatch::Already: say(ed, "Already watched", kGrey); break;
+            case league::AddWatch::Bad: say(ed, "Name#TAG", kRed); break;
         }
     }
     ImGui::EndDisabled();
     if (ed.findAsked) {  // how the look-up went
         if (snap.lookupDone == ed.findDone) {
-            ed.findMsg = "Looking up...";
-            ed.findBad = false;
+            say(ed, "Searching", kGrey);
         } else {
             ed.findAsked = false;
-            ed.findBad = !snap.lookupError.empty();
-            ed.findMsg = ed.findBad ? (snap.lookupError == "NOT FOUND" ? "No such Riot ID in this region." : "Riot did not answer.") : "Shown on the MCDU (LEAGUE).";
+            if (snap.lookupError.empty()) say(ed, "Shown", kGreen);
+            else say(ed, snap.lookupError == "NOT FOUND" ? "Not found" : "No answer", kRed);
         }
     }
-    if (!ready) ImGui::TextDisabled("Works once the key works.");
-    else if (!ed.findMsg.empty()) ImGui::TextColored(ed.findBad ? ImVec4(1.0f, 0.45f, 0.45f, 1) : ImVec4(0.45f, 0.85f, 0.55f, 1), "%s", ed.findMsg.c_str());
-    else ImGui::TextDisabled("Any characters. The player also goes to PLAYERS > OPENED LATELY.");
+    if (ready && !ed.findMsg.empty()) {
+        ImGui::SameLine();
+        ImGui::TextColored(*ed.findColor, "%s", ed.findMsg.c_str());
+    }
+}
+
+int changes(const league::Settings& d, const league::Settings& b) {
+    return (d.riotId != b.riotId) + (d.region != b.region) + (d.apiKey != b.apiKey) + (d.poll != b.poll) + (d.seasonStart != b.seasonStart) +
+           (d.teamLine != b.teamLine);
 }
 
 void drawSettings(lr::plugin::Host& host, league::Service& svc, league::Pages& pages, Editor& ed) {
@@ -134,12 +142,12 @@ void drawSettings(lr::plugin::Host& host, league::Service& svc, league::Pages& p
     league::Settings& d = ed.draft;
     const league::Settings& b = ed.base;
 
-    label("Riot ID");
+    fieldLabel("Riot ID");
     ImGui::SetNextItemWidth(fs * 14);
     ImGui::InputTextWithHint("##league_riot", "Name#TAG", &d.riotId);
     markChanged(d.riotId != b.riotId);
 
-    label("Region");
+    fieldLabel("Region");
     ImGui::SetNextItemWidth(fs * 8);
     if (ImGui::BeginCombo("##league_region", d.region.c_str())) {
         for (const league::Region& r : league::regions())
@@ -148,82 +156,81 @@ void drawSettings(lr::plugin::Host& host, league::Service& svc, league::Pages& p
     }
     markChanged(d.region != b.region);
 
-    label("API key");
+    fieldLabel("API key");  // a development key lasts 24 hours, a personal key does not expire (README)
     ImGui::SetNextItemWidth(fs * 20);
     ImGui::InputTextWithHint("##league_key", "RGAPI-...", &d.apiKey, ed.showKey ? 0 : ImGuiInputTextFlags_Password);
     markChanged(d.apiKey != b.apiKey);
     ImGui::SameLine();
     if (ImGui::Button(ed.showKey ? "Hide##league_key" : "Show##league_key")) ed.showKey = !ed.showKey;
 
-    label("Look for game");
-    ImGui::SetNextItemWidth(fs * 10);
-    ImGui::SliderInt("##league_poll", &d.poll, 15, 120, "%d s");
+    fieldLabel("Check every");  // for a live game, only while LEAGUE is on the MCDU
+    sliderField("league_poll", &d.poll, 15, 120, "s", 0, 5);
     markChanged(d.poll != b.poll);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(fs * 4);
-    if (ImGui::InputInt("##league_poll_n", &d.poll, 0, 0)) d.poll = std::clamp(d.poll, 15, 120);
-    ImGui::SameLine();
-    ImGui::TextDisabled("seconds, while LEAGUE is on the MCDU");
 
-    label("Season started");
+    fieldLabel("Season start");  // empty: the newest ranked season; used by SEASON on the MCDU
     ImGui::SetNextItemWidth(fs * 8);
     const std::string automatic = league::Service::defaultSeasonStart(static_cast<int64_t>(std::time(nullptr)));
     ImGui::InputTextWithHint("##league_season", automatic.c_str(), &d.seasonStart);
     markChanged(d.seasonStart != b.seasonStart);
     const bool dateOk = d.seasonStart.empty() || league::Service::parseDate(trim(d.seasonStart)) > 0;
-    ImGui::SameLine();
-    if (!dateOk) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1), "YYYY-MM-DD");
-    else ImGui::TextDisabled(d.seasonStart.empty() ? "empty: the newest ranked season" : "for SEASON on the MCDU");
-
-    // how the saved settings work
-    const league::Snapshot snap = svc.snapshot();
-    const ImVec4 green(0.45f, 0.85f, 0.55f, 1), red(1.0f, 0.45f, 0.45f, 1), amber(1.0f, 0.7f, 0.2f, 1);
-    switch (snap.status) {
-        case league::Status::NoKey: ImGui::TextDisabled("Paste your key from developer.riotgames.com."); break;
-        case league::Status::NoRiotId: ImGui::TextDisabled("Type your Riot ID: Name#TAG."); break;
-        case league::Status::Starting: ImGui::TextDisabled("Checking..."); break;
-        case league::Status::KeyRefused: ImGui::TextColored(red, "Riot refused the key. Renew it at developer.riotgames.com."); break;
-        case league::Status::RiotIdNotFound: ImGui::TextColored(red, "No such Riot ID in this region."); break;
-        case league::Status::Offline: ImGui::TextColored(amber, "No connection to Riot."); break;
-        case league::Status::NoCurl: ImGui::TextColored(red, "libcurl is missing."); break;
-        case league::Status::NotInGame: ImGui::TextColored(green, "Key works. Not in a game."); break;
-        case league::Status::InGame: ImGui::TextColored(green, "Key works. In a game."); break;
-        case league::Status::Paused: ImGui::TextDisabled("Paused: Riot is checked only while LEAGUE is on the MCDU."); break;
+    if (!dateOk) {
+        ImGui::SameLine();
+        ImGui::TextColored(kRed, "YYYY-MM-DD");
     }
-    ImGui::TextDisabled("A development key stops working after 24 hours; a personal key does not.");
-    if (snap.history.open) {  // the match history, read by itself in the background
+
+    fieldLabel("Champion line");  // ALLIES / ENEMIES: between the champion and the rank
+    int line = static_cast<int>(d.teamLine);
+    if (segmented("league_team_line", kTeamLineNames, 4, line)) d.teamLine = static_cast<league::TeamLine>(line);
+    markChanged(d.teamLine != b.teamLine);
+
+    const league::Snapshot snap = svc.snapshot();
+    fieldLabel("Status");
+    {
+        const char* text = "";
+        const ImVec4* color = &kGrey;
+        switch (snap.status) {
+            case league::Status::NoKey: text = "No key"; break;
+            case league::Status::NoRiotId: text = "No Riot ID"; break;
+            case league::Status::Starting: text = "Checking"; break;
+            case league::Status::KeyRefused: text = "Key refused"; color = &kRed; break;
+            case league::Status::RiotIdNotFound: text = "Riot ID not found"; color = &kRed; break;
+            case league::Status::Offline: text = "Offline"; color = &kYellow; break;
+            case league::Status::NoCurl: text = "libcurl missing"; color = &kRed; break;
+            case league::Status::NotInGame: text = "Not in game"; color = &kGreen; break;
+            case league::Status::InGame: text = "In game"; color = &kGreen; break;
+            case league::Status::Paused: text = "Paused"; break;  // Riot is only asked while LEAGUE is on the MCDU
+        }
+        dot(*color);
+        ImGui::TextUnformatted(text);
+    }
+    if (snap.history.open) {  // the match history, read in the background (README: limits, Riot's 1000 games)
         const league::HistoryInfo& h = snap.history;
-        label("Match history");
-        char text[96];
+        fieldLabel("Match history");
+        char text[64];
         if (!h.listed) {
-            std::snprintf(text, sizeof text, "Listing your games: %d found", h.found);
-            ImGui::ProgressBar(-1.0f * static_cast<float>(ImGui::GetTime()), ImVec2(fs * 20, 0), text);  // moving: the total is not known yet
+            std::snprintf(text, sizeof text, "Listing: %d", h.found);
+            ImGui::ProgressBar(-1.0f * static_cast<float>(ImGui::GetTime()), ImVec2(fs * 16, 0), text);  // moving: the total is not known yet
         } else {
             const int total = h.kept + h.queued;
-            if (h.queued > 0) std::snprintf(text, sizeof text, "%d / %d games, about %d min left", h.kept, total, std::max(1, h.queued / 30));
-            else std::snprintf(text, sizeof text, h.full ? "%d games (the most it keeps)" : "Complete: %d games", h.kept);
-            ImGui::ProgressBar(total > 0 ? static_cast<float>(h.kept) / static_cast<float>(total) : 1.0f, ImVec2(fs * 20, 0), text);
+            if (h.queued > 0) std::snprintf(text, sizeof text, "%d / %d", h.kept, total);
+            else std::snprintf(text, sizeof text, "%d games", h.kept);
+            ImGui::ProgressBar(total > 0 ? static_cast<float>(h.kept) / static_cast<float>(total) : 1.0f, ImVec2(fs * 16, 0), text);
         }
-        ImGui::SameLine();
-        ImGui::TextDisabled("(?)");
-        if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("Read in the background while LEAGUE is on the MCDU, at most 60 requests every 2 minutes, so a live game still loads fast. It goes on after a restart.\n"
-                              "Riot lists only about your last 1000 games. Games kept here stay, so the history grows past that from now on.");
     }
 
-    const bool changed = !(d == b);
-    ImGui::BeginDisabled(!changed || !dateOk);
-    if (ImGui::Button("Save##league")) {
-        d.riotId = trim(d.riotId);
-        d.apiKey = trim(d.apiKey);
-        d.seasonStart = trim(d.seasonStart);
-        writeSettings(host, d);
-        ed.base = d;
-        svc.configure(d);
+    switch (saveBar("league", changes(d, b), dateOk)) {
+        case 1:
+            d.riotId = trim(d.riotId);
+            d.apiKey = trim(d.apiKey);
+            d.seasonStart = trim(d.seasonStart);
+            writeSettings(host, d);
+            ed.base = d;
+            svc.configure(d);
+            pages.setTeamLine(d.teamLine);
+            break;
+        case -1: d = b; break;
+        default: break;
     }
-    ImGui::SameLine();
-    if (ImGui::Button("Revert##league")) d = b;
-    ImGui::EndDisabled();
 
     drawFind(svc, pages, ed, snap);
 }
@@ -243,7 +250,7 @@ void moveOldFiles(const std::string& to) {
 
 }  // namespace
 
-COMPANION_PLUGIN("league", "League of Legends", "1.1", "Live game, ranks, mastery and your whole match history from Riot's API on the MCDU") {
+COMPANION_PLUGIN("league", "League of Legends", "1.2", "Live game, ranks, mastery and your whole match history from Riot's API on the MCDU") {
     moveOldFiles(host.dataFolder());
     auto svc = std::make_shared<league::Service>(host.dataFolder());
     auto pages = std::make_shared<league::Pages>(*svc);
@@ -252,7 +259,11 @@ COMPANION_PLUGIN("league", "League of Legends", "1.1", "Live game, ranks, master
     svc->setOnGameFound([pages] { pages->askForScreen(); });
     host.addMcduPages("League", pages);
     host.addSettingsSection("League of Legends", [&host, svc, pages, editor] { drawSettings(host, *svc, *pages, *editor); });
-    host.onStart([&host, svc] { svc->start(readSettings(host)); });
+    host.onStart([&host, svc, pages] {
+        const league::Settings s = readSettings(host);
+        pages->setTeamLine(s.teamLine);
+        svc->start(s);
+    });
     host.onShutdown([svc] { svc->stop(); });
     return true;
 }

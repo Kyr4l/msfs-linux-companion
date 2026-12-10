@@ -79,6 +79,7 @@ Ui::SettingsDraft Ui::settingsFromSaved() const {
     d.trayIcon = s.trayIcon;
     d.uiTheme = s.uiTheme;
     d.uiDensity = s.uiDensity;
+    d.idleFps = s.idleFps;
     d.themeFromProfile = s.themeFromProfile;
     d.host = s.host;
     d.port = s.port;
@@ -91,7 +92,7 @@ Ui::SettingsDraft Ui::settingsFromSaved() const {
 int Ui::settingsChanges() const {
     const SettingsDraft& a = settingsDraft_;
     const SettingsDraft& b = settingsBase_;
-    int n = (std::fabs(a.uiScale - b.uiScale) > 1e-6) + (a.trayIcon != b.trayIcon) + (a.uiTheme != b.uiTheme) + (a.uiDensity != b.uiDensity) +
+    int n = (std::fabs(a.uiScale - b.uiScale) > 1e-6) + (a.trayIcon != b.trayIcon) + (a.uiTheme != b.uiTheme) + (a.uiDensity != b.uiDensity) + (a.idleFps != b.idleFps) +
             (a.themeFromProfile != b.themeFromProfile) + (a.host != b.host) + (a.port != b.port) + (a.autoConnect != b.autoConnect);
     for (const auto& id : a.disabledPlugins) n += !std::binary_search(b.disabledPlugins.begin(), b.disabledPlugins.end(), id);
     for (const auto& id : b.disabledPlugins) n += !std::binary_search(a.disabledPlugins.begin(), a.disabledPlugins.end(), id);
@@ -134,6 +135,10 @@ void Ui::drawSettingsTab() {
     fieldLabel("Density");
     segmented("density", {{"comfortable", "Comfortable"}, {"compact", "Compact"}, {"dense", "Dense"}}, d.uiDensity);
     markChanged(d.uiDensity != b.uiDensity);
+    fieldLabel("Idle frame rate");
+    sliderField("idle_fps", &d.idleFps, 1, 30, "FPS", fs * 8, 1);
+    markChanged(d.idleFps != b.idleFps);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Frames per second while the window is not in use (30 while it is). Bindings are not affected");
     {
         int tray = static_cast<int>(d.trayIcon);
         fieldLabel("Tray icon");
@@ -205,11 +210,19 @@ void Ui::drawSettingsTab() {
     drawPluginsSection();
 
     ImGui::SeparatorText("Files");
-    fieldLabel("Settings");
-    ImGui::TextWrapped("%s", ctx_.configPath.c_str());
-    for (const auto& c : ctx_.catalogs) {
-        fieldLabel(("Catalog " + c.aircraft).c_str());
-        ImGui::TextWrapped("%s", c.sourcePath.empty() ? "From the sim (cached)" : c.sourcePath.c_str());
+    if (ImGui::BeginTable("files", 2, ImGuiTableFlags_SizingFixedFit)) {  // the names set the first column: no name runs under its path
+        ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthFixed);
+        ImGui::TableSetupColumn("##path", ImGuiTableColumnFlags_WidthStretch);
+        auto row = [](const std::string& name, const std::string& path) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(name.c_str());
+            ImGui::TableNextColumn();
+            ImGui::TextWrapped("%s", path.c_str());
+        };
+        row("Settings", ctx_.configPath);
+        for (const auto& c : ctx_.catalogs) row("Catalog " + c.aircraft, c.sourcePath.empty() ? "From the sim (cached)" : c.sourcePath);
+        ImGui::EndTable();
     }
 
     ImGui::SeparatorText("About");
@@ -229,6 +242,7 @@ void Ui::drawSettingsTab() {
             s.trayIcon = d.trayIcon;
             s.uiTheme = d.uiTheme;
             s.uiDensity = d.uiDensity;
+            s.idleFps = d.idleFps;
             s.themeFromProfile = d.themeFromProfile;
             s.host = d.host;
             s.port = d.port;
@@ -327,11 +341,12 @@ void Ui::drawGameApiSection() {
     if (apiDraft_.apps.empty()) {
         fieldLabel("Apps");
         emptyState("None yet");
-    } else if (ImGui::BeginTable("api_apps", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
+    } else if (ImGui::BeginTable("api_apps", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableSetupColumn("App", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Status");
         ImGui::TableSetupColumn("MCDU screen");
         ImGui::TableSetupColumn("MCDU keys");
+        ImGui::TableSetupColumn("FCU");
         ImGui::TableSetupColumn("##actions");
         ImGui::TableHeadersRow();
         for (api::ApiApp& a : apiDraft_.apps) {
@@ -362,7 +377,7 @@ void Ui::drawGameApiSection() {
                 markChanged(base && on != base->has(scope));
             }
             ImGui::EndDisabled();
-            ImGui::TableSetColumnIndex(4);
+            ImGui::TableSetColumnIndex(5);
             if (apiConfirmRemove_ == a.name) {
                 ImGui::AlignTextToFramePadding();
                 ImGui::Text("Remove \"%s\"?", a.name.c_str());

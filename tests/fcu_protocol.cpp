@@ -3,6 +3,8 @@
 // The WINCTRL FCU: every frame the service writes must pass the WINCTRL lists (haptics/WinwingHid.hpp); the display encoding, the
 // input report and what the controls do in an aircraft. No hardware.
 #include <cstdio>
+#include <algorithm>
+#include <map>
 #include <string>
 
 #include "fcu/FcuAircraft.hpp"
@@ -88,6 +90,65 @@ int main() {
         return 0.0;
     });
     CHECK(fbw.spd == "250" && fbw.hdg == "090" && fbw.alt == "05000");
+
+    // the iniBuilds A320neo V2 in cruise, values read from the sim on 2026-12-08 (its FCU: SPD and HDG dashes with dots, ALT 31000,
+    // V/S dashes, AP1 and A/THR lit)
+    const std::map<std::string, double> cruise = {
+        {"L:INI_AIRSPEED_DIAL", 279}, {"L:INI_PRESET_DIAL", 240}, {"L:INI_managed_speed", 1}, {"L:INI_FCU_SPD_DASHED", 1}, {"L:INI_FCU_SPD_DOT", 1},
+        {"(A:AUTOPILOT HEADING LOCK DIR, degrees)", 216}, {"L:INI_TRK_DIAL", 221.169}, {"L:INI_FCU_HDG_DASHED", 1}, {"L:INI_FCU_HDG_DOT", 1},
+        {"(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)", 31000}, {"L:INI_FCU_VS_DASHED", 1}, {"L:INI_ap1_on", 1}, {"L:INI_ATHR_LIGHT", 1},
+        {"(A:AUTOPILOT MASTER, bool)", 0}, {"(A:AUTOPILOT HEADING SLOT INDEX, number)", 1}};
+    auto readCruise = [&](const std::string& code) -> std::optional<double> {
+        auto it = cruise.find(code);
+        return it == cruise.end() ? 0.0 : it->second;
+    };
+    const Display ini = aircraftDisplay(AircraftKind::IniBuilds, readCruise);
+    CHECK(ini.spd == "---" && ini.spdDot && ini.hdg == "---" && ini.hdgDot && ini.alt == "31000" && ini.vs == "----");
+    const Lamps iniLamps = aircraftLamps(AircraftKind::IniBuilds, readCruise);
+    CHECK(iniLamps.ap1 && iniLamps.athr && !iniLamps.ap2 && !iniLamps.loc && !iniLamps.appr);
+    for (const auto& [code, value] : cruise)
+        if (code.find("MASTER") == std::string::npos && code.find("SLOT") == std::string::npos) {
+            const auto w = watchedCodes(AircraftKind::IniBuilds);
+            CHECK(std::find(w.begin(), w.end(), code) != w.end());
+        }
+
+    // a profile's own readings over the defaults: the AP1 lamp of an aircraft the standard variables miss (A:AUTOPILOT MASTER reads 0)
+    {
+        Readings own;
+        Reading ap1;
+        ap1.var = "INI_ap1_on";  // without "L:": taken as an L: var
+        own["ap1"] = ap1;
+        Reading appr;
+        appr.var = "L:MODE";
+        appr.test = LampTest::Equal;
+        appr.value = 2;
+        own["appr"] = appr;
+        Reading alt;
+        alt.useCode = true;
+        alt.code = "  (L:ALT_SEL) 100 *  ";
+        own["alt"] = alt;
+        Reading vs;
+        vs.var = "L:NOT_READ";  // no value yet: the default stays
+        own["vs"] = vs;
+        CHECK(ap1.source() == "L:INI_ap1_on" && alt.source() == "(L:ALT_SEL) 100 *");
+        const std::map<std::string, double> sim = {{"L:INI_ap1_on", 1}, {"L:MODE", 2}, {"(L:ALT_SEL) 100 *", 12000}};
+        auto read = [&](const std::string& code) -> std::optional<double> {
+            auto it = sim.find(code);
+            if (it != sim.end()) return it->second;
+            if (code == "L:NOT_READ") return std::nullopt;
+            return 0.0;
+        };
+        Display d = aircraftDisplay(AircraftKind::Generic, read);
+        Lamps l = aircraftLamps(AircraftKind::Generic, read);
+        CHECK(!l.ap1 && !l.appr && d.alt == "00000");
+        const std::string vsBefore = d.vs;
+        applyReadings(own, d, l, read);
+        CHECK(l.ap1 && l.appr && !l.athr && d.alt == "12000" && d.vs == vsBefore);
+        appr.test = LampTest::Above;
+        CHECK(!appr.lit(2) && appr.lit(2.5));
+        CHECK(defaultSource(AircraftKind::IniBuilds, "ap1") == "L:INI_ap1_on" && defaultSource(AircraftKind::Generic, "exped").empty());
+        CHECK(isDisplayPart("vs") && isLampPart("athr") && !isLampPart("spd") && std::string(partLabel("athr")) == "A/THR");
+    }
 
     if (failures) std::printf("fcu_protocol: %d failed\n", failures);
     else std::printf("fcu_protocol: all passed\n");

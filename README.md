@@ -57,7 +57,10 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 
 ### WINCTRL FCU (not tried on a unit yet)
 * In flight: the A32NX's FCU, the iniBuilds Airbuses' and any other aircraft's autopilot, displays and lamps included.
-* On the desktop: PC load and temperatures, a clock and a timer on the displays; mic mute, deafen and media on the buttons.
+* An aircraft it does not read right is fixed in the app: per profile, a lamp or display reads another variable (Learn finds
+  it), a button or knob becomes an ordinary binding.
+* On the desktop: PC load and temperatures, ping, network speed, a task's progress, a clock and a timer on the displays; mic mute,
+  deafen, a voice (TX) lamp, headset / speakers and media on the buttons.
 * Its brightness follows the MCDU's light sensor, with an offset. See [docs/FCU.md](docs/FCU.md).
 
 ### And also

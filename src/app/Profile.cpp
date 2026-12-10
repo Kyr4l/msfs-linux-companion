@@ -433,6 +433,37 @@ static json levelLightsJson(const std::map<std::string, LevelLights>& m) {
     return out;
 }
 
+static json fcuReadingsJson(const fcu::Readings& m) {
+    json out = json::object();
+    for (const auto& [part, r] : m) {
+        json rj{{"var", r.var}};
+        if (!r.code.empty()) rj["code"] = r.code;
+        if (r.useCode) rj["use_code"] = true;
+        if (r.test != fcu::LampTest::NotZero) rj["test"] = r.test == fcu::LampTest::Equal ? "equal" : "above";
+        if (r.value != 0) rj["value"] = finiteOr0(r.value);
+        out[part] = rj;
+    }
+    return out;
+}
+
+static fcu::Readings fcuReadingsFromJson(const json& j) {
+    fcu::Readings out;
+    if (!j.is_object()) return out;
+    for (const auto& [part, v] : j.items()) {
+        if (!v.is_object() || !(fcu::isDisplayPart(part) || fcu::isLampPart(part))) continue;
+        fcu::Reading r;
+        r.var = v.contains("var") && v["var"].is_string() ? v["var"].get<std::string>() : "";
+        r.code = v.contains("code") && v["code"].is_string() ? v["code"].get<std::string>() : "";
+        r.useCode = v.contains("use_code") && v["use_code"].is_boolean() && v["use_code"].get<bool>();
+        const std::string test = v.contains("test") && v["test"].is_string() ? v["test"].get<std::string>() : "";
+        r.test = test == "equal" ? fcu::LampTest::Equal : test == "above" ? fcu::LampTest::Above : fcu::LampTest::NotZero;
+        r.value = v.contains("value") && v["value"].is_number() ? v["value"].get<double>() : 0.0;
+        if (!std::isfinite(r.value)) r.value = 0;
+        out[part] = std::move(r);
+    }
+    return out;
+}
+
 static std::map<std::string, LevelLights> levelLightsFromJson(const json& j) {
     std::map<std::string, LevelLights> out;
     if (!j.is_object()) return out;
@@ -490,6 +521,7 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
         if (j.contains("ui_scale") && j["ui_scale"].is_number()) s.uiScale = std::clamp(j["ui_scale"].get<double>(), 0.75, 2.0);
         if (j.contains("ui_theme") && j["ui_theme"].is_string()) s.uiTheme = j["ui_theme"].get<std::string>();
         if (j.contains("ui_density") && j["ui_density"].is_string()) s.uiDensity = j["ui_density"].get<std::string>();
+        if (j.contains("idle_fps") && j["idle_fps"].is_number_integer()) s.idleFps = std::clamp(j["idle_fps"].get<int>(), 1, 30);
         s.themeFromProfile = j.contains("theme_from_profile") && j["theme_from_profile"].is_boolean() && j["theme_from_profile"].get<bool>();
         s.activeProfile = j.value("active_profile", "");
         if (j.contains("bindings_view") && j["bindings_view"].is_object()) {
@@ -608,6 +640,7 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                     if (v.is_string() && c.flightOff.size() < 64) c.flightOff.push_back(v.get<std::string>());
             }
             c.flightDisplays = f.value("flight_displays", c.flightDisplays);
+            c.aircraftLighting = f.value("aircraft_lighting", c.aircraftLighting);
             text("spd_shows", c.spdShows), text("hdg_shows", c.hdgShows), text("alt_shows", c.altShows), text("vs_shows", c.vsShows);
             text("spd_knob", c.spdKnob), text("hdg_knob", c.hdgKnob), text("alt_knob", c.altKnob), text("vs_knob", c.vsKnob);
             if (const auto it = f.find("buttons"); it != f.end() && it->is_object()) {
@@ -615,6 +648,8 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 for (const auto& [id, fn] : it->items())
                     if (fn.is_string() && c.buttons.size() < 64) c.buttons.emplace_back(id, fn.get<std::string>());
             }
+            text("ping_host", c.pingHost), text("output_lit", c.outputLit), text("output_unlit", c.outputUnlit), text("voice_source", c.voiceSource);
+            c.voiceDb = std::clamp(f.value("voice_db", c.voiceDb), -70, -10);
             c.followMcdu = f.value("follow_mcdu", c.followMcdu);
             c.backlightOffset = std::clamp(f.value("backlight_offset", c.backlightOffset), -50, 50);
             c.screenOffset = std::clamp(f.value("screen_offset", c.screenOffset), -50, 50);
@@ -724,6 +759,7 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
             p.lightProfile = pj.contains("light_profile") && pj["light_profile"].is_string() ? pj["light_profile"].get<std::string>() : "";
             if (pj.contains("level_lights")) p.levelLights = levelLightsFromJson(pj["level_lights"]);
             for (const auto& bj : pj.value("bindings", json::array())) p.bindings.push_back(bindingFromJson(bj));
+            if (pj.contains("fcu_readings")) p.fcuReadings = fcuReadingsFromJson(pj["fcu_readings"]);
             s.profiles.push_back(std::move(p));
         }
         out = std::move(s);
@@ -766,6 +802,7 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
         if (!p.uiTheme.empty()) pj["ui_theme"] = p.uiTheme;
         if (!p.lightProfile.empty()) pj["light_profile"] = p.lightProfile;
         if (!p.levelLights.empty()) pj["level_lights"] = levelLightsJson(p.levelLights);
+        if (!p.fcuReadings.empty()) pj["fcu_readings"] = fcuReadingsJson(p.fcuReadings);
         profiles.push_back(pj);
     }
     json rules = json::object(), devices = json::object();
@@ -777,7 +814,7 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
     json calibrations = json::array();
     for (const auto& c : s.calibrations) calibrations.push_back(toJson(c));
     json j{{"version", kConfigVersion}, {"host", s.host}, {"port", s.port}, {"auto_connect", s.autoConnect}, {"guide_autodetect", s.guideAutodetect},
-           {"ui_scale", finiteOr0(s.uiScale)}, {"ui_theme", s.uiTheme}, {"ui_density", s.uiDensity}, {"theme_from_profile", s.themeFromProfile}, {"active_profile", s.activeProfile}, {"profiles", profiles}, {"calibrations", calibrations},
+           {"ui_scale", finiteOr0(s.uiScale)}, {"ui_theme", s.uiTheme}, {"ui_density", s.uiDensity}, {"idle_fps", s.idleFps}, {"theme_from_profile", s.themeFromProfile}, {"active_profile", s.activeProfile}, {"profiles", profiles}, {"calibrations", calibrations},
            {"bindings_view", {{"group_by", s.bindingsGroupBy == BindingsGroupBy::Device ? "device" : s.bindingsGroupBy == BindingsGroupBy::InputType ? "type" : s.bindingsGroupBy == BindingsGroupBy::Custom ? "custom" : "none"}, {"auto_sort", s.bindingsAutoSort}}},
            {"haptics", {{"enabled", s.haptics.enabled}, {"master", finiteOr0(s.haptics.master)}, {"rules", rules}, {"devices", devices}}}};
     if (!s.disabledPlugins.empty() || !s.pluginSettings.empty()) {  // left out when there is nothing: files without plugins stay as before
@@ -819,10 +856,11 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
         const desktop::FcuConfig& c = s.fcu;
         json buttons = json::object();
         for (const auto& [id, fn] : c.buttons) buttons[id] = fn;
-        j["fcu"] = json{{"flight_off", c.flightOff}, {"flight_displays", c.flightDisplays},
+        j["fcu"] = json{{"flight_off", c.flightOff}, {"flight_displays", c.flightDisplays}, {"aircraft_lighting", c.aircraftLighting},
                         {"spd_shows", c.spdShows}, {"hdg_shows", c.hdgShows}, {"alt_shows", c.altShows}, {"vs_shows", c.vsShows},
                         {"spd_knob", c.spdKnob}, {"hdg_knob", c.hdgKnob}, {"alt_knob", c.altKnob}, {"vs_knob", c.vsKnob},
-                        {"buttons", std::move(buttons)}, {"follow_mcdu", c.followMcdu},
+                        {"buttons", std::move(buttons)}, {"ping_host", c.pingHost}, {"output_lit", c.outputLit},
+                        {"output_unlit", c.outputUnlit}, {"voice_db", c.voiceDb}, {"voice_source", c.voiceSource}, {"follow_mcdu", c.followMcdu},
                         {"backlight_offset", c.backlightOffset}, {"screen_offset", c.screenOffset}, {"lights_offset", c.lightsOffset},
                         {"backlight_percent", c.backlightPercent}, {"screen_percent", c.screenPercent}, {"lights_percent", c.lightsPercent},
                         {"switch_button", c.switchButton}, {"switch_hold", c.switchHold}};

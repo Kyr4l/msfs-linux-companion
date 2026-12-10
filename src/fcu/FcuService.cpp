@@ -104,6 +104,16 @@ void FcuService::setSim(const SimState& sim) {
     wake();
 }
 
+void FcuService::setMapping(const Readings& readings, uint32_t boundButtons) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (readings == readings_ && boundButtons == bound_) return;
+        readings_ = readings;
+        bound_ = boundButtons;
+    }
+    wake();
+}
+
 void FcuService::setPanelOpen(bool open) {
     {
         std::lock_guard<std::mutex> lock(m_);
@@ -111,6 +121,16 @@ void FcuService::setPanelOpen(bool open) {
         panelOpen_ = open;
     }
     updateThread();
+}
+
+void FcuService::setApp(const std::string& owner, const std::optional<AppView>& view) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (view == app_ && owner == appOwner_) return;
+        app_ = view;
+        appOwner_ = owner;
+    }
+    wake();
 }
 
 void FcuService::pressButton(Button b) {
@@ -258,10 +278,10 @@ void FcuService::onButtons(uint32_t bits, Clock::time_point now) {
             }
         }
         if (b == Button::Alt100 || b == Button::Alt1000) {  // the switch's new position
-            if (pressed) act(b, true);
+            act(b, pressed);
             continue;
         }
-        if (active_.active && active_cfg_.switchButton == buttonId(b)) {
+        if (active_.active && !activeApp_ && active_cfg_.switchButton == buttonId(b)) {
             if (!active_cfg_.switchHold) {
                 if (pressed) {
                     desktopInSim_ = !desktopInSim_;
@@ -275,23 +295,34 @@ void FcuService::onButtons(uint32_t bits, Clock::time_point now) {
                 switchDownAt_ = now;
             } else if (switchDown_) {
                 switchDown_ = false;
-                if (!switchUsed_) act(b, true);
+                if (!switchUsed_) act(b, true), act(b, false);
             }
             continue;
         }
-        if (pressed) act(b, true);
+        act(b, pressed);
     }
 }
 
 void FcuService::act(Button b, bool pressed) {
-    if (!pressed) return;
+    if (activeApp_) {  // every press but the 100 / 1000 switch goes to the owner of the MCDU's screen
+        if (pressed && b != Button::Alt100 && b != Button::Alt1000 && hooks_.appPress) hooks_.appPress(b);
+        nextRefresh_ = Clock::time_point{};
+        return;
+    }
     if (simOwns()) {
+        if (hooks_.input) hooks_.input(b, pressed);
+        if (activeBound_ & bit(b)) {  // the profile's binding acts instead
+            nextRefresh_ = Clock::time_point{};
+            return;
+        }
+        if (!pressed) return;
         if (std::find(active_cfg_.flightOff.begin(), active_cfg_.flightOff.end(), buttonId(b)) != active_cfg_.flightOff.end()) return;
         const std::string code = actionCode(active_.kind, b, alt1000_);
         if (!code.empty() && hooks_.fireCode) hooks_.fireCode(code);
         nextRefresh_ = Clock::time_point{};
         return;
     }
+    if (!pressed) return;
     desktopPress(b);
     nextRefresh_ = Clock::time_point{};
 }
@@ -324,6 +355,15 @@ void FcuService::desktopPress(Button b) {
         nextAudio_ = Clock::time_point{};
     } else if (fn == "timer") {
         timerToggle();
+    } else if (fn == "voice") {  // the TX lamp's button mutes its microphone, as Mute mic
+        audio_.toggleMic(active_cfg_.voiceSource);
+        nextAudio_ = Clock::time_point{};
+    } else if (fn == "output") {
+        const std::string& to = outputNow_ == active_cfg_.outputLit ? active_cfg_.outputUnlit : active_cfg_.outputLit;
+        if (!to.empty() && audio_.switchOutput(to)) outputNow_ = to;
+        nextOutput_ = Clock::now() + kSourceInterval;
+    } else if (fn == "progress") {
+        progressDone_ = false;
     } else if (fn == "play_pause" || fn == "next" || fn == "previous") {
         media_.command(fn == "next" ? desktop::MediaCommand::Next : fn == "previous" ? desktop::MediaCommand::Previous : desktop::MediaCommand::PlayPause);
         mediaOpen_ = true;
@@ -375,7 +415,11 @@ void FcuService::readDesktopSources(Clock::time_point now) {
     auto shows = [&](const char* what) {
         return active_cfg_.spdShows == what || active_cfg_.hdgShows == what || active_cfg_.altShows == what || active_cfg_.vsShows == what;
     };
-    const bool system = !simOwns() && (shows("cpu") || shows("cpu_temp") || shows("gpu") || shows("gpu_temp") || shows("ram"));
+    auto button = [&](const char* fn) {
+        return std::any_of(active_cfg_.buttons.begin(), active_cfg_.buttons.end(), [&](const auto& p) { return p.second == fn; });
+    };
+    const bool desk = !simOwns();
+    const bool system = desk && (shows("cpu") || shows("cpu_temp") || shows("gpu") || shows("gpu_temp") || shows("ram") || shows("net_down") || shows("net_up"));
     if (system && now >= nextSample_) {
         sample_ = systemInfo_.read();
         systemHeld_ = true;
@@ -384,6 +428,38 @@ void FcuService::readDesktopSources(Clock::time_point now) {
         systemInfo_.release();  // lets the graphics card sleep again
         systemHeld_ = false;
         sample_ = {};
+    }
+    pinger_.setHost(desk && shows("ping") ? active_cfg_.pingHost : std::string());
+    if (desk && button("output")) {
+        if (now >= nextOutput_) outputNow_ = audio_.defaultOutput(), nextOutput_ = now + kSourceInterval;
+    } else {
+        outputNow_.clear();
+        nextOutput_ = Clock::time_point{};
+    }
+    if (desk && button("voice")) {
+        talking_ = voice_.update(now, active_cfg_.voiceDb, active_cfg_.voiceSource);
+        voiceOn_ = true;
+    } else if (voiceOn_) {
+        voice_.stop();  // the microphone is let go at once
+        voiceOn_ = talking_ = false;
+    }
+    const bool progress = desk && (shows("progress") || button("progress"));
+    progress_.setWanted(progress);
+    if (progress) {
+        progress_.process();
+        tasks_ = progress_.tracker().tasks(now);
+        std::map<std::string, int> seen;
+        for (const auto& t : tasks_) {
+            const auto was = lastTasks_.find(t.key);
+            if (t.percent >= 100 && was != lastTasks_.end() && was->second < 100) progressDone_ = true;
+            seen[t.key] = t.percent;
+        }
+        for (const auto& [key, percent] : lastTasks_)
+            if (percent >= 0 && percent < 100 && !seen.count(key)) progressDone_ = true;  // ended without saying 100
+        lastTasks_ = std::move(seen);
+    } else {
+        tasks_.clear();
+        lastTasks_.clear();
     }
     bool audio = false;
     for (const auto& [id, fn] : active_cfg_.buttons) audio = audio || fn == "mic" || fn == "deafen";
@@ -402,7 +478,13 @@ std::string FcuService::desktopValue(const std::string& what, size_t width, Cloc
     auto number = [&](long v) {
         if (v < 0) return std::string(width, '-');
         std::snprintf(buf, sizeof buf, "%ld", v);
-        return std::string(buf);
+        return std::strlen(buf) > width ? std::string(width, '9') : std::string(buf);  // the display would cut its first digits
+    };
+    // KB/s, or MB/s when that does not fit
+    auto speed = [&](double bytes) {
+        if (bytes < 0) return number(-1);
+        const long kb = std::lround(bytes / 1000);
+        return std::to_string(kb).size() <= width ? number(kb) : number(std::lround(bytes / 1e6));
     };
     const mcdu::GpuSample* gpu = nullptr;
     for (const auto& g : sample_.gpus)
@@ -411,6 +493,10 @@ std::string FcuService::desktopValue(const std::string& what, size_t width, Cloc
     if (what == "cpu_temp") return number(sample_.cpuTempC);
     if (what == "gpu") return number(gpu ? gpu->loadPercent : -1);
     if (what == "gpu_temp") return number(gpu ? gpu->tempC : -1);
+    if (what == "ping") return number(pinger_.latencyMs());
+    if (what == "net_down") return speed(sample_.downBytesPerSecond);
+    if (what == "net_up") return speed(sample_.upBytesPerSecond);
+    if (what == "progress") return tasks_.empty() ? std::string() : number(std::min(tasks_.front().percent, 100));
     if (what == "ram") return number(sample_.memTotalGb > 0 ? std::lround(100.0 * sample_.memUsedGb / sample_.memTotalGb) : -1);
     if (what == "clock") {
         const std::time_t t = std::time(nullptr);
@@ -449,10 +535,32 @@ Lamps FcuService::desktopLamps(Clock::time_point now) {
         if (fn == "mic") return audioState_.available && audioState_.micMuted;
         if (fn == "deafen") return audioState_.available && audioState_.soundMuted;
         if (fn == "timer") return timerRunning_ || (timerDone_ && blink);
+        if (fn == "voice") return talking_;
+        if (fn == "output") return !outputNow_.empty() && outputNow_ == active_cfg_.outputLit;
+        if (fn == "progress") return progressDone_ ? blink : !tasks_.empty();  // lit while a task runs, flashes once one ended
         return false;
     };
     Lamps l;
     l.loc = lit("loc"), l.ap1 = lit("ap1"), l.ap2 = lit("ap2"), l.athr = lit("athr"), l.exped = lit("exped"), l.appr = lit("appr");
+    return l;
+}
+
+Display FcuService::appDisplay(const AppView& v) const {
+    Display d;  // no labels: they would say SPD or ALT over something else
+    d.spd = appText(v.spd, 3);
+    d.hdg = appText(v.hdg, 3);
+    d.alt = appText(v.alt, 5);
+    d.vs = appText(v.vs, 4);
+    d.vsPlus = v.vsSign > 0;
+    d.vsMinus = v.vsSign < 0;
+    return d;
+}
+
+Lamps FcuService::appLamps(const AppView& v, Clock::time_point now) const {
+    const bool blink = (std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() / 250) % 2;
+    const auto lit = [&](uint8_t bit) { return (v.lamps & bit) != 0 || ((v.flash & bit) != 0 && blink); };
+    Lamps l;
+    l.loc = lit(kLampLoc), l.ap1 = lit(kLampAp1), l.ap2 = lit(kLampAp2), l.athr = lit(kLampAthr), l.exped = lit(kLampExped), l.appr = lit(kLampAppr);
     return l;
 }
 
@@ -491,6 +599,7 @@ void FcuService::sendLevels(bool force) {
         levels_[1] = std::clamp(active_cfg_.screenPercent, 0, 100);
         levels_[2] = std::clamp(active_cfg_.lightsPercent, 0, 100);
     }
+    for (int i = 0; i < 3; ++i) levels_[i] = static_cast<int>(std::lround(levels_[i] * std::clamp(scale_[i], 0.0, 1.0)));
     if (fd_ < 0) return;
     const Led ids[3] = {Led::Backlight, Led::Screen, Led::Lights};
     for (int i = 0; i < 3; ++i) {
@@ -511,16 +620,35 @@ void FcuService::refresh(Clock::time_point now) {
     if (timerDone_ && now - timerDoneAt_ > kTimerDoneFor) timerDone_ = false, timerLeft_ = timerSet_;
 
     std::vector<std::string> want;
-    if (simOwns() && active_cfg_.flightDisplays) want = watchedCodes(active_.kind);
+    const bool lighting = simOwns() && active_cfg_.flightDisplays && active_cfg_.aircraftLighting;
+    if (simOwns() && active_cfg_.flightDisplays) {
+        want = watchedCodes(active_.kind);
+        if (lighting)
+            for (const std::string& c : lightingCodes(active_.kind)) want.push_back(c);
+        for (const auto& [part, r] : activeReadings_)
+            if (const std::string src = r.source(); !src.empty() && std::find(want.begin(), want.end(), src) == want.end()) want.push_back(src);
+    }
     if (want != watched_) {
         if (hooks_.watchCodes) hooks_.watchCodes(want);
         watched_ = want;
     }
     readDesktopSources(now);
-    if (simOwns()) {
+    if (activeApp_) {
+        shown_ = appDisplay(*activeApp_);
+        lamps_ = appLamps(*activeApp_, now);
+    } else if (simOwns()) {
         if (active_cfg_.flightDisplays && hooks_.readCode) {
             shown_ = aircraftDisplay(active_.kind, hooks_.readCode);
             lamps_ = aircraftLamps(active_.kind, hooks_.readCode);
+            applyReadings(activeReadings_, shown_, lamps_, hooks_.readCode);
+            const AircraftLighting l = lighting ? aircraftLighting(active_.kind, hooks_.readCode) : AircraftLighting{};
+            if (l.test) {
+                shown_ = testDisplay();
+                lamps_ = Lamps{true, true, true, true, true, true};
+            } else if (!l.digits) {
+                shown_ = {};
+            }
+            scale_[0] = l.backlight, scale_[1] = l.screen, scale_[2] = l.lamps;
         } else {
             shown_ = {};
             lamps_ = {};
@@ -529,10 +657,11 @@ void FcuService::refresh(Clock::time_point now) {
         shown_ = desktopDisplay(now);
         lamps_ = desktopLamps(now);
     }
+    if (!lighting) scale_[0] = scale_[1] = scale_[2] = 1;
     sendDisplay(shown_, false);
     sendLamps(lamps_, false);
     sendLevels(false);
-    nextRefresh_ = now + (simOwns() ? kSimRefresh : kDesktopRefresh);
+    nextRefresh_ = now + (activeApp_ && activeApp_->flash ? std::chrono::milliseconds(250) : simOwns() ? kSimRefresh : kDesktopRefresh);
 }
 
 void FcuService::blank() {
@@ -570,6 +699,18 @@ void FcuService::run() {
                 active_ = sim_;
                 nextRefresh_ = Clock::time_point{};
             }
+            if (app_ != activeApp_ || appOwner_ != activeAppOwner_) {
+                if (app_ && appOwner_ != activeAppOwner_) LOG_INFO("FCU: %s has it", appOwner_.c_str());
+                else if (!app_ && activeApp_) LOG_INFO("FCU: %s gave it back", activeAppOwner_.c_str());
+                activeApp_ = app_;
+                activeAppOwner_ = appOwner_;
+                nextRefresh_ = Clock::time_point{};
+            }
+            if (!(readings_ == activeReadings_) || bound_ != activeBound_) {
+                activeReadings_ = readings_;
+                activeBound_ = bound_;
+                nextRefresh_ = Clock::time_point{};
+            }
             wanted = wantedPath_;
             clicks.swap(clicks_);
             if (binding_ && now - bindingSince_ > kBindTimeout) binding_ = false, status_.binding = false;
@@ -582,6 +723,7 @@ void FcuService::run() {
         for (Button b : clicks) {
             if (b == Button::Alt100 || b == Button::Alt1000) alt1000_ = b == Button::Alt1000;
             act(b, true);
+            act(b, false);  // a click is a press and a release (a binding's release actions)
         }
         if (switchDown_ && !switchUsed_ && now - switchDownAt_ >= kSwitchHold) {
             switchUsed_ = true;
@@ -594,7 +736,7 @@ void FcuService::run() {
             std::lock_guard<std::mutex> lock(m_);
             status_.simOwns = simOwns();
             status_.desktopInSim = active_.active && desktopInSim_;
-            status_.owner = simOwns() ? "MSFS" : "Desktop";
+            status_.owner = activeApp_ ? activeAppOwner_ : simOwns() ? "MSFS" : "Desktop";
             status_.aircraft = active_.aircraft;
             status_.kind = active_.kind;
             status_.productId = productId_;
@@ -605,6 +747,7 @@ void FcuService::run() {
             const auto left = timerRunning_ ? std::chrono::ceil<std::chrono::seconds>(timerEnd_ - Clock::now()).count() : timerLeft_;
             status_.timerRunning = timerRunning_, status_.timerDone = timerDone_, status_.timerSeconds = static_cast<int>(std::max<long>(left, 0));
             status_.buttonsDown = bitsValid_ ? bits_ : 0;
+            status_.voiceDb = voiceOn_ ? static_cast<int>(std::lround(voice_.levelDb())) : -120;
         }
 
         pollfd pfds[2];
@@ -633,6 +776,9 @@ void FcuService::run() {
     watched_.clear();
     if (systemHeld_) systemInfo_.release(), systemHeld_ = false;
     if (mediaOpen_) media_.close(), mediaOpen_ = false;
+    pinger_.setHost({});
+    voice_.stop(), voiceOn_ = talking_ = false;
+    progress_.setWanted(false);
     std::lock_guard<std::mutex> lock(m_);
     status_.running = false;
     LOG_INFO("FCU: stopped");

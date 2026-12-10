@@ -37,6 +37,14 @@ void AppContext::pushProfileToEngine() {
         engine.setCalibrations(settings.calibrations);
         engine.setProfile(std::make_shared<Profile>(settings.ensureActive()));
     }
+    if (desktop) {  // the FCU: the profile's own readings, and the buttons its bindings take over
+        const Profile& p = settings.ensureActive();
+        uint32_t bound = 0;
+        for (const auto& b : p.bindings)
+            if (b.enabled && b.input.device == fcu::kInputDevice && b.input.kind == input::InputKind::Button && b.input.code >= 0 && b.input.code < fcu::kButtonCount)
+                bound |= 1u << static_cast<unsigned>(b.input.code);
+        desktop->fcu().setMapping(p.fcuReadings, bound);
+    }
     refreshWatches();
     pushLights();
 }

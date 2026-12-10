@@ -13,7 +13,7 @@ Open it with **MCDU MENU > LEAGUE**. When a game of yours starts, the MCDU switc
 | Key | Page |
 |---|---|
 | INIT | Home: your rank, today's games, links to every page |
-| F-PLN | Allies / enemies: champion, rank, win rate, mastery on the champion, tags (HOT, 1ST, OTP, DUO, LOW, VET). L1-L5 rank page, R1-R5 recent games |
+| F-PLN | Allies / enemies in role order (TOP JGL MID ADC SUP, guessed: Riot's live game has no roles): champion, rank, win rate, mastery on the champion, tags, most important first (premade groups DUO / TRIO / PRE4 / PRE5, DUO1 and DUO2 when a team has two; then 1ST, LOW, HOT, OTP, VET). After the champion, as chosen in Settings › League of Legends › Champion line: a second tag (default), the last 5 games, games on the champion of the last 10, or KDA on the champion. L1-L5 rank page, R1-R5 recent games |
 | PROG | The live game: queue, clock, average rank, win rate and mastery of each team, bans. PROG again (or ↑ ↓): matchups, your record on your champion against each enemy and with each ally |
 | DIR | Players: your last game's allies and enemies, who you played with most in your last 20 games, the last 5 profiles you opened; ↑ ↓ switch lists, L1-L5 open a profile |
 | DATA | Every game kept (your whole history): ↑↓ a page, ←→ ten pages; L1-L5 opens the scoreboard, where L1-L5 / R1-R5 open a player |
@@ -33,6 +33,31 @@ games only (no ARAM or Arena).
 Nothing is typed on the MCDU: most Riot IDs have letters it has no key for. A player's profile has **WATCH>** (R1), which adds them
 to the watch list or takes them off. Any other player: **Settings > League of Legends > Find a player**, type the Riot ID with
 any characters, then **Show on MCDU** or **Add to watch list**.
+
+### On the FCU
+
+With a WINCTRL FCU plugged in, it follows the LEAGUE pages:
+
+| | In game | Between games |
+|---|---|---|
+| SPD | your team's average win rate | your LP |
+| HDG | the enemies' average win rate | today's wins-losses (`3-1`; the wins alone past 3 characters) |
+| ALT | | the season's wins-losses (`41-37`; the win rate past 5 characters) |
+| V/S | today's LP, with its sign | today's LP, with its sign |
+
+| Button | Press | Lamp |
+|---|---|---|
+| AP1 | GAME | you are in a game |
+| LOC | ENEMIES | an enemy premade group |
+| APPR | MATCHUPS | an enemy one-trick |
+| AP2 | WATCH | a watched player is in a game |
+| A/THR | UPDATE | flashes while Riot asks to wait |
+| EXPED | LP | 3 losses in a row |
+
+HDG knob: ↑ ↓ (push: back, L6). ALT knob: ← →.
+
+The bottom line shows messages (RIOT LIMIT, WAITING, HISTORY 12/40, ...). As on an Airbus MCDU, **CLR** clears the one shown;
+it comes back only if its cause ends and starts again.
 
 The MCDU draws only ASCII and a few signs. Accented Latin letters lose their accents (`É` shows `E`); other letters, such as
 Korean or Cyrillic names, show as squares (☐).
@@ -110,6 +135,10 @@ In the plugin's data folder (`~/.local/state/msfs-linux-companion/plugins/league
 
 ## Limits
 
+* Roles and premades are guessed. Roles: Smite is always the jungler. Then the role each champion is played in, counted in every
+  game of your kept history (the other nine players), then each player's recent positions (above all on the champion played now).
+  The other spells only break a tie: Ignite goes anywhere, top laners take Ghost or Ignite as often as Teleport.
+  Premades: teammates in at least 2 of either player's 10 recent games; two players who met by chance twice look the same.
 * Riot's limits for personal keys are 20 requests a second and 100 every 2 minutes. The plugin stays under both and fills a game
   in order: ranks and mastery of everyone first, recent games after. A full game takes a minute or two with a fresh cache.
 * A game shows once it has started: Riot's API has no champion select.

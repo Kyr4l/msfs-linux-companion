@@ -51,7 +51,8 @@ DesktopService::DesktopService(sim::SimBridge& bridge, app::Engine& engine, hapt
           [this](const std::vector<std::string>& codes) { bridge_.watchLVars(codes, "mcdu-avionics"); },
           [this](const std::string& code) { return bridge_.lvarValue(code); },
           [this](bool on) { bridge_.setWaypointsWanted(on); },
-          [this] { return bridge_.waypoints(); }}),
+          [this] { return bridge_.waypoints(); },
+          [this](const std::string& owner, const std::optional<fcu::AppView>& view) { fcu_.setApp(owner, view); }}),
       fcu_(fcu::FcuService::Hooks{
           [this](const std::string& code) {
               app::Action a;
@@ -62,7 +63,11 @@ DesktopService::DesktopService(sim::SimBridge& bridge, app::Engine& engine, hapt
           [this](const std::vector<std::string>& codes) { bridge_.watchLVars(codes, "fcu"); },
           [this](const std::string& code) { return bridge_.lvarValue(code); },
           [this](mcdu::Key k) { mcdu_.pressKey(k); },
-          [this] { return fcu::McduLevels{mcduScreen_.load(), mcduKeys_.load(), mcduLeds_.load()}; }}) {
+          [this] { return fcu::McduLevels{mcduScreen_.load(), mcduKeys_.load(), mcduLeds_.load()}; },
+          [this](fcu::Button b, bool pressed) {
+              if (fcuInput_) fcuInput_(b, pressed);
+          },
+          [this](fcu::Button b) { mcdu_.fcuPress(b); }}) {
     mcdu_.setApi(&api_);
     api_.setOnChange([this] { mcdu_.notifyApi(); });
 }

@@ -37,6 +37,8 @@ internal sealed class Pages
     private string toast = "", typed = "";
     private int crewPage, person, orderTarget, zoom = 1, contactPage;
     private bool powerArmed, warned;
+    private bool fcuAllowed;  // the user gave it the companion's "fcu" scope
+    private string fcuSent = "";
 
     public Pages(Link link) => this.link = link;
 
@@ -62,6 +64,12 @@ internal sealed class Pages
         if ((fieldTimer += deltaTime) < FieldEvery) return;
         fieldTimer = 0;
         SendFields(page);
+        if (fcuAllowed)
+        {
+            JsonObject fcu = Fcu.View();
+            string text = fcu.ToJsonString();
+            if (text != fcuSent && link.Send(fcu)) fcuSent = text;
+        }
     }
 
     private void OnMessage(JsonObject m)
@@ -73,10 +81,21 @@ internal sealed class Pages
                 break;
             case "paired":
                 Plugin.Notice("paired", Color.LightGreen);
+                Scopes(m);
                 Start();
                 break;
             case "ok":
+                Scopes(m);
                 Start();
+                break;
+            case "scopes":
+                Scopes(m);
+                break;
+            case "fcu_key":
+                string k = (string)m["k"] ?? "";
+                if (k == "EXPED") Show("security");  // the alarm lamp: what and where
+                else if (Fcu.Press(k) is { } why) Say(why);
+                fieldTimer = 1f;
                 break;
             case "denied":
                 Plugin.Notice("access refused", Color.Orange);
@@ -90,6 +109,7 @@ internal sealed class Pages
             case "shown":
                 shown = true;
                 sent.Clear();
+                fcuSent = "";
                 fieldTimer = sonarTimer = 1f;  // everything at once
                 break;
             case "hidden":
@@ -103,6 +123,13 @@ internal sealed class Pages
                 Plugin.Log("companion: " + (string)m["msg"]);
                 break;
         }
+    }
+
+    private void Scopes(JsonObject m)
+    {
+        bool allowed = m["scopes"] is JsonArray a && a.Any(s => (string)s == "fcu");
+        if (allowed != fcuAllowed) fcuSent = "";
+        fcuAllowed = allowed;
     }
 
     private void Start()

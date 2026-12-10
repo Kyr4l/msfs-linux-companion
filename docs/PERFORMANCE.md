@@ -25,8 +25,8 @@ What changed, and why it matters to the sim:
 * **A closed sim costs nothing.** When the configured port does not answer, the tool looks for the simulator's own (`wineserver`)
   sockets and tries only those; with no Wine process it tries nothing (it used to handshake with every local service, every few
   seconds, waiting up to 700 ms on each). Retries slow from 3 s to 10 s after ten failures.
-* **The window is the least important thread.** It draws about four frames a second when nothing happens, at full rate only while you
-  interact (and for a second after), not at all while minimised, and runs at a lower scheduling priority than the input, bridge and
+* **The window is the least important thread.** It draws about four frames a second when nothing happens (Settings ›
+  Appearance › *Idle frame rate*, 1 to 30), at full rate only while you interact (and for a second after), not at all while minimised, and runs at a lower scheduling priority than the input, bridge and
   vibration threads, so the simulator wins when the machine is busy.
 * **Logging does not write on every line:** warnings and errors reach the disk at once, other lines within a quarter of a second.
 

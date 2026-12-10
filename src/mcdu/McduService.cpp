@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Kyr4l
 #include "mcdu/McduService.hpp"
 
+#include "fcu/FcuApp.hpp"
+
 #include "mcdu/ScreenReader.hpp"
 
 #include <algorithm>
@@ -173,6 +175,34 @@ void McduService::pressKey(Key key) {
         if (queuedKeys_.size() < kMaxQueuedKeys) queuedKeys_.push_back(key);
     }
     wake();
+}
+
+void McduService::fcuPress(fcu::Button b) {
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (queuedFcu_.size() < kMaxQueuedKeys) queuedFcu_.push_back(b);
+    }
+    wake();
+}
+
+void McduService::publishFcu(bool visible) {
+    std::optional<fcu::AppView> view;
+    if (visible && owner_ == Owner::App && api_) {
+        view = api_->fcuView(ownerApp_);
+    } else if (auto* fcu = visible ? dynamic_cast<fcu::FcuClient*>(ownerPages()) : nullptr) {
+        fcu::AppView v;
+        if (fcu->fcuView(v)) view = v;
+    }
+    std::string owner;
+    if (view) {
+        std::lock_guard<std::mutex> lock(m_);
+        owner = status_.owner;
+    }
+    if (fcuSentValid_ && view == fcuSent_ && owner == fcuOwnerSent_) return;
+    fcuSent_ = view;
+    fcuOwnerSent_ = owner;
+    fcuSentValid_ = true;
+    if (hooks_.fcuView) hooks_.fcuView(owner, view);
 }
 
 void McduService::bindKey(bool on) {
@@ -1111,11 +1141,13 @@ void McduService::run() {
         const auto now = Clock::now();
         std::string wanted;
         std::deque<Key> keys;
+        std::deque<fcu::Button> fcuPresses;
         bool reconfigure = false, simChanged = false;
         {
             std::lock_guard<std::mutex> lock(m_);
             wanted = wantedPath_;
             keys.swap(queuedKeys_);
+            fcuPresses.swap(queuedFcu_);
             if (cfgChanged_) {
                 // set anew on the MCDU page: the screen shows exactly that
                 if (active_.autoBrightness != cfg_.autoBrightness || active_.screenPercent != cfg_.screenPercent || active_.autoScreen != cfg_.autoScreen) brightnessOffset_ = 0;
@@ -1221,6 +1253,14 @@ void McduService::run() {
             if (switchable() && switch_.is(k) && keyIsFree(k)) cycleOwner();
             else handleKey(k);
         }
+        for (fcu::Button b : fcuPresses) {  // the FCU, given to the owner of the screen by publishFcu()
+            if (menuOpen_ || (prompt_ && owner_ != Owner::Sim)) continue;
+            if (owner_ == Owner::App && api_) api_->sendFcu(ownerApp_, b);
+            else if (auto* fcu = dynamic_cast<fcu::FcuClient*>(ownerPages())) fcu->onFcu(b);
+            nextRefresh_ = Clock::time_point{};
+            lastKey_ = now;  // someone is there: the screen stays awake
+            sleeping_ = false;
+        }
         // the switch key held long enough
         if (switch_.tick(now) == SwitchKey::Action::Toggle) cycleOwner();
         typingStep(now);
@@ -1261,6 +1301,7 @@ void McduService::run() {
 
         if (now >= nextRefresh_) {
             renderScreen(now);
+            publishFcu(fd_ >= 0 || panelOpen);
             applyLights(false);
             const bool own = !simOwns() && owner_ != Owner::App && owner_ != Owner::Plugin && !menuOpen_ && !(prompt_ && owner_ != Owner::Sim);  // the desktop pages
             const bool plugin = ownerPages() && !menuOpen_ && !(prompt_ && owner_ != Owner::Sim);
@@ -1351,6 +1392,7 @@ void McduService::run() {
     {
         std::lock_guard<std::mutex> apps(appsMutex_);  // removeApp() may be forgetting the same pages
         syncShown(false);
+        publishFcu(false);
     }
     owner_ = Owner::Desktop;
     ownerApp_ = 0;

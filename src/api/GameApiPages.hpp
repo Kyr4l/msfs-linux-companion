@@ -10,6 +10,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "fcu/FcuApp.hpp"
 #include "mcdu/McduProtocol.hpp"
 
 namespace lr::api {
@@ -49,6 +50,9 @@ bool parsePage(const nlohmann::json& msg, Page& page, std::string& err);
 // {"t":"set","page":..,"f":{"name":"text" | ["text","colour"], ...}}: the values. False and `err` when malformed.
 bool applyFields(const nlohmann::json& fields, Page& page, std::string& err);
 void renderPage(const Page& page, mcdu::Screen& out);
+// {"t":"fcu","spd":..,"hdg":..,"alt":..,"vs":..,"sign":"+"|"-","lamps":[..],"flash":[..]}, or {"t":"fcu","off":true} (nullopt):
+// what the program shows on the FCU. False and `err` when malformed.
+bool parseFcu(const nlohmann::json& msg, std::optional<fcu::AppView>& out, std::string& err);
 
 // The key's name in the protocol ("L1", "DIR", "A", "CLR" ...); "" for BRT and DIM (the companion's own) and MCDU MENU.
 const char* apiKeyName(mcdu::Key key);

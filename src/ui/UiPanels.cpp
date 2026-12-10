@@ -14,7 +14,9 @@
 #include <utility>
 
 #include <imgui.h>
+#include <imgui_stdlib.h>
 
+#include "desktop/AudioControl.hpp"
 #include "desktop/DesktopService.hpp"
 #include "fcu/FcuAircraft.hpp"
 #include "fcu/FcuProtocol.hpp"
@@ -57,11 +59,12 @@ const fcu::Button kFcuControls[] = {
     fcu::Button::HdgTrk, fcu::Button::Ap1, fcu::Button::Ap2, fcu::Button::Athr, fcu::Button::Exped, fcu::Button::Metric, fcu::Button::Appr};
 
 int fcuChanges(const desktop::FcuConfig& a, const desktop::FcuConfig& b) {
-    int n = (a.flightDisplays != b.flightDisplays) + (a.spdShows != b.spdShows) + (a.hdgShows != b.hdgShows) + (a.altShows != b.altShows) +
+    int n = (a.flightDisplays != b.flightDisplays) + (a.aircraftLighting != b.aircraftLighting) + (a.spdShows != b.spdShows) + (a.hdgShows != b.hdgShows) + (a.altShows != b.altShows) +
             (a.vsShows != b.vsShows) + (a.spdKnob != b.spdKnob) + (a.hdgKnob != b.hdgKnob) + (a.altKnob != b.altKnob) + (a.vsKnob != b.vsKnob) +
             (a.followMcdu != b.followMcdu) + (a.backlightOffset != b.backlightOffset) + (a.screenOffset != b.screenOffset) +
             (a.lightsOffset != b.lightsOffset) + (a.backlightPercent != b.backlightPercent) + (a.screenPercent != b.screenPercent) +
-            (a.lightsPercent != b.lightsPercent) + (a.switchButton != b.switchButton) + (a.switchHold != b.switchHold);
+            (a.lightsPercent != b.lightsPercent) + (a.switchButton != b.switchButton) + (a.switchHold != b.switchHold) +
+            (a.pingHost != b.pingHost) + (a.outputLit != b.outputLit) + (a.outputUnlit != b.outputUnlit) + (a.voiceDb != b.voiceDb) + (a.voiceSource != b.voiceSource);
     for (fcu::Button bt : kFcuButtons) n += a.buttonFunction(fcu::buttonId(bt)) != b.buttonFunction(fcu::buttonId(bt));
     for (fcu::Button bt : kFcuControls) {
         const std::string id = fcu::buttonId(bt);
@@ -117,10 +120,35 @@ std::string shownText(const std::string& s) {
 
 const std::pair<const char*, const char*> kShows[] = {{"none", "None"}, {"cpu", "CPU load"}, {"cpu_temp", "CPU temperature"},
                                                       {"gpu", "GPU load"}, {"gpu_temp", "GPU temperature"}, {"ram", "Memory"},
-                                                      {"clock", "Clock"}, {"timer", "Timer"}};
+                                                      {"clock", "Clock"}, {"timer", "Timer"}, {"ping", "Ping"},
+                                                      {"net_down", "Download"}, {"net_up", "Upload"}, {"progress", "Progress"}};
 const std::pair<const char*, const char*> kKnobs[] = {{"none", "None"}, {"timer", "Timer"}, {"mcdu_scroll", "Scroll MCDU"}};
 const std::pair<const char*, const char*> kButtonFns[] = {{"none", "None"}, {"mic", "Mute mic"}, {"deafen", "Deafen"}, {"timer", "Timer"},
-                                                          {"play_pause", "Play/Pause"}, {"next", "Next track"}, {"previous", "Previous track"}};
+                                                          {"play_pause", "Play/Pause"}, {"next", "Next track"}, {"previous", "Previous track"},
+                                                          {"output", "Audio output"}, {"voice", "Voice (TX)"}, {"progress", "Progress"}};
+
+// The sound outputs for "Audio output", asked of the sound server when a list opens (at most every 3 s): the UI thread waits for pactl
+struct OutputList {
+    bool inputs = false;  // the microphones instead
+    std::vector<desktop::AudioOutput> list;
+    double at = -100;
+    void refresh() {
+        if (ImGui::GetTime() - at < 3) return;
+        list = inputs ? desktop::AudioControl().inputs() : desktop::AudioControl().outputs();
+        at = ImGui::GetTime();
+    }
+    std::string label(const std::string& name) const {
+        if (name.empty()) return inputs ? "Default" : "None";
+        for (const auto& o : list)
+            if (o.name == name) return o.description;
+        return name;
+    }
+};
+OutputList gOutputs, gInputs = [] {
+    OutputList l;
+    l.inputs = true;
+    return l;
+}();
 
 }  // namespace
 
@@ -148,7 +176,8 @@ void Ui::drawPanelsTab() {
         if (fcuDraft_ == fcuBase_) fcuDraft_ = ctx_.settings.fcu;
         fcuBase_ = ctx_.settings.fcu;
     }
-    const int changes = mcduChanges(mcduDraft_, mcduBase_) + fcuChanges(fcuDraft_, fcuBase_);
+    syncFcuMapping();
+    const int changes = mcduChanges(mcduDraft_, mcduBase_) + fcuChanges(fcuDraft_, fcuBase_) + fcuMappingChanges();
     if (!panelsPreview_ && changes) previewPanels();  // back on the page: the edits are shown again
 
     const bool mcduThere = ctx_.desktop->mcdu().status().deviceOpen, fcuThere = ctx_.desktop->fcu().status().deviceOpen;
@@ -164,6 +193,7 @@ void Ui::drawPanelsTab() {
         case 1:
             ctx_.settings.mcdu = mcduBase_ = mcduDraft_;
             ctx_.settings.fcu = fcuBase_ = fcuDraft_;
+            saveFcuMapping();
             ctx_.pushDesktopConfig();
             ctx_.save();
             panelsPreview_ = false;
@@ -171,6 +201,7 @@ void Ui::drawPanelsTab() {
         case -1:
             mcduDraft_ = mcduBase_;
             fcuDraft_ = fcuBase_;
+            revertFcuMapping();
             ctx_.pushDesktopConfig();
             panelsPreview_ = false;
             break;
@@ -247,16 +278,50 @@ void Ui::drawFcuPicture(float width) {
 
     const ImVec2 cursor = ImGui::GetCursorPos();
     auto held = [&](fcu::Button b) { return (st.buttonsDown >> static_cast<unsigned>(b)) & 1u; };
+    // On the Mapping tab a click selects the part instead of pressing it; the selected part has an accent frame, the parts the
+    // profile sets a thin one.
+    const bool pick = fcuPickMode_;
+    auto partSet = [&](const std::string& part) {
+        if (fcuReadDraft_.count(part)) return true;
+        fcu::Button b{};
+        if (!fcu::buttonFromId(part, b)) return false;
+        for (const auto& bd : fcuBindDraft_)
+            if (bd.input.code == static_cast<int>(b)) return true;
+        return false;
+    };
+    auto frame = [&](ImVec2 a, ImVec2 b, bool selected, bool set, float rounding) {
+        if (!pick || !(selected || set)) return;
+        const float m = 3 * k;
+        dl->AddRect(ImVec2(a.x - m, a.y - m), ImVec2(b.x + m, b.y + m), ImGui::GetColorU32(kAccent), rounding + m, 0, selected ? 3 * k : 1.5f * k);
+    };
+    auto press = [&](fcu::Button b, const std::string& part) {
+        if (pick) fcuPart_ = part;
+        else svc.pressButton(b);
+    };
+    if (pick) {  // the four displays
+        static const std::pair<const char*, float> kWindows[] = {{"spd", 96}, {"hdg", 228}, {"alt", 512}, {"vs", 648}};
+        for (const auto& [part, x] : kWindows) {
+            const float w = std::string(part) == "alt" ? 120 : 112;
+            const ImVec2 a = at(x, 28), b = at(x + w, 82);
+            ImGui::SetCursorScreenPos(a);
+            ImGui::PushID(part);
+            if (ImGui::InvisibleButton("display", ImVec2(b.x - a.x, b.y - a.y))) fcuPart_ = part;
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s display", fcu::partLabel(part));
+            ImGui::PopID();
+            frame(a, b, fcuPart_ == part, partSet(part), 2 * k);
+        }
+    }
     // the square buttons with their lamps
     for (const FcuRect& r : kFcuSquare) {
         const ImVec2 a = at(r.x, r.y), b = at(r.x + r.w, r.y + r.h);
         ImGui::SetCursorScreenPos(a);
         ImGui::PushID(static_cast<int>(r.button));
-        if (ImGui::InvisibleButton("sq", ImVec2(b.x - a.x, b.y - a.y))) svc.pressButton(r.button);
+        if (ImGui::InvisibleButton("sq", ImVec2(b.x - a.x, b.y - a.y))) press(r.button, fcu::buttonId(r.button));
         const bool down = ImGui::IsItemActive() || held(r.button), hovered = ImGui::IsItemHovered();
         ImGui::PopID();
         dl->AddRectFilled(a, b, down ? IM_COL32(48, 54, 60, 255) : hovered ? IM_COL32(34, 38, 43, 255) : IM_COL32(21, 24, 27, 255), 3 * k);
         dl->AddRect(a, b, IM_COL32(10, 11, 12, 255), 3 * k, 0, 2 * k);
+        frame(a, b, fcuPart_ == fcu::buttonId(r.button), partSet(fcu::buttonId(r.button)), 3 * k);
         const float lampX = r.x + (r.w - 30) * 0.5f;
         dl->AddRectFilled(at(lampX, r.lampY), at(lampX + 30, r.lampY + r.lampH), lampOf(st.lamps, r.button) ? IM_COL32(91, 209, 127, 255) : IM_COL32(42, 48, 56, 255));
         text(11, r.x + r.w * 0.5f, r.y + r.h * 0.5f + 7, white, r.label);
@@ -265,29 +330,49 @@ void Ui::drawFcuPicture(float width) {
     for (const FcuRound& r : kFcuRound) {
         ImGui::SetCursorScreenPos(at(r.x - r.r, r.y - r.r));
         ImGui::PushID(100 + static_cast<int>(r.button));
-        if (ImGui::InvisibleButton("rd", ImVec2(r.r * 2 * k, r.r * 2 * k))) svc.pressButton(r.button);
+        if (ImGui::InvisibleButton("rd", ImVec2(r.r * 2 * k, r.r * 2 * k))) press(r.button, fcu::buttonId(r.button));
         const bool down = ImGui::IsItemActive() || held(r.button), hovered = ImGui::IsItemHovered();
         ImGui::PopID();
         dl->AddCircleFilled(at(r.x, r.y), r.r * k, down ? IM_COL32(48, 54, 60, 255) : hovered ? IM_COL32(30, 34, 38, 255) : IM_COL32(14, 16, 18, 255));
         dl->AddCircle(at(r.x, r.y), r.r * k, IM_COL32(174, 182, 189, 255), 0, 3 * k);
+        frame(at(r.x - r.r, r.y - r.r), at(r.x + r.r, r.y + r.r), fcuPart_ == fcu::buttonId(r.button), partSet(fcu::buttonId(r.button)), r.r * k);
         if (*r.top) text(10, r.x, r.labelY, white, r.top);
         if (*r.bottom) text(10, r.x, r.labelY + 12, white, r.bottom);
     }
-    // the knobs: the wheel turns, a click pushes, a right click pulls
+    // the knobs, as in MSFS: the wheel or a left-button drag turns, a right click pushes, a wheel click pulls
     for (const FcuKnob& kn : kFcuKnobs) {
         ImGui::SetCursorScreenPos(at(kn.x - kn.r, kn.y - kn.r));
         ImGui::PushID(200 + static_cast<int>(kn.push));
-        ImGui::InvisibleButton("knob", ImVec2(kn.r * 2 * k, kn.r * 2 * k), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+        ImGui::InvisibleButton("knob", ImVec2(kn.r * 2 * k, kn.r * 2 * k),
+                               ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
         const bool hovered = ImGui::IsItemHovered();
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) svc.pressButton(kn.push);
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) svc.pressButton(kn.pull);
-        if (ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY) && hovered) {
+        const std::string knobParts[] = {fcu::buttonId(kn.dec), fcu::buttonId(kn.inc), fcu::buttonId(kn.push), fcu::buttonId(kn.pull)};
+        const bool knobSelected = std::find(std::begin(knobParts), std::end(knobParts), fcuPart_) != std::end(knobParts);
+        const bool knobSet = std::any_of(std::begin(knobParts), std::end(knobParts), partSet);
+        if (pick) {  // a click selects the knob's push (its four parts are listed together)
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !knobSelected) fcuPart_ = knobParts[2];
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) fcuPart_ = knobParts[2];
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Middle)) fcuPart_ = knobParts[3];
+            if (hovered) ImGui::SetTooltip("Click: select   Right click: push   Wheel click: pull");
+        } else {
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) svc.pressButton(kn.push);
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Middle)) svc.pressButton(kn.pull);
+        }
+        if (!pick && ImGui::IsItemActive() && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {  // held: moving the mouse turns it, one step per few pixels
+            ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+            if (ImGui::IsItemActivated()) fcuKnobDrag_ = 0;
+            fcuKnobDrag_ += ImGui::GetIO().MouseDelta.x - ImGui::GetIO().MouseDelta.y;
+            const float step = 10 * k + 4;
+            for (; fcuKnobDrag_ >= step; fcuKnobDrag_ -= step) svc.pressButton(kn.inc);
+            for (; fcuKnobDrag_ <= -step; fcuKnobDrag_ += step) svc.pressButton(kn.dec);
+        }
+        if (!pick && ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY) && hovered) {
             const float wheel = ImGui::GetIO().MouseWheel;
             if (wheel > 0) svc.pressButton(kn.inc);
             else if (wheel < 0) svc.pressButton(kn.dec);
         }
-        if (hovered) ImGui::SetTooltip("Wheel: turn   Click: push   Right click: pull");
-        const bool down = ImGui::IsItemActive() || held(kn.push) || held(kn.pull);
+        if (!pick && hovered && !ImGui::IsItemActive()) ImGui::SetTooltip("Wheel or drag: turn   Right click: push   Wheel click: pull");
+        const bool down = (ImGui::IsItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) || held(kn.push) || held(kn.pull);
         ImGui::PopID();
         if (kn.dark) {
             dl->AddCircleFilled(at(kn.x, kn.y), kn.r * k, IM_COL32(23, 25, 27, 255));
@@ -298,6 +383,7 @@ void Ui::drawFcuPicture(float width) {
             dl->AddCircleFilled(at(kn.x - kn.r * 0.2f, kn.y - kn.r * 0.3f), kn.r * 0.55f * k, IM_COL32(240, 243, 246, 90));
             dl->AddCircle(at(kn.x, kn.y), kn.r * k, IM_COL32(201, 130, 47, 255), 0, 3 * k);
         }
+        frame(at(kn.x - kn.r, kn.y - kn.r), at(kn.x + kn.r, kn.y + kn.r), knobSelected, knobSet, kn.r * k);
         if (kn.push == fcu::Button::HdgPush) {  // the blue triangle of the heading knob
             const ImVec2 tri[] = {at(277, 139), at(293, 169), at(261, 169)};
             dl->AddPolyline(tri, 3, IM_COL32(46, 123, 214, 255), ImDrawFlags_Closed, 3 * k);
@@ -315,7 +401,7 @@ void Ui::drawFcuPicture(float width) {
     for (const auto& [b, x, name] : {std::tuple{fcu::Button::Alt100, 541.0f, "100"}, std::tuple{fcu::Button::Alt1000, 597.0f, "1000"}}) {
         ImGui::SetCursorScreenPos(at(x - 16, 108));
         ImGui::PushID(300 + static_cast<int>(b));
-        if (ImGui::InvisibleButton("step", ImVec2(32 * k, 18 * k))) svc.pressButton(b);
+        if (ImGui::InvisibleButton("step", ImVec2(32 * k, 18 * k))) press(b, fcu::buttonId(b));
         ImGui::PopID();
         const bool on = (b == fcu::Button::Alt1000) == alt1000;
         text(10, x, 121, on && st.deviceOpen ? amber : white, name);
@@ -355,7 +441,7 @@ void Ui::drawFcuTab() {
     const ImVec2 room = ImGui::GetContentRegionAvail();
     drawFcuPicture(std::max(fs * 20, std::min({room.x, fs * 46, room.y * 0.36f * kFcuW / kFcuH})));
     ImGui::Spacing();
-    tabRow("fcu_sub", {"Flight", "Desktop", "Brightness", "Mode switch"}, fcuSub_);
+    tabRow("fcu_sub", {"Flight", "Mapping", "Desktop", "Brightness", "Mode switch"}, fcuSub_);
     ImGui::Spacing();
     ImGui::BeginChild("##fcu_settings", ImVec2(0, 0));
 
@@ -390,6 +476,9 @@ void Ui::drawFcuTab() {
         fieldLabel("Show sim data");
         if (toggleSwitch("##fcu_displays", &cfg.flightDisplays)) apply();
         markChanged(cfg.flightDisplays != base.flightDisplays);
+        fieldLabel("Aircraft lighting");
+        if (toggleSwitch("##fcu_lighting", &cfg.aircraftLighting)) apply();
+        markChanged(cfg.aircraftLighting != base.aircraftLighting);
         ImGui::SeparatorText("Controls");
         if (ImGui::BeginTable("fcu_flight", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
             ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, fs * 2.0f);
@@ -397,7 +486,13 @@ void Ui::drawFcuTab() {
             ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthStretch, 1.4f);
             ImGui::TableHeadersRow();
             for (fcu::Button b : kFcuControls) {
-                const std::string id = fcu::buttonId(b), does = fcu::actionLabel(st.kind, b);
+                const std::string id = fcu::buttonId(b);
+                std::string does = fcu::actionLabel(st.kind, b);
+                for (const auto& bd : ctx_.settings.ensureActive().bindings)
+                    if (bd.input.device == fcu::kInputDevice && bd.input.code == static_cast<int>(b)) {
+                        does = "Binding: " + (bd.onPress.empty() ? std::string("nothing") : bd.onPress[0].describe());
+                        break;
+                    }
                 ImGui::PushID(id.c_str());
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(1);
@@ -424,12 +519,22 @@ void Ui::drawFcuTab() {
             }
             ImGui::EndTable();
         }
-    } else if (fcuSub_ == 1) {  // ---------------------------------------------------------------- Desktop
+    } else if (fcuSub_ == kFcuMappingTab) {  // ------------------------------------------------- Mapping (UiFcuMapping.cpp)
+        drawFcuMapping();
+    } else if (fcuSub_ == 2) {  // ---------------------------------------------------------------- Desktop
         ImGui::SeparatorText("Displays");
         choice("SPD display", cfg.spdShows, base.spdShows, kShows);
         choice("HDG display", cfg.hdgShows, base.hdgShows, kShows);
         choice("ALT display", cfg.altShows, base.altShows, kShows);
         choice("V/S display", cfg.vsShows, base.vsShows, kShows);
+        if (cfg.spdShows == "ping" || cfg.hdgShows == "ping" || cfg.altShows == "ping" || cfg.vsShows == "ping") {
+            fieldLabel("Ping host");
+            ImGui::SetNextItemWidth(fs * 14);
+            ImGui::InputTextWithHint("##ping_host", "1.1.1.1", &cfg.pingHost);
+            if (ImGui::IsItemDeactivatedAfterEdit()) apply();
+            markChanged(cfg.pingHost != base.pingHost);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Host or host:port (443 by default)");
+        }
         ImGui::SeparatorText("Knobs");
         choice("SPD knob", cfg.spdKnob, base.spdKnob, kKnobs);
         choice("HDG knob", cfg.hdgKnob, base.hdgKnob, kKnobs);
@@ -451,11 +556,56 @@ void Ui::drawFcuTab() {
                 std::sort(list.begin(), list.end());
             }
         }
+        const auto uses = [&](const char* fn) {
+            return std::any_of(cfg.buttons.begin(), cfg.buttons.end(), [&](const auto& p) { return p.second == fn; });
+        };
+        if (uses("output")) {
+            ImGui::SeparatorText("Audio output");
+            auto output = [&](const char* label, std::string& value, const std::string& was) {
+                fieldLabel(label);
+                ImGui::SetNextItemWidth(fs * 18);
+                const bool open = ImGui::BeginCombo((std::string("##") + label).c_str(), gOutputs.label(value).c_str());
+                markChanged(value != was);
+                if (!open) return;
+                gOutputs.refresh();
+                if (gOutputs.list.empty()) ImGui::TextDisabled("None found");
+                for (const auto& o : gOutputs.list)
+                    if (ImGui::Selectable(o.description.c_str(), value == o.name)) {
+                        value = o.name;
+                        apply();
+                    }
+                ImGui::EndCombo();
+            };
+            output("Lamp on", cfg.outputLit, base.outputLit);
+            output("Lamp off", cfg.outputUnlit, base.outputUnlit);
+        }
+        if (uses("voice")) {
+            ImGui::SeparatorText("Voice (TX)");
+            fieldLabel("Microphone");
+            ImGui::SetNextItemWidth(fs * 18);
+            if (ImGui::BeginCombo("##voice_source", gInputs.label(cfg.voiceSource).c_str())) {
+                gInputs.refresh();
+                if (ImGui::Selectable("Default", cfg.voiceSource.empty())) cfg.voiceSource.clear(), apply();
+                for (const auto& o : gInputs.list)
+                    if (ImGui::Selectable(o.description.c_str(), cfg.voiceSource == o.name)) {
+                        cfg.voiceSource = o.name;
+                        apply();
+                    }
+                ImGui::EndCombo();
+            }
+            markChanged(cfg.voiceSource != base.voiceSource);
+            fieldLabel("Threshold");
+            if (sliderField("voice_db", &cfg.voiceDb, -70, -10, "dB", fs * 10, 5)) apply();
+            markChanged(cfg.voiceDb != base.voiceDb);
+            fieldLabel("Mic level");
+            if (st.voiceDb > -120) ImGui::TextColored(st.voiceDb > cfg.voiceDb ? kGreen : ImGui::GetStyleColorVec4(ImGuiCol_Text), "%d dB", st.voiceDb);
+            else ImGui::TextDisabled("-");
+        }
         if (st.timerRunning || st.timerDone) {
             fieldLabel("Timer");
             ImGui::Text("%02d:%02d%s", st.timerSeconds / 60, st.timerSeconds % 60, st.timerDone ? "  Done" : "");
         }
-    } else if (fcuSub_ == 2) {  // ---------------------------------------------------------------- Brightness
+    } else if (fcuSub_ == 3) {  // ---------------------------------------------------------------- Brightness
         auto offset = [&](const char* label, int& value, int was) {
             fieldLabel(label);
             ImGui::PushID(label);

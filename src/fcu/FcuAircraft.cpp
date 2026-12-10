@@ -168,6 +168,15 @@ constexpr const char* kFbw[] = {
     "L:A32NX_FCU_AP_1_LIGHT_ON", "L:A32NX_FCU_AP_2_LIGHT_ON", "L:A32NX_FCU_ATHR_LIGHT_ON", "L:A32NX_FCU_LOC_LIGHT_ON",
     "L:A32NX_FCU_EXPED_LIGHT_ON", "L:A32NX_FCU_APPR_LIGHT_ON",
 };
+// The iniBuilds Airbuses (MSFS 2024): their own variables, the ones Winwing's SimAppPro reads for this FCU, checked against the
+// A320neo V2 in flight (2026-12-08: SPD and HDG dashes with their dots, ALT 31000, V/S dashes, AP1 and A/THR lit).
+constexpr const char* kIni[] = {
+    "L:INI_Airspeed_is_mach", "L:INI_AIRSPEED_DIAL", "L:INI_PRESET_DIAL", "L:INI_managed_speed", "L:INI_FCU_SPD_DASHED",
+    "L:INI_FCU_SPD_DOT", "(A:AUTOPILOT HEADING LOCK DIR, degrees)", "L:INI_TRK_DIAL", "L:INI_FCU_HDG_DASHED", "L:INI_FCU_HDG_DOT",
+    "L:INI_ROLL_MODE_ARM", "L:INI_TRACK_FPA_STATE", "(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)", "L:INI_FCU_ALT_DOT",
+    "(A:AUTOPILOT VERTICAL HOLD VAR:3, feet per minute)", "L:INI_FPA_DIAL", "L:INI_FCU_VS_DASHED", "L:INI_ap1_on", "L:INI_ap2_on",
+    "L:INI_ATHR_LIGHT", "L:INI_MCU_LOC_LIGHT", "L:A320_EXPEDITE_LIGHT", "L:INI_APPROACH_BUTTON",
+};
 constexpr const char* kStd[] = {
     "(A:AUTOPILOT AIRSPEED HOLD VAR, knots)", "(A:AUTOPILOT MACH HOLD VAR, number)", "(A:AUTOPILOT MANAGED SPEED IN MACH, bool)",
     "(A:AUTOPILOT HEADING LOCK DIR, degrees)", "(A:AUTOPILOT ALTITUDE LOCK VAR, feet)", "(A:AUTOPILOT VERTICAL HOLD VAR, feet per minute)",
@@ -184,6 +193,7 @@ std::string digits(double v, int width) {
 
 std::vector<std::string> watchedCodes(AircraftKind kind) {
     if (kind == AircraftKind::FlyByWire) return {std::begin(kFbw), std::end(kFbw)};
+    if (kind == AircraftKind::IniBuilds) return {std::begin(kIni), std::end(kIni)};
     return {std::begin(kStd), std::end(kStd)};
 }
 
@@ -231,7 +241,38 @@ Display aircraftDisplay(AircraftKind kind, const ReadFn& read) {
         }
         return d;
     }
-    // the standard variables (iniBuilds and the others)
+    if (kind == AircraftKind::IniBuilds) {
+        const bool mach = on("L:INI_Airspeed_is_mach"), trk = on("L:INI_TRACK_FPA_STATE");
+        d.spdLabel = !mach, d.machLabel = mach;
+        d.hdgLabel = !trk, d.trkLabel = trk, d.latLabel = true;
+        d.hdgVsLabel = !trk, d.trkFpaLabel = trk;
+        d.altLabel = true, d.lvlChLabel = true;
+        d.vsLabel = !trk, d.fpaLabel = trk;
+        // a speed preset while the speed is managed shows the preset
+        const double spd = on("L:INI_managed_speed") ? val("L:INI_PRESET_DIAL") : val("L:INI_AIRSPEED_DIAL");
+        if (on("L:INI_FCU_SPD_DASHED")) d.spd = "---";
+        else if (mach) d.spd = digits(val("L:INI_AIRSPEED_DIAL") * 100, 3), d.machComma = true;
+        else d.spd = digits(spd, 3);
+        d.spdDot = on("L:INI_FCU_SPD_DOT");
+        const double hdg = trk ? val("L:INI_TRK_DIAL") : val("(A:AUTOPILOT HEADING LOCK DIR, degrees)");
+        d.hdg = on("L:INI_FCU_HDG_DASHED") ? "---" : digits(std::fmod(std::lround(hdg) + 360.0, 360.0), 3);
+        d.hdgDot = on("L:INI_FCU_HDG_DOT") || on("L:INI_ROLL_MODE_ARM");  // managed, or NAV armed
+        d.alt = digits(val("(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)"), 5);
+        d.altDot = on("L:INI_FCU_ALT_DOT");
+        if (on("L:INI_FCU_VS_DASHED")) {
+            d.vs = "----";
+            d.vsMinus = true;
+        } else if (trk) {
+            const double fpa = val("L:INI_FPA_DIAL");
+            d.vs = digits(std::fabs(fpa) * 10, 2) + "  ";
+            d.fpaComma = true;
+            d.vsPlus = fpa >= 0, d.vsMinus = fpa < 0;
+        } else {
+            d.vs = formatVs(val("(A:AUTOPILOT VERTICAL HOLD VAR:3, feet per minute)"), d.vsPlus, d.vsMinus);
+        }
+        return d;
+    }
+    // the standard variables
     const bool mach = on("(A:AUTOPILOT MANAGED SPEED IN MACH, bool)");
     d.spdLabel = !mach, d.machLabel = mach;
     d.hdgLabel = true;
@@ -242,12 +283,47 @@ Display aircraftDisplay(AircraftKind kind, const ReadFn& read) {
     d.hdg = digits(std::fmod(val("(A:AUTOPILOT HEADING LOCK DIR, degrees)"), 360.0), 3);
     d.alt = digits(val("(A:AUTOPILOT ALTITUDE LOCK VAR, feet)"), 5);
     d.vs = formatVs(val("(A:AUTOPILOT VERTICAL HOLD VAR, feet per minute)"), d.vsPlus, d.vsMinus);
-    if (kind == AircraftKind::IniBuilds) {  // Airbus: the managed modes show dashes and the dot (slot 2 = managed)
-        d.latLabel = true, d.hdgVsLabel = true, d.lvlChLabel = true;
-        if (std::lround(val("(A:AUTOPILOT SPEED SLOT INDEX, number)")) == 2) d.spd = "---", d.spdDot = true, d.machComma = false;
-        if (std::lround(val("(A:AUTOPILOT HEADING SLOT INDEX, number)")) == 2) d.hdg = "---", d.hdgDot = true;
-        d.altDot = std::lround(val("(A:AUTOPILOT ALTITUDE SLOT INDEX, number)")) == 2;
-    }
+    return d;
+}
+
+namespace {
+constexpr const char* kFbwLighting[] = {
+    "L:A32NX_OVHD_INTLT_ANN", "L:A32NX_FCU_HEALTHY", "L:A32NX_ELEC_AC_1_BUS_IS_POWERED", "L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED",
+    "(A:LIGHT POTENTIOMETER:84, percent)", "(A:LIGHT POTENTIOMETER:87, percent)",
+};
+}  // namespace
+
+std::vector<std::string> lightingCodes(AircraftKind kind) {
+    if (kind == AircraftKind::FlyByWire) return {std::begin(kFbwLighting), std::end(kFbwLighting)};
+    return {};
+}
+
+AircraftLighting aircraftLighting(AircraftKind kind, const ReadFn& read) {
+    AircraftLighting l;
+    if (kind != AircraftKind::FlyByWire) return l;
+    // a value not read (yet, or an older A32NX without it) counts as on: never a dark FCU for want of a variable
+    const auto on = [&](const char* code) { return read(code).value_or(1.0) > 0.5; };
+    const auto knob = [&](const char* code) { return std::clamp(read(code).value_or(100.0) / 100.0, 0.0, 1.0); };
+    const double ann = read("L:A32NX_OVHD_INTLT_ANN").value_or(1.0);  // 0 TEST, 1 BRT, 2 DIM
+    const bool ac1 = on("L:A32NX_ELEC_AC_1_BUS_IS_POWERED");
+    const bool powered = ac1 || on("L:A32NX_ELEC_DC_ESS_BUS_IS_POWERED");
+    l.test = powered && ann < 0.5;
+    l.digits = l.test || on("L:A32NX_FCU_HEALTHY");
+    l.backlight = powered ? knob("(A:LIGHT POTENTIOMETER:84, percent)") : 0.0;
+    l.screen = l.digits ? knob("(A:LIGHT POTENTIOMETER:87, percent)") * (ac1 ? 1.0 : 0.25) : 0.0;
+    l.lamps = !powered ? 0.0 : l.test ? 1.0 : ann > 1.5 ? 0.4 : 1.0;
+    return l;
+}
+
+Display testDisplay() {
+    Display d;
+    d.spd = "888", d.hdg = "888", d.alt = "88888", d.vs = "8888";
+    d.spdLabel = d.machLabel = d.machComma = d.spdDot = true;
+    d.hdgLabel = d.trkLabel = d.latLabel = d.hdgDot = true;
+    d.hdgVsLabel = d.trkFpaLabel = true;
+    d.altLabel = d.altDot = d.lvlChLabel = true;
+    d.vsLabel = d.fpaLabel = d.fpaComma = true;
+    d.vsPlus = d.vsMinus = true;
     return d;
 }
 
@@ -259,12 +335,111 @@ Lamps aircraftLamps(AircraftKind kind, const ReadFn& read) {
         l.loc = on("L:A32NX_FCU_LOC_LIGHT_ON"), l.exped = on("L:A32NX_FCU_EXPED_LIGHT_ON"), l.appr = on("L:A32NX_FCU_APPR_LIGHT_ON");
         return l;
     }
+    if (kind == AircraftKind::IniBuilds) {
+        l.ap1 = on("L:INI_ap1_on"), l.ap2 = on("L:INI_ap2_on"), l.athr = on("L:INI_ATHR_LIGHT");
+        l.loc = on("L:INI_MCU_LOC_LIGHT"), l.exped = on("L:A320_EXPEDITE_LIGHT"), l.appr = on("L:INI_APPROACH_BUTTON");
+        return l;
+    }
     l.ap1 = on("(A:AUTOPILOT MASTER, bool)");
-    l.ap2 = kind == AircraftKind::Generic && on("(A:AUTOPILOT YAW DAMPER, bool)");
+    l.ap2 = on("(A:AUTOPILOT YAW DAMPER, bool)");
     l.athr = on("(A:AUTOPILOT THROTTLE ARM, bool)");
     l.appr = on("(A:AUTOPILOT APPROACH HOLD, bool)");
     l.loc = on("(A:AUTOPILOT NAV1 LOCK, bool)") && !l.appr;
     return l;
+}
+
+// ---------------------------------------------------------------- the profile's own readings
+
+const char* partLabel(const std::string& part) {
+    if (part == "spd") return "SPD";
+    if (part == "hdg") return "HDG";
+    if (part == "alt") return "ALT";
+    if (part == "vs") return "V/S";
+    Button b{};
+    return buttonFromId(part, b) ? buttonLabel(b) : "";
+}
+
+std::string Reading::source() const {
+    auto trim = [](const std::string& s) {
+        const size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
+        return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+    };
+    if (useCode) return trim(code);
+    std::string v = trim(var);
+    if (v.empty() || v[0] == '(' || v.rfind("L:", 0) == 0) return v;
+    return "L:" + v;
+}
+
+bool Reading::lit(double v) const {
+    switch (test) {
+        case LampTest::Equal: return std::fabs(v - value) < 1e-6;
+        case LampTest::Above: return v > value;
+        case LampTest::NotZero: break;
+    }
+    return std::fabs(v) > 1e-6;
+}
+
+std::string defaultSource(AircraftKind kind, const std::string& part) {
+    if (kind == AircraftKind::FlyByWire) {
+        if (part == "spd") return "L:A32NX_FCU_AFS_DISPLAY_SPD_MACH_VALUE";
+        if (part == "hdg") return "L:A32NX_FCU_AFS_DISPLAY_HDG_TRK_VALUE";
+        if (part == "alt") return "L:A32NX_FCU_AFS_DISPLAY_ALT_VALUE";
+        if (part == "vs") return "L:A32NX_FCU_AFS_DISPLAY_VS_FPA_VALUE";
+        if (part == "ap1") return "L:A32NX_FCU_AP_1_LIGHT_ON";
+        if (part == "ap2") return "L:A32NX_FCU_AP_2_LIGHT_ON";
+        if (part == "athr") return "L:A32NX_FCU_ATHR_LIGHT_ON";
+        if (part == "loc") return "L:A32NX_FCU_LOC_LIGHT_ON";
+        if (part == "exped") return "L:A32NX_FCU_EXPED_LIGHT_ON";
+        if (part == "appr") return "L:A32NX_FCU_APPR_LIGHT_ON";
+        return {};
+    }
+    if (kind == AircraftKind::IniBuilds) {
+        if (part == "spd") return "L:INI_AIRSPEED_DIAL";
+        if (part == "hdg") return "(A:AUTOPILOT HEADING LOCK DIR, degrees)";
+        if (part == "alt") return "(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)";
+        if (part == "vs") return "(A:AUTOPILOT VERTICAL HOLD VAR:3, feet per minute)";
+        if (part == "ap1") return "L:INI_ap1_on";
+        if (part == "ap2") return "L:INI_ap2_on";
+        if (part == "athr") return "L:INI_ATHR_LIGHT";
+        if (part == "loc") return "L:INI_MCU_LOC_LIGHT";
+        if (part == "exped") return "L:A320_EXPEDITE_LIGHT";
+        if (part == "appr") return "L:INI_APPROACH_BUTTON";
+        return {};
+    }
+    if (part == "spd") return "(A:AUTOPILOT AIRSPEED HOLD VAR, knots)";
+    if (part == "hdg") return "(A:AUTOPILOT HEADING LOCK DIR, degrees)";
+    if (part == "alt") return "(A:AUTOPILOT ALTITUDE LOCK VAR, feet)";
+    if (part == "vs") return "(A:AUTOPILOT VERTICAL HOLD VAR, feet per minute)";
+    if (part == "ap1") return "(A:AUTOPILOT MASTER, bool)";
+    if (part == "ap2") return "(A:AUTOPILOT YAW DAMPER, bool)";
+    if (part == "athr") return "(A:AUTOPILOT THROTTLE ARM, bool)";
+    if (part == "loc") return "(A:AUTOPILOT NAV1 LOCK, bool)";
+    if (part == "appr") return "(A:AUTOPILOT APPROACH HOLD, bool)";
+    return {};
+}
+
+bool* lampFlag(Lamps& l, const std::string& part) {
+    if (part == "ap1") return &l.ap1;
+    if (part == "ap2") return &l.ap2;
+    if (part == "athr") return &l.athr;
+    if (part == "loc") return &l.loc;
+    if (part == "exped") return &l.exped;
+    if (part == "appr") return &l.appr;
+    return nullptr;
+}
+
+void applyReadings(const Readings& readings, Display& d, Lamps& l, const ReadFn& read) {
+    for (const auto& [part, r] : readings) {
+        const std::string src = r.source();
+        if (src.empty()) continue;
+        const std::optional<double> v = read(src);
+        if (!v || !std::isfinite(*v)) continue;
+        if (bool* lamp = lampFlag(l, part)) *lamp = r.lit(*v);
+        else if (part == "spd") d.spd = digits(*v, 3), d.machComma = false;
+        else if (part == "hdg") d.hdg = digits(std::fmod(std::lround(*v) % 360 + 360.0, 360.0), 3);
+        else if (part == "alt") d.alt = digits(*v, 5);
+        else if (part == "vs") d.vs = formatVs(*v, d.vsPlus, d.vsMinus), d.fpaComma = false;
+    }
 }
 
 }  // namespace lr::fcu

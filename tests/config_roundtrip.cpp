@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <unistd.h>
 #include <fstream>
+#include <iterator>
 #include <limits>
 #include <sstream>
 #include <string>
@@ -285,6 +286,60 @@ int main(int argc, char** argv) {
         Settings t;
         CHECK(loadSettings(f.string(), t, err));
         CHECK(t.levelLights["4098:bc2a"] == all && t.ensureActive().levelLights["4098:bc2a"] == own);
+    }
+    {  // the FCU's readings of a profile, and the idle frame rate: read back the same; nonsense left out
+        std::string err;
+        const fs::path f = tmp / "fcu.json";
+        Settings s;
+        s.idleFps = 12;
+        lr::fcu::Reading ap1;
+        ap1.var = "L:INI_ap1_on";
+        lr::fcu::Reading alt;
+        alt.useCode = true;
+        alt.code = "(A:AUTOPILOT ALTITUDE LOCK VAR:3, feet)";
+        lr::fcu::Reading appr;
+        appr.var = "L:SOME_MODE";
+        appr.test = lr::fcu::LampTest::Equal;
+        appr.value = 3;
+        s.ensureActive().fcuReadings = {{"ap1", ap1}, {"alt", alt}, {"appr", appr}, {"not_a_part", ap1}};
+        CHECK(saveSettings(f.string(), s, err));
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err));
+        const lr::fcu::Readings& r = t.ensureActive().fcuReadings;
+        CHECK(r.size() == 3 && r.at("ap1") == ap1 && r.at("alt") == alt && r.at("appr") == appr && t.idleFps == 12);
+        Settings none;  // a profile without any keeps its file as before
+        CHECK(saveSettings(f.string(), none, err));
+        std::ifstream in(f);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        CHECK(text.find("fcu_readings") == std::string::npos);
+    }
+    {  // the desktop FCU's choices: ping host, sound outputs, voice level read back the same; the level kept in range
+        std::string err;
+        const fs::path f = tmp / "fcu_desktop.json";
+        Settings s;
+        s.fcu.vsShows = "ping";
+        s.fcu.pingHost = "192.168.1.1:80";
+        s.fcu.outputLit = "alsa_output.usb-headset.analog-stereo";
+        s.fcu.outputUnlit = "alsa_output.pci-0000_00_1f.3.analog-stereo";
+        s.fcu.voiceDb = -55;
+        s.fcu.voiceSource = "easyeffects_source";
+        s.fcu.buttons = {{"appr", "progress"}, {"exped", "voice"}, {"hdg_trk", "output"}};  // sorted, as the page keeps them
+        CHECK(saveSettings(f.string(), s, err));
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err));
+        CHECK(t.fcu == s.fcu);
+        {
+            std::ifstream in(f);
+            std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            const size_t at = text.find("-55");
+            CHECK(at != std::string::npos);
+            if (at != std::string::npos) text.replace(at, 3, "-99");
+            std::ofstream out(f);
+            out << text;
+        }
+        Settings u;
+        CHECK(loadSettings(f.string(), u, err));
+        CHECK(u.fcu.voiceDb == -70);
     }
     {  // the Direct To page's web searches: kept only once changed, read back the same
         std::string err;

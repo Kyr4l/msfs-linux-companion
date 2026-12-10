@@ -204,6 +204,68 @@ std::optional<int> AudioControl::stepPcVolume(int delta) {
 
 bool AudioControl::togglePcMute() { return pactl({"set-sink-mute", "@DEFAULT_SINK@", "toggle"}, nullptr); }
 
+std::vector<AudioOutput> parseOutputs(const std::string& text) {
+    std::vector<AudioOutput> out;
+    const json doc = json::parse(text, nullptr, false);
+    if (!doc.is_array()) return out;
+    for (const json& sink : doc) {
+        if (!sink.is_object() || !sink.contains("index") || !sink["index"].is_number_integer()) continue;
+        AudioOutput o;
+        o.index = sink["index"].get<int>();
+        if (const auto n = sink.find("name"); n != sink.end() && n->is_string()) o.name = n->get<std::string>();
+        if (const auto d = sink.find("description"); d != sink.end() && d->is_string()) o.description = d->get<std::string>();
+        if (o.name.empty()) continue;
+        if (o.description.empty()) o.description = o.name;
+        if (out.size() < 64) out.push_back(std::move(o));
+    }
+    return out;
+}
+
+std::vector<int> streamsOnOutput(const std::string& text, int outputIndex) {
+    std::vector<int> out;
+    const json doc = json::parse(text, nullptr, false);
+    if (!doc.is_array()) return out;
+    for (const json& stream : doc)
+        if (stream.is_object() && stream.contains("index") && stream["index"].is_number_integer() && stream.contains("sink") &&
+            stream["sink"].is_number_integer() && stream["sink"].get<int>() == outputIndex)
+            out.push_back(stream["index"].get<int>());
+    return out;
+}
+
+std::vector<AudioOutput> AudioControl::outputs() {
+    std::string text;
+    if (!pactl({"--format=json", "list", "sinks"}, &text)) return {};
+    return parseOutputs(text);
+}
+
+std::vector<AudioOutput> AudioControl::inputs() {
+    std::string text;
+    if (!pactl({"--format=json", "list", "sources"}, &text)) return {};
+    std::vector<AudioOutput> all = parseOutputs(text), out;
+    for (auto& o : all)
+        if (o.name.size() < 8 || o.name.compare(o.name.size() - 8, 8, ".monitor") != 0) out.push_back(std::move(o));
+    return out;
+}
+
+std::string AudioControl::defaultOutput() {
+    std::string name;
+    if (!pactl({"get-default-sink"}, &name)) return {};
+    while (!name.empty() && (name.back() == '\n' || name.back() == ' ')) name.pop_back();
+    return name;
+}
+
+bool AudioControl::switchOutput(const std::string& name) {
+    const std::vector<AudioOutput> all = outputs();
+    const std::string old = defaultOutput();
+    if (name.empty() || std::none_of(all.begin(), all.end(), [&](const AudioOutput& o) { return o.name == name; })) return false;
+    if (!pactl({"set-default-sink", name}, nullptr)) return false;
+    const auto from = std::find_if(all.begin(), all.end(), [&](const AudioOutput& o) { return o.name == old; });
+    std::string text;
+    if (from != all.end() && old != name && pactl({"--format=json", "list", "sink-inputs"}, &text))
+        for (int index : streamsOnOutput(text, from->index)) pactl({"move-sink-input", std::to_string(index), name}, nullptr);
+    return true;
+}
+
 AudioState AudioControl::read(const std::string& app) {
     AudioState s;
     s.known = true;
@@ -220,7 +282,9 @@ AudioState AudioControl::read(const std::string& app) {
     return s;
 }
 
-void AudioControl::toggleMic() { pactl({"set-source-mute", "@DEFAULT_SOURCE@", "toggle"}, nullptr); }
+void AudioControl::toggleMic(const std::string& source) {
+    pactl({"set-source-mute", source.empty() ? "@DEFAULT_SOURCE@" : source, "toggle"}, nullptr);
+}
 void AudioControl::setVoiceMuted(const std::string& app, bool muted) { setMuted("set-source-output-mute", "source-outputs", app, muted); }
 void AudioControl::setSoundMuted(const std::string& app, bool muted) { setMuted("set-sink-input-mute", "sink-inputs", app, muted); }
 

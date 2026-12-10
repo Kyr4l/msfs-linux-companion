@@ -120,7 +120,7 @@ internal sealed class Link : IDisposable
         {
             Code = Random.Shared.Next(1000, 10000).ToString();
             hello["code"] = Code;
-            hello["want"] = new JsonArray("screen", "keys");
+            hello["want"] = new JsonArray("screen", "keys", "fcu");
         }
         Send(hello);
 

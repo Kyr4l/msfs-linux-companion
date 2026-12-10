@@ -85,12 +85,12 @@ static void applyEntryRangeToAxisDraft(Binding& draft, const CatalogEntry& e) {
 
 std::vector<Action>& Ui::catalogTargetList() {
     switch (catalogTarget_) {
-        case 1: return draft_.onRelease;
-        case 2: return draft_.onCutoff;
-        case 3: return draft_.onCutoffLeave;
-        case 4: return draft_.onAfterburner;
-        case 5: return draft_.onAfterburnerLeave;
-        default: return draft_.onPress;
+        case 1: return pickDraft().onRelease;
+        case 2: return pickDraft().onCutoff;
+        case 3: return pickDraft().onCutoffLeave;
+        case 4: return pickDraft().onAfterburner;
+        case 5: return pickDraft().onAfterburnerLeave;
+        default: return pickDraft().onPress;
     }
 }
 
@@ -425,7 +425,7 @@ void Ui::drawCatalogBrowser(const char* id, bool pickMode) {
                 if (ImGui::IsMouseDoubleClicked(0)) {
                     if (pickMode) {
                         for (const auto& a : catalogActions(e)) catalogTargetList().push_back(a);
-                        applyEntryRangeToAxisDraft(draft_, e);
+                        applyEntryRangeToAxisDraft(pickDraft(), e);
                         ImGui::CloseCurrentPopup();
                     } else {
                         newBindingFrom(e);
@@ -465,12 +465,12 @@ void Ui::drawCatalogBrowser(const char* id, bool pickMode) {
         }
         if (pickMode) {
             if (ImGui::Button("Add to press")) {
-                for (const auto& a : acts) draft_.onPress.push_back(a);
-                applyEntryRangeToAxisDraft(draft_, *sel);
+                for (const auto& a : acts) pickDraft().onPress.push_back(a);
+                applyEntryRangeToAxisDraft(pickDraft(), *sel);
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Add to release")) { for (const auto& a : acts) draft_.onRelease.push_back(a); ImGui::CloseCurrentPopup(); }
+            if (ImGui::Button("Add to release")) { for (const auto& a : acts) pickDraft().onRelease.push_back(a); ImGui::CloseCurrentPopup(); }
             ImGui::SameLine();
         }
         if (ImGui::Button("Test")) ctx_.engine.fire(acts, "catalog test");

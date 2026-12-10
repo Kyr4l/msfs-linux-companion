@@ -24,6 +24,8 @@
 #include "app/Engine.hpp"
 #include "app/Profile.hpp"
 #include "app/SimPackages.hpp"
+#include "fcu/FcuAircraft.hpp"
+#include "fcu/FcuMapping.hpp"
 #include "haptics/Haptics.hpp"
 #include "haptics/WinwingHid.hpp"
 #include "input/Evdev.hpp"
@@ -145,6 +147,7 @@ private:
         double uiScale = 1.0;
         desktop::TrayIcon trayIcon = desktop::TrayIcon::Colour;
         std::string uiTheme, uiDensity;
+        int idleFps = 4;
         bool themeFromProfile = false;
         std::string host;
         int port = 0;
@@ -184,6 +187,21 @@ private:
     void drawMcduTab();      // the WINCTRL MCDU and a panel on screen
     void drawFcuTab();       // the WINCTRL FCU and a picture of it
     void drawFcuPicture(float width);
+    // EFIS › FCU › Mapping (UiFcuMapping.cpp): the active profile's FCU readings and FCU bindings, kept by the EFIS page's Save
+    static constexpr int kFcuMappingTab = 1;
+    void drawFcuMapping();
+    void drawFcuPartEditor(fcu::AircraftKind kind, bool connected);
+    void syncFcuMapping();  // the profile's mapping, taken in when it changed and nothing is being edited
+    int fcuMappingChanges() const;
+    bool fcuButtonChanged(int code) const;
+    bool fcuReadingChanged(const std::string& part) const;
+    void saveFcuMapping();
+    void revertFcuMapping();
+    void openFcuPart(const std::string& part);  // the Mapping tab with this part selected (a binding of the FCU on the Bindings page)
+    void watchFcuMapping(const std::vector<std::string>& shown);
+    void stopFcuMappingWatch();
+    void startFcuLearn();
+    void updateFcuLearn();
     void previewPanels();    // the services run the EFIS page's edits from now on
     void drawLightsTab();    // the lights of the devices that have a data/*_lights.json: stored colours and settings, live levels, profiles
     struct LightsRead {
@@ -299,6 +317,32 @@ private:
     desktop::McduConfig mcduDraft_, mcduBase_;
     desktop::FcuConfig fcuDraft_, fcuBase_;
     bool panelsInit_ = false, panelsPreview_ = false;  // the services run the edits (not the saved settings)
+    float fcuKnobDrag_ = 0;                            // mouse travel not yet turned into knob steps
+    std::string fcuPart_;                              // Mapping: the selected part ("spd", "ap1", "hdg_push" ...)
+    bool fcuMapDrawn_ = false;                         // the Mapping tab was drawn this frame (a click on the picture selects a part)
+    bool fcuPickMode_ = false;                         // ... and at the frame before: the picture is drawn before the tab
+    std::string fcuMapProfile_;                        // the profile the edits below belong to
+    fcu::Readings fcuReadDraft_, fcuReadBase_;
+    std::vector<Binding> fcuBindDraft_, fcuBindBase_;  // the profile's bindings of the FCU's buttons
+    bool fcuMapInit_ = false;
+    std::vector<std::string> fcuMapWatched_;           // what the tab asks the bridge to read (owner "fcu-map")
+    std::vector<std::string> fcuLvarList_;             // Browse: the aircraft's L: vars, copied when it opens
+    std::string fcuBrowseFilter_, fcuLearnFilter_;
+    struct FcuLearn {
+        bool on = false;
+        std::string part;      // the part it runs for
+        double startedAt = 0;  // ImGui time
+        std::vector<std::string> codes;
+        bool lvarsKnown = false;
+        size_t lvarsTotal = 0, lvarsMatching = 0, lvarsWatched = 0;
+        std::map<std::string, double> last;  // each code's value seen last
+        std::set<std::string> noisy;         // changed in the quiet seconds at the start: hidden
+        struct Hit {
+            std::string code;
+            std::vector<double> values;  // the value before, then each new one (the last few)
+        };
+        std::vector<Hit> hits;  // the newest change first, a few dozen at most
+    } fcuLearn_;
     bool fcuBinding_ = false;                          // the FCU's switch button waits for a press
     int mcduCurve_ = 0, mcduCurveDrag_ = -1;  // the brightness curve picked on the MCDU page, the point being dragged
     int mcduKeysList_ = 0;  // which shortcuts the MCDU page edits: Keys, Keys 2, Comms
@@ -352,6 +396,8 @@ private:
     int insertAt_ = -1;       // where a new binding goes in the list (a copy goes right after its original); -1 = the end
     bool draftIsCopy_ = false;
     Binding draft_;
+    Binding* pickDraft_ = nullptr;  // while another editor (EFIS › FCU › Mapping) draws its action lists: where "From catalog" adds
+    Binding& pickDraft() { return pickDraft_ ? *pickDraft_ : draft_; }
     bool cutoffCustom_ = false;        // the cut-off zone was set to "Custom actions" (its lists may still be empty)
     int recipeEngine_ = 0;             // the engine the recipes fill in ({n}); 0 = from the binding
     std::string newRecipeTitle_;

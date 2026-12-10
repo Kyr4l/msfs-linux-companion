@@ -184,4 +184,52 @@ std::string cleanAppName(const std::string& name) {
     return out;
 }
 
+bool parseFcu(const nlohmann::json& msg, std::optional<fcu::AppView>& out, std::string& err) {
+    if (msg.value("off", false)) {
+        out.reset();
+        return true;
+    }
+    fcu::AppView v;
+    const struct {
+        const char* key;
+        size_t width;
+        std::string fcu::AppView::*field;
+    } displays[] = {{"spd", 3, &fcu::AppView::spd}, {"hdg", 3, &fcu::AppView::hdg}, {"alt", 5, &fcu::AppView::alt}, {"vs", 4, &fcu::AppView::vs}};
+    for (const auto& d : displays) {
+        const std::string text = msg.value(d.key, std::string());
+        if (text.size() > d.width) {
+            err = std::string("\"") + d.key + "\" is longer than " + std::to_string(d.width) + " characters";
+            return false;
+        }
+        for (char c : text)
+            if (c != ' ' && !fcu::segmentsOf(static_cast<char>(c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c))) {
+                err = std::string("\"") + d.key + "\" has a character the FCU cannot show";
+                return false;
+            }
+        v.*d.field = fcu::appText(text, d.width);
+    }
+    const std::string sign = msg.value("sign", std::string());
+    if (sign != "" && sign != "+" && sign != "-") {
+        err = "\"sign\" is \"+\", \"-\" or \"\"";
+        return false;
+    }
+    v.vsSign = sign == "+" ? 1 : sign == "-" ? -1 : 0;
+    for (const char* list : {"lamps", "flash"}) {
+        const nlohmann::json names = msg.value(list, nlohmann::json::array());
+        if (!names.is_array()) throw nlohmann::json::type_error::create(302, std::string(list) + " must be an array", nullptr);
+        uint8_t bits = 0;
+        for (const auto& n : names) {
+            const uint8_t bit = fcu::appLampBit(n.get<std::string>());
+            if (!bit) {
+                err = std::string("unknown lamp in \"") + list + "\" (loc, ap1, ap2, athr, exped, appr)";
+                return false;
+            }
+            bits |= bit;
+        }
+        (std::string(list) == "lamps" ? v.lamps : v.flash) = bits;
+    }
+    out = v;
+    return true;
+}
+
 }  // namespace lr::api

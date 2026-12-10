@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kyr4l
 #pragma once
 // Pages of their own on the MCDU, from a plugin (Host::addMcduPages): listed in MCDU MENU and reached with the switch key, after MSFS
-// and the Game API's programs, before the desktop pages.
+// and the Game API's programs, before the desktop pages. Pages that also want the WINCTRL FCU derive from fcu::FcuClient too.
 #include <atomic>
 #include <functional>
 #include <mutex>

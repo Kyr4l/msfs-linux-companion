@@ -6,7 +6,9 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <deque>
 #include <functional>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -72,6 +74,10 @@ public:
     int buttonIndex(const std::string& deviceKey, int code) const;
     bool buttonDown(const std::string& deviceKey, int evdevCode) const;  // false when the device or the button is unknown
     float axisValue(const std::string& deviceKey, int evdevCode) const;  // 0..1, or -1 when the device or the axis is unknown
+    // A device whose buttons another part of the program reads (the WINCTRL FCU on hidraw): its events are handed in with inject() and
+    // go to the same callback as the evdev ones, on the input thread. `buttonNames[code]` names its button `code` in describe().
+    void setVirtualDevice(const std::string& key, std::vector<std::string> buttonNames);
+    void inject(const InputEvent& ev);  // any thread; a few hundred waiting at most
 
 private:
     struct Device;
@@ -95,6 +101,8 @@ private:
     int inotifyFd_ = -1;
     int wakeFd_ = -1;  // stop() and rescan() wake the thread: it does not have to look every few milliseconds
     std::vector<std::string> failedPaths_;
+    std::map<std::string, std::vector<std::string>> virtualNames_;  // guarded by m_
+    std::deque<InputEvent> injected_;                                // guarded by m_
 };
 
 }  // namespace lr::input

@@ -8,14 +8,16 @@
 // the newest 20 games, 30 days, the season, everything kept.
 #include <atomic>
 #include <chrono>
+#include <set>
 #include <string>
 
 #include "Service.hpp"
+#include "fcu/FcuApp.hpp"
 #include "mcdu/McduApp.hpp"
 
 namespace league {
 
-class Pages final : public lr::mcdu::McduApp {
+class Pages final : public lr::mcdu::McduApp, public lr::fcu::FcuClient {
 public:
     explicit Pages(Service& service) : svc_(service) {}
 
@@ -24,8 +26,15 @@ public:
     int refreshMs() const override { return 1000; }  // the game clock
     bool keepAwake() const override { return inGame_; }
     void shown(bool on) override { svc_.setShown(on); }  // Riot is only asked on its own while these pages are on screen
+    bool fcuView(lr::fcu::AppView& view) override;
+    void onFcu(lr::fcu::Button button) override;
+    void setTeamLine(TeamLine line) {  // any thread
+        teamLine_ = line;
+        refresh();
+    }
 
 private:
+    std::atomic<TeamLine> teamLine_{TeamLine::SecondTag};
     enum class Page { Home, Allies, Enemies, Player1, Player2, Game, History, Match, Champs, Mastery, Lp, Watch, Status, Free, Players, Champ, Matchups };
     enum class Who { Game, Lookup };
     void events();  // what the service says happened: a game found or over, a look-up done
@@ -42,6 +51,7 @@ private:
     std::vector<const Player*> side(bool allies) const;
     void drawHome(lr::mcdu::Screen& s) const;
     void drawTeam(lr::mcdu::Screen& s, bool allies) const;
+    void drawTeamLine(lr::mcdu::Screen& s, int row, int col, const Player& p, const Game* g) const;
     void drawPlayer1(lr::mcdu::Screen& s, const Player& p) const;
     void drawPlayer2(lr::mcdu::Screen& s, const Player& p) const;
     void drawGame(lr::mcdu::Screen& s) const;
@@ -82,6 +92,9 @@ private:
     bool myLookup_ = false;   // the look-up under way was started here (not from Settings)
     std::string toast_;
     std::chrono::steady_clock::time_point toastUntil_{};
+    // scratchpad messages: CLR clears the one shown (as on an Airbus MCDU); it comes back once its cause ends and starts again
+    std::set<int> cleared_;
+    int shownMessage_ = 0;  // 0 = none
     uint64_t found_ = 0, over_ = 0, looked_ = 0;
     std::atomic<bool> inGame_{false};
 };

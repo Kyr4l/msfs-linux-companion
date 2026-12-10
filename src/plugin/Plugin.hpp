@@ -21,6 +21,7 @@
 #include <imgui.h>
 #include <nlohmann/json.hpp>
 
+#include "fcu/FcuApp.hpp"
 #include "input/Evdev.hpp"
 #include "mcdu/McduApp.hpp"
 #include "sim/SimBridge.hpp"
@@ -30,7 +31,7 @@
 namespace lr::plugin {
 
 // Raised whenever Host, HapticsFrame or the way plugins are loaded changes in a way an already built plugin would not survive.
-constexpr int kApiVersion = 3;  // 2: addMcduPages, 3: dataFolder
+constexpr int kApiVersion = 3;  // 2: addMcduPages, 3: dataFolder (fcu::FcuClient needs no new version: it is optional)
 
 struct Info {
     int api = kApiVersion;
