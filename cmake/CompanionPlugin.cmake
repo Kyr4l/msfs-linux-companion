@@ -23,6 +23,8 @@ endif()
 file(READ "${COMPANION_SOURCE_DIR}/CMakeLists.txt" _companion_top)
 string(REGEX MATCH "project\\(msfs-linux-companion VERSION ([0-9.]+)" _companion_match "${_companion_top}")
 set(COMPANION_PLUGIN_FOR_VERSION "${CMAKE_MATCH_1}")
+string(REGEX MATCH "set\\(COMPANION_VERSION_FIX \"([a-z]*)\"\\)" _companion_match "${_companion_top}")  # the fix letter: 0.9.35a
+string(APPEND COMPANION_PLUGIN_FOR_VERSION "${CMAKE_MATCH_1}")
 
 function(companion_add_plugin name)
   add_library(${name} MODULE ${ARGN})

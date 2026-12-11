@@ -132,7 +132,14 @@ internal static class Game
         c.MaxVitality <= 0 ? 0 : Math.Clamp(c.Vitality / c.MaxVitality * 100f, 0f, 100f);
 
     private static IEnumerable<Affliction> Bad(Character c) =>
-        c.CharacterHealth.GetAllAfflictions().Where(a => !a.Prefab.IsBuff && a.Strength >= Math.Max(a.Prefab.ShowIconThreshold, 1f));
+        c.CharacterHealth.GetAllAfflictions().Where(a => !Good(a.Prefab) && a.Strength >= Math.Max(a.Prefab.ShowIconThreshold, 1f));
+
+    // Gene buffs carry no isbuff flag in the game's XML: type "geneticmaterialbuff", and the mudraptor / spineling
+    // genes are husk-typed ("alieninfection"). Gene debuffs (tunnel vision, glass jaw...) stay bad.
+    private static readonly Identifier GeneBuff = "geneticmaterialbuff".ToIdentifier();
+    private static readonly HashSet<Identifier> GeneWeapons = new() { "naturalmeleeweapon".ToIdentifier(), "naturalrangedweapon".ToIdentifier() };
+
+    private static bool Good(AfflictionPrefab p) => p.IsBuff || p.AfflictionType == GeneBuff || GeneWeapons.Contains(p.Identifier);
 
     public static Affliction Worst(Character c) => Bad(c).OrderByDescending(Severity).FirstOrDefault();
 

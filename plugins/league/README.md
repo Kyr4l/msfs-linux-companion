@@ -13,7 +13,7 @@ Open it with **MCDU MENU > LEAGUE**. When a game of yours starts, the MCDU switc
 | Key | Page |
 |---|---|
 | INIT | Home: your rank, today's games, links to every page |
-| F-PLN | Allies / enemies in role order (TOP JGL MID ADC SUP, guessed: Riot's live game has no roles): champion, rank, win rate, mastery on the champion, tags, most important first (premade groups DUO / TRIO / PRE4 / PRE5, DUO1 and DUO2 when a team has two; then 1ST, LOW, HOT, OTP, VET). After the champion, as chosen in Settings › League of Legends › Champion line: a second tag (default), the last 5 games, games on the champion of the last 10, or KDA on the champion. L1-L5 rank page, R1-R5 recent games |
+| F-PLN | Allies / enemies in role order (TOP JGL MID ADC SUP, guessed: Riot's live game has no roles): champion, rank, win rate, mastery on the champion, tags, most important first (premade groups DUO / TRIO / PRE4 / PRE5, DUO1 and DUO2 when a team has two; then 1ST, LOW, HOT, OTP, VET). After the champion, as chosen in Settings › League of Legends › Champion line: the premade group in small letters (default: the name line then keeps the other tags), the last 5 games, games on the champion of the last 10, or KDA on the champion. L1-L5 rank page, R1-R5 recent games |
 | PROG | The live game: queue, clock, average rank, win rate and mastery of each team, bans. PROG again (or ↑ ↓): matchups, your record on your champion against each enemy and with each ally |
 | DIR | Players: your last game's allies and enemies, who you played with most in your last 20 games, the last 5 profiles you opened; ↑ ↓ switch lists, L1-L5 open a profile |
 | DATA | Every game kept (your whole history): ↑↓ a page, ←→ ten pages; L1-L5 opens the scoreboard, where L1-L5 / R1-R5 open a player |

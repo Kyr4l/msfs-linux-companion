@@ -23,13 +23,13 @@
 namespace league {
 
 // What ALLIES / ENEMIES show between the champion and the rank of each player.
-enum class TeamLine { Form, ChampionGames, SecondTag, Kda };
+enum class TeamLine { Form, ChampionGames, Premade, Kda };
 
 struct Settings {
     std::string riotId, region = "EUW", apiKey;
     int poll = 30;  // seconds between two looks for a game
     std::string seasonStart;  // YYYY-MM-DD; empty: the newest ranked season Riot announced (defaultSeasonStart)
-    TeamLine teamLine = TeamLine::SecondTag;  // the pages' alone: the service ignores it
+    TeamLine teamLine = TeamLine::Premade;  // the pages' alone: the service ignores it
     bool operator==(const Settings&) const = default;
     bool sameForRiot(const Settings& o) const {
         return riotId == o.riotId && region == o.region && apiKey == o.apiKey && poll == o.poll && seasonStart == o.seasonStart;

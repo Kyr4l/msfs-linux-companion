@@ -29,8 +29,8 @@ std::string trim(std::string s) {
 }
 
 // team_line in the config, in the order of league::TeamLine
-const char* const kTeamLineKeys[] = {"last_5_games", "games_on_champion", "second_tag", "kda_on_champion"};
-const char* const kTeamLineNames[] = {"Last 5 games", "Games on champion", "Second tag", "KDA on champion"};
+const char* const kTeamLineKeys[] = {"last_5_games", "games_on_champion", "premade", "kda_on_champion"};
+const char* const kTeamLineNames[] = {"Last 5 games", "Games on champion", "Premade", "KDA on champion"};
 
 league::Settings readSettings(const lr::plugin::Host& host) {
     const nlohmann::json j = host.settings();
@@ -45,6 +45,7 @@ league::Settings readSettings(const lr::plugin::Host& host) {
     const std::string line = j.value("team_line", std::string());
     for (int i = 0; i < 4; ++i)
         if (line == kTeamLineKeys[i]) s.teamLine = static_cast<league::TeamLine>(i);
+    if (line == "second_tag") s.teamLine = league::TeamLine::Premade;  // its name up to plugin 1.2
     return s;
 }
 
@@ -250,7 +251,7 @@ void moveOldFiles(const std::string& to) {
 
 }  // namespace
 
-COMPANION_PLUGIN("league", "League of Legends", "1.2", "Live game, ranks, mastery and your whole match history from Riot's API on the MCDU") {
+COMPANION_PLUGIN("league", "League of Legends", "1.3", "Live game, ranks, mastery and your whole match history from Riot's API on the MCDU") {
     moveOldFiles(host.dataFolder());
     auto svc = std::make_shared<league::Service>(host.dataFolder());
     auto pages = std::make_shared<league::Pages>(*svc);

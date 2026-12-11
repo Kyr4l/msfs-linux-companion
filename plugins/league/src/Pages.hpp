@@ -34,7 +34,7 @@ public:
     }
 
 private:
-    std::atomic<TeamLine> teamLine_{TeamLine::SecondTag};
+    std::atomic<TeamLine> teamLine_{TeamLine::Premade};
     enum class Page { Home, Allies, Enemies, Player1, Player2, Game, History, Match, Champs, Mastery, Lp, Watch, Status, Free, Players, Champ, Matchups };
     enum class Who { Game, Lookup };
     void events();  // what the service says happened: a game found or over, a look-up done

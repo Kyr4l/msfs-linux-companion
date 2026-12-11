@@ -395,11 +395,12 @@ int onChampion(const Player& p) {
 struct Tag {
     std::string shortName, longName;
     Color color;
+    bool premade = false;
 };
 
 std::vector<Tag> tags(const Player& p, const Game* g) {
     std::vector<Tag> out;  // most important first: the first shows on the name line
-    if (const auto all = premades(g); all.count(&p)) out.push_back({all.at(&p).shortName, all.at(&p).longName, Color::Magenta});
+    if (const auto all = premades(g); all.count(&p)) out.push_back({all.at(&p).shortName, all.at(&p).longName, Color::Magenta, true});
     if (p.mastery.known && p.mastery.points == 0) out.push_back({"1ST", "1ST TIME", Color::Amber});
     if (p.level > 0 && p.level < 50) out.push_back({"LOW", "LOW LEVEL", Color::Amber});
     if (p.solo.hot) out.push_back({"HOT", "HOT STREAK", Color::Amber});
@@ -691,10 +692,9 @@ void Pages::drawHome(Screen& s) const {
 void Pages::drawTeamLine(Screen& s, int row, int col, const Player& p, const Game* g) const {
     const TeamLine line = teamLine_.load();
     if (p.bot) return;
-    if (line == TeamLine::SecondTag) {  // the next tag after the one on the name line
-        int shown = 0;
+    if (line == TeamLine::Premade) {  // always here, in small letters: the name line keeps the other tags
         for (const Tag& tag : tags(p, g))
-            if (!tag.shortName.empty() && ++shown == 2) return s.put(row, col, tag.shortName, tag.color);
+            if (tag.premade) return s.put(row, col, tag.shortName, tag.color, true);
         return;
     }
     if (!p.historyLoaded) return s.put(row, col, "...", Color::Grey);
@@ -733,9 +733,10 @@ void Pages::drawTeam(Screen& s, bool allies) const {
         const int row = 1 + 2 * i;
         const bool me = !snap_.me.riotId.empty() && p.riotId == snap_.me.riotId;
         s.put(row, 1, clip(playerName(p), 11), me ? Color::Green : Color::White, true);
-        size_t tagWidth = 0;
+        size_t tagWidth = 0;  // the first tag; a premade one only when the champion line does not show it
+        const bool premadeBelow = teamLine_.load() == TeamLine::Premade;
         for (const Tag& tag : tags(p, g))
-            if (!tag.shortName.empty()) {
+            if (!tag.shortName.empty() && !(premadeBelow && tag.premade)) {
                 s.put(row, 13, tag.shortName, tag.color, true);
                 tagWidth = tag.shortName.size();
                 break;
@@ -1387,7 +1388,7 @@ bool Pages::fcuView(lr::fcu::AppView& v) {
         v.hdg = teamRate(false);
         for (const Player* p : side(false))
             for (const Tag& t : tags(*p, g)) {
-                if (t.shortName.rfind("DUO", 0) == 0 || t.shortName == "TRIO" || t.shortName.rfind("PRE", 0) == 0) v.lamps |= kLampLoc;
+                if (t.premade) v.lamps |= kLampLoc;
                 if (t.shortName == "OTP") v.lamps |= kLampAppr;
             }
         v.lamps |= kLampAp1;
