@@ -16,6 +16,7 @@
 
 #include "api/GameApi.hpp"
 #include "desktop/AudioControl.hpp"
+#include "desktop/DesktopLauncher.hpp"
 #include "desktop/DesktopTypes.hpp"
 #include "desktop/ProgressWatcher.hpp"
 #include "mcdu/AvionicsPages.hpp"
@@ -136,6 +137,8 @@ private:
     bool runnerQuery(const std::string& text) override;
     bool openUrl(const std::string& url) override;
     void dismissTask(const std::string& key) override;
+    void discord(const std::string& action) override;
+    void updateDiscord(Clock::time_point now);  // ATC COMM: the call, and what became of the last key
     void noteRuntimePrefs();
 
     void updateThread();
@@ -267,7 +270,11 @@ private:
     WeatherClient weather_;
     desktop::ProgressWatcher progress_;
     desktop::AudioControl audioControl_;
-    Terminal terminal_;  // ATC COMM on the desktop: started when the page first shows, kept while the companion runs
+    Terminal terminal_;  // SEC F-PLN on the desktop: started when the page first shows, kept while the companion runs
+    desktop::DiscordKeys discordKeys_;
+    DiscordView discord_;
+    std::string discordLabel_;  // the key on its way: MUTE, DEAFEN
+    Clock::time_point nextDiscordCall_{}, discordStatusUntil_{};
     desktop::MediaInfo media_;           // the media page's player as last read
     Clock::time_point nextMediaMute_{};  // when to ask the sound server again whether that player is muted
     bool mediaMuted_ = false, mediaPcMuted_ = false, mediaShown_ = false;

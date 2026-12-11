@@ -137,8 +137,8 @@ void PageHost::airbusKey(Key key) {
         case Key::Fpln: to = PageId::Keys; break;
         case Key::Rad: to = PageId::Type; break;
         case Key::Fuel: to = PageId::Power; break;
-        case Key::Sec: to = PageId::Keys2; break;
-        case Key::Atc: to = PageId::Terminal; break;
+        case Key::Sec: to = PageId::Terminal; break;
+        case Key::Atc: to = PageId::Discord; break;
         case Key::Airport: to = PageId::Weather; break;
         case Key::Dir: to = PageId::Direct; break;
         case Key::Prog: to = PageId::Progress; break;
@@ -236,16 +236,16 @@ void PageHost::buildAirbus(Frame& f) {
         case PageId::Power: buildAPower(f); break;
         case PageId::Media: buildAMedia(f); break;
         case PageId::Keys: buildAKeys(f, "KEYS", shortcuts_); break;
-        case PageId::Keys2: buildAKeys(f, "SEC KEYS", shortcuts2_); break;
         case PageId::Type: buildAType(f); break;
         case PageId::Terminal: buildTerminal(f); break;
+        case PageId::Discord: buildDiscord(f); break;
         case PageId::Weather: buildAWeather(f); break;
         case PageId::Direct: buildADirect(f); break;
         case PageId::Progress: buildAProgress(f); break;
     }
     Screen& s = f.screen;
     if (!toast_.empty()) s.put(13, 0, fit(toast_, 24), Color::White);
-    else if (page_ != PageId::Type && page_ != PageId::Terminal) s.put(13, 0, scratch_, Color::White);
+    else if (page_ != PageId::Type && page_ != PageId::Terminal && !(page_ == PageId::Discord && !discord_.status.empty())) s.put(13, 0, scratch_, Color::White);
 }
 
 void PageHost::buildAMenu(Frame& f) {

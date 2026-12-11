@@ -176,6 +176,13 @@ std::optional<bool> AudioControl::toggleAppMuted(const std::vector<std::string>&
 
 StreamSummary AudioControl::appSound(const std::vector<std::string>& names) { return appStreams(names); }
 
+std::optional<StreamSummary> AudioControl::appVoice(const std::string& app) {
+    bool answered = true;
+    StreamSummary s = streamsOf("source-outputs", app, &answered);
+    if (!answered) return std::nullopt;
+    return s;
+}
+
 std::optional<int> AudioControl::stepAppVolume(const std::vector<std::string>& names, int delta) {
     const StreamSummary s = appStreams(names);
     if (s.indexes.empty()) return std::nullopt;

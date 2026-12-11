@@ -22,7 +22,7 @@
 namespace lr::mcdu {
 
 // DataIndex and Network are pages of the Airbus style only.
-enum class PageId { Menu, Clock, System, Cpu, Memory, Gpus, Disks, Media, Keys, Type, Power, Keys2, Terminal, Weather, Direct, Progress, DataIndex, Network };
+enum class PageId { Menu, Clock, System, Cpu, Memory, Gpus, Disks, Media, Keys, Type, Power, Terminal, Discord, Weather, Direct, Progress, DataIndex, Network };
 
 // What the twelve line select keys do on the page on screen: L1..L6, then R1..R6. An empty label: nothing.
 using SideLabels = std::array<std::string, 12>;
@@ -38,10 +38,16 @@ public:
     virtual bool runnerQuery(const std::string& text) = 0;   // KRunner opens with this text
     virtual bool openUrl(const std::string& url) = 0;
     virtual void dismissTask(const std::string& key) = 0;
+    virtual void discord(const std::string& action) = 0;  // one of the user's Discord keybinds, through GoofCord: TOGGLE_MUTE...
+};
+
+struct DiscordView {      // the ATC COMM page
+    bool known = false;   // the sound server answered
+    bool inCall = false;  // GoofCord records the microphone
+    std::string status;   // what became of the last key, for a few seconds: "MUTE SENT", "GOOFCORD NOT OPEN"...
 };
 
 std::vector<desktop::Shortcut> defaultShortcuts();
-std::vector<desktop::Shortcut> defaultShortcuts2(bool azerty);  // physical keys: Ctrl+Z is another key on a French keyboard
 std::vector<std::string> defaultDirectApps();
 std::vector<desktop::WebSearch> defaultWebSearches();
 // The physical keys that type what is printed on an MCDU key. Empty: the key types nothing.
@@ -49,7 +55,7 @@ std::vector<int> typedKeys(Key key, bool azerty);
 
 class PageHost {
 public:
-    explicit PageHost(PageActions& actions) : actions_(actions), shortcuts_(defaultShortcuts()), shortcuts2_(defaultShortcuts2(false)) {}
+    explicit PageHost(PageActions& actions) : actions_(actions), shortcuts_(defaultShortcuts()) {}
 
     void configure(const desktop::McduConfig& cfg);
     void setSystem(const SystemSample& s) { system_ = s; }
@@ -57,6 +63,7 @@ public:
     void setWeather(const WeatherResult& w) { weather_ = w; }
     void setTerminal(const TermView& v) { term_ = v; }
     void setTasks(std::vector<desktop::ProgressTask> tasks, bool available) { tasks_ = std::move(tasks); tasksAvailable_ = available; }
+    void setDiscord(DiscordView v) { discord_ = std::move(v); }
 
     // The other modes MCDU MENU lists (MSFS, games, plugins' pages), and the one picked there: its index, once (-1 for none).
     void setModes(std::vector<std::string> names) { modes_ = std::move(names); }
@@ -72,6 +79,7 @@ public:
     bool wantsWeather() const { return page_ == PageId::Weather; }
     bool wantsTerminal() const { return page_ == PageId::Terminal; }
     bool wantsTasks() const { return page_ == PageId::Progress; }
+    bool wantsDiscord() const { return page_ == PageId::Discord; }
     const std::string& homeAirport() const { return airport_; }
     bool takeWeatherRequest();  // the airport changed, or Refresh was pressed
 
@@ -94,8 +102,8 @@ private:
     void buildKeys(Frame& f);
     void buildType(Frame& f);
     void buildPower(Frame& f);
-    void buildKeys2(Frame& f);
     void buildTerminal(Frame& f);  // both styles
+    void buildDiscord(Frame& f);   // both styles
     bool terminalKey(Key key);     // false: not the terminal's (a page key)
     void buildWeather(Frame& f);
     void buildDirect(Frame& f);
@@ -141,7 +149,7 @@ private:
     int modePick_ = -1;
     bool airbus_ = false;
     PageId lastPage_ = PageId::DataIndex;  // where DESKTOP in MCDU MENU goes back to (Airbus style)
-    std::vector<desktop::Shortcut> shortcuts_, shortcuts2_;
+    std::vector<desktop::Shortcut> shortcuts_;
     bool azerty_ = false;
     std::string look_ = "list", gpuView_ = "both", diskView_ = "switch", diskMount_;
     int gpuIndex_ = 0, refreshSeconds_ = 2;
@@ -154,11 +162,12 @@ private:
     std::string typed_, toast_;
     WeatherResult weather_;
     TermView term_;
-    bool termKeys_ = false;  // the side keys' legend is on screen (ATC COMM again)
+    bool termKeys_ = false;  // the side keys' legend is on screen (SEC F-PLN again)
     int termKeysPage_ = 0;
     bool termShift_ = false;
     std::vector<desktop::ProgressTask> tasks_;
     bool tasksAvailable_ = false;
+    DiscordView discord_;
     std::vector<std::string> directApps_ = defaultDirectApps();
     std::vector<desktop::WebSearch> webSearches_ = defaultWebSearches();
     void openSearch(const desktop::WebSearch& w, const std::string& text);

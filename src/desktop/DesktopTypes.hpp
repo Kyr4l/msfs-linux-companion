@@ -113,7 +113,6 @@ struct McduConfig {
     int sleepMinutes = 30;        // screen and lights off after this long without a key; 0 = never
     std::string keyboardLayout = "qwerty";  // "qwerty" or "azerty": the Type page sends physical keys
     std::vector<Shortcut> shortcuts;        // the Keys page; empty = the built-in set
-    std::vector<Shortcut> shortcuts2;       // the Keys 2 page (SEC F-PLN); empty = the built-in set
     std::vector<std::string> directApps;    // the Direct To page (DIR): what its left side keys open; empty = the built-in set
     std::vector<WebSearch> webSearches;     // the Direct To page: its right side keys; empty = the built-in set
     std::string homeAirport;                // the Weather page (AIRPORT): four letters, empty = none yet
@@ -139,7 +138,7 @@ struct McduConfig {
     bool isDefault() const {
         const McduConfig d;
         return screenPercent == d.screenPercent && keysPercent == d.keysPercent && ledPercent == d.ledPercent && autoBrightness == d.autoBrightness && autoScreen == d.autoScreen && autoKeys == d.autoKeys && autoLeds == d.autoLeds &&
-               sleepMinutes == d.sleepMinutes && keyboardLayout == d.keyboardLayout && shortcuts.empty() && shortcuts2.empty() && directApps.empty() && webSearches.empty() && homeAirport.empty() && !netBits && systemLook == d.systemLook && gpuView == d.gpuView &&
+               sleepMinutes == d.sleepMinutes && keyboardLayout == d.keyboardLayout && shortcuts.empty() && directApps.empty() && webSearches.empty() && homeAirport.empty() && !netBits && systemLook == d.systemLook && gpuView == d.gpuView &&
                diskView == d.diskView && diskMount.empty() && gpuIndex == 0 && refreshSeconds == d.refreshSeconds && !clockUtc && !clock12h && !mediaVolumeAll && font == d.font && loadColors == d.loadColors && pageStyle == d.pageStyle && avionicsTemp == d.avionicsTemp && avionicsFuel == d.avionicsFuel &&
                switchKey == d.switchKey && switchHold == d.switchHold;
     }

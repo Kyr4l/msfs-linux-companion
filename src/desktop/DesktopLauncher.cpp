@@ -2,7 +2,14 @@
 // Copyright (C) 2026 Kyr4l
 #include "desktop/DesktopLauncher.hpp"
 
+#include <fcntl.h>
+#include <signal.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
 #include <cctype>
+#include <cerrno>
 #include <cstdio>
 
 #include "desktop/SdBus.hpp"
@@ -75,6 +82,65 @@ std::string searchAddress(const std::string& address, const std::string& text) {
         }
     }
     return placed ? out : out + q;
+}
+
+// ---- Discord through GoofCord
+
+namespace {
+constexpr int kNotOpen = 3;  // the exit code of the command when GoofCord is not running
+}
+
+std::vector<std::string> goofcordCommand(const std::string& action, bool sandboxed) {
+    std::vector<std::string> args;
+    if (sandboxed) args = {"flatpak-spawn", "--host"};
+    // only while it runs: `flatpak run` alone would start GoofCord
+    const std::string script = "flatpak ps --columns=application | grep -qx \"$1\" || exit " + std::to_string(kNotOpen) +
+                               "; exec flatpak run \"$1\" --keybind=\"$2\"";
+    args.insert(args.end(), {"sh", "-c", script, "sh", kGoofCordId, action});
+    return args;
+}
+
+DiscordKeys::~DiscordKeys() {
+    if (pid_ <= 0) return;
+    ::kill(pid_, SIGKILL);
+    while (::waitpid(pid_, nullptr, 0) < 0 && errno == EINTR) {}
+}
+
+bool DiscordKeys::send(const std::string& action) {
+    if (pid_ > 0 || isolatedRun()) return false;  // a test run never reaches the real Discord
+    std::vector<std::string> text = goofcordCommand(action, ::access("/.flatpak-info", F_OK) == 0);
+    std::vector<char*> argv;
+    for (auto& a : text) argv.push_back(a.data());
+    argv.push_back(nullptr);
+    posix_spawn_file_actions_t files;
+    posix_spawn_file_actions_init(&files);
+    posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+    posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+    posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    pid_t pid = -1;
+    const int rc = posix_spawnp(&pid, argv[0], &files, nullptr, argv.data(), environ);
+    posix_spawn_file_actions_destroy(&files);
+    if (rc != 0) return false;
+    pid_ = pid;
+    started_ = Clock::now();
+    return true;
+}
+
+DiscordResult DiscordKeys::poll(Clock::time_point now) {
+    if (pid_ <= 0) return DiscordResult::None;
+    int status = 0;
+    pid_t done = ::waitpid(pid_, &status, WNOHANG);
+    if (done == 0) {
+        if (now - started_ < std::chrono::seconds(15)) return DiscordResult::None;
+        ::kill(pid_, SIGKILL);  // hung: never left behind
+        while ((done = ::waitpid(pid_, &status, 0)) < 0 && errno == EINTR) {}
+        pid_ = -1;
+        return DiscordResult::Failed;
+    }
+    pid_ = -1;
+    if (done < 0 || !WIFEXITED(status)) return DiscordResult::Failed;
+    if (WEXITSTATUS(status) == kNotOpen) return DiscordResult::NotOpen;
+    return WEXITSTATUS(status) == 0 ? DiscordResult::Sent : DiscordResult::Failed;
 }
 
 }  // namespace lr::desktop

@@ -53,6 +53,8 @@ public:
     // all, or unmutes them all, and says which it did; nullopt when it has none (not playing).
     std::optional<bool> toggleAppMuted(const std::vector<std::string>& names);
     StreamSummary appSound(const std::vector<std::string>& names);  // its streams, whether they are muted, their volume
+    // The recording streams of one program (by name, binary or Flatpak id); nullopt when the sound server did not answer.
+    std::optional<StreamSummary> appVoice(const std::string& app);
     // the program's volume by `delta` percent (kept within 0..100); the new volume, nullopt when it has no stream
     std::optional<int> stepAppVolume(const std::vector<std::string>& names, int delta);
     PcSound pcSound();

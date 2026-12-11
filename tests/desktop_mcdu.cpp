@@ -739,6 +739,8 @@ struct FakeActions final : mcdu::PageActions {
     bool runnerQuery(const std::string& text) override { queries.push_back(text); return runnerWorks; }
     bool openUrl(const std::string& url) override { urls.push_back(url); return true; }
     void dismissTask(const std::string& key) override { dismissed.push_back(key); }
+    std::vector<std::string> discordKeys;
+    void discord(const std::string& action) override { discordKeys.push_back(action); }
 };
 std::string rowText(const mcdu::Screen& s, int row) {
     std::string out;
@@ -1456,21 +1458,23 @@ static void testNewPages() {
     CHECK(rowText(s, 6).find("CPU") == 0 && rowText(s, 6).find("NVME1") == 13);
     CHECK(s.at(7, 7).color == Color::Red);  // 90 degrees
 
-    p.onKey(Key::Sec);
-    CHECK(p.page() == PageId::Keys2);
-    p.onKey(Key::L1);
-    CHECK(a.taps.back() == (std::vector<int>{KEY_LEFTCTRL, KEY_X}));
-    p.onKey(Key::L2);
-    CHECK(a.taps.back() == (std::vector<int>{KEY_LEFTCTRL, KEY_Z}));
-    desktop::McduConfig fr;
-    fr.keyboardLayout = "azerty";
-    p.configure(fr);
-    p.onKey(Key::L2);  // Ctrl+Z is printed on another key of a French keyboard
-    CHECK(a.taps.back() == (std::vector<int>{KEY_LEFTCTRL, KEY_W}));
-
-    p.configure(desktop::McduConfig{});
-    // ATC COMM: the terminal. Keys go to the shell as a terminal sends them; the page keys still open their pages
+    // ATC COMM: Discord's keybinds through GoofCord; the call as the sound server sees it, the outcome on the scratchpad row
     p.onKey(Key::Atc);
+    CHECK(p.page() == PageId::Discord && p.wantsDiscord() && p.refreshMs() == 1000);
+    p.render(s, now);
+    CHECK(rowText(s, 0).find("DISCORD") != std::string::npos && rowText(s, 2).find("<MUTE") == 0 && rowText(s, 4).find("<DEAFEN") == 0);
+    CHECK(rowText(s, 2).find("--") != std::string::npos);  // the sound server not read yet
+    p.onKey(Key::L1);
+    p.onKey(Key::L2);
+    CHECK(a.discordKeys == (std::vector<std::string>{"TOGGLE_MUTE", "TOGGLE_DEAFEN"}));
+    p.setDiscord({true, true, "GOOFCORD NOT OPEN"});
+    p.render(s, now);
+    CHECK(rowText(s, 2).find("IN CALL") != std::string::npos && rowText(s, 13).find("GOOFCORD NOT OPEN") == 0);
+    p.onKey(Key::L6);
+    CHECK(p.page() == PageId::Menu);
+
+    // SEC F-PLN: the terminal. Keys go to the shell as a terminal sends them; the page keys still open their pages
+    p.onKey(Key::Sec);
     CHECK(p.page() == PageId::Terminal && p.wantsTerminal() && !p.wantsSystem() && p.refreshMs() == 0);
     TermView tv;  // no shell yet
     p.setTerminal(tv);
@@ -1488,7 +1492,7 @@ static void testNewPages() {
     p.render(s, now);
     CHECK(rowText(s, 0).find("~$ ls") == 0 && rowText(s, 1).find("green") == 0 && s.at(1, 0).color == Color::Green);
     CHECK(s.at(2, 3).ch == U'_' && s.at(2, 3).color == Color::Amber);  // the cursor
-    CHECK(rowText(s, 13).find("ATC COMM KEYS") != std::string::npos);
+    CHECK(rowText(s, 13).find("SEC F-PLN KEYS") != std::string::npos);
     auto typedText = [&a] {
         std::string out;
         for (const auto& t : a.typed) out += t;
@@ -1505,8 +1509,8 @@ static void testNewPages() {
     p.render(s, now);
     CHECK(rowText(s, 13).find("SHIFT") == 0);
     p.onKey(Key::L5);
-    // the legend: ATC COMM again; the arrows go through three sets; a side key types and closes it
-    p.onKey(Key::Atc);
+    // the legend: SEC F-PLN again; the arrows go through three sets; a side key types and closes it
+    p.onKey(Key::Sec);
     CHECK(p.page() == PageId::Terminal);
     p.render(s, now);
     CHECK(rowText(s, 0).find("TERMINAL KEYS 1/3") != std::string::npos && rowText(s, 2).find("<TAB") == 0 && rowText(s, 2).find("|>") != std::string::npos);
@@ -1518,7 +1522,7 @@ static void testNewPages() {
     CHECK(typedText() == "&");
     p.render(s, now);
     CHECK(rowText(s, 0).find("~$ ls") == 0);  // closed again
-    p.onKey(Key::Atc);
+    p.onKey(Key::Sec);
     p.onKey(Key::LeftArrow);
     p.onKey(Key::R6);  // the third set: Ctrl+Z
     CHECK(a.typed.back() == "\x1a");
@@ -1764,6 +1768,13 @@ static void testDirectAndProgressPages() {
     CHECK(desktop::searchAddress("https://skyvector.com/airport/%s", "LFPG") == "https://skyvector.com/airport/LFPG");
     CHECK(desktop::searchAddress("https://example.org/?q=", "a b") == "https://example.org/?q=a%20b");      // no %s: at the end
     CHECK(desktop::searchAddress("https://x.org/%s/%s", "a") == "https://x.org/a/a");
+    {  // Discord through GoofCord: never `flatpak run` alone (it would start GoofCord); from the Flatpak through the host
+        const auto cmd = desktop::goofcordCommand("TOGGLE_MUTE", true);
+        CHECK(cmd.size() == 8 && cmd[0] == "flatpak-spawn" && cmd[1] == "--host" && cmd[2] == "sh" && cmd[3] == "-c");
+        CHECK(cmd[4].find("flatpak ps") == 0 && cmd[4].find("exit 3") != std::string::npos && cmd[4].find("--keybind=") != std::string::npos);
+        CHECK(cmd[6] == desktop::kGoofCordId && cmd[7] == "TOGGLE_MUTE");
+        CHECK(desktop::goofcordCommand("TOGGLE_DEAFEN", false)[0] == "sh");
+    }
     CHECK(desktop::searchAddress("https://x.org/100%", "a") == "https://x.org/100%a");                    // a lone % stays
     {
         const auto d = mcdu::defaultWebSearches();

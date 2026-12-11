@@ -31,7 +31,7 @@ namespace {
 int mcduChanges(const desktop::McduConfig& a, const desktop::McduConfig& b) {
     return (a.screenPercent != b.screenPercent) + (a.keysPercent != b.keysPercent) + (a.ledPercent != b.ledPercent) + (a.autoBrightness != b.autoBrightness) +
            (a.autoScreen != b.autoScreen || a.autoKeys != b.autoKeys || a.autoLeds != b.autoLeds) + (a.sleepMinutes != b.sleepMinutes) +
-           (a.keyboardLayout != b.keyboardLayout) + (a.shortcuts != b.shortcuts) + (a.shortcuts2 != b.shortcuts2) +
+           (a.keyboardLayout != b.keyboardLayout) + (a.shortcuts != b.shortcuts) +
            (a.directApps != b.directApps) + (a.webSearches != b.webSearches) + (a.homeAirport != b.homeAirport) +
            (a.systemLook != b.systemLook) + (a.gpuView != b.gpuView) + (a.diskView != b.diskView) + (a.font != b.font) + (a.loadColors != b.loadColors) +
            (a.avionicsFuel != b.avionicsFuel) + (a.avionicsTemp != b.avionicsTemp) + (a.pageStyle != b.pageStyle) + (a.switchKey != b.switchKey) +

@@ -738,7 +738,6 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 }
             };
             readShortcuts("shortcuts", s.mcdu.shortcuts, desktop::kShortcutSlots);
-            readShortcuts("shortcuts2", s.mcdu.shortcuts2, desktop::kShortcutSlots);
             s.mcdu.homeAirport = m.value("home_airport", "");
             // the voice app was the MCDU's Comms page's before the terminal took ATC COMM: the FCU's Deafen keeps it
             if (const auto it = m.find("comms_app"); it != m.end() && it->is_string() && !fcuVoiceApp) s.fcu.voiceApp = it->get<std::string>();
@@ -877,7 +876,7 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
         j["mcdu"] = json{{"screen_percent", s.mcdu.screenPercent}, {"keys_percent", s.mcdu.keysPercent}, {"led_percent", s.mcdu.ledPercent}, {"auto_brightness", s.mcdu.autoBrightness}, {"auto_screen", s.mcdu.autoScreen}, {"auto_keys", s.mcdu.autoKeys}, {"auto_lights", s.mcdu.autoLeds},
                          {"sleep_minutes", s.mcdu.sleepMinutes}, {"font", s.mcdu.font}, {"keyboard_layout", s.mcdu.keyboardLayout}, {"shortcuts", shortcuts}, {"system_look", s.mcdu.systemLook},
                          {"gpu_view", s.mcdu.gpuView}, {"disk_view", s.mcdu.diskView}, {"disk_mount", s.mcdu.diskMount}, {"gpu_index", s.mcdu.gpuIndex}, {"refresh_seconds", s.mcdu.refreshSeconds},
-                         {"clock_utc", s.mcdu.clockUtc}, {"clock_12h", s.mcdu.clock12h}, {"media_volume_all", s.mcdu.mediaVolumeAll}, {"shortcuts2", shortcutList(s.mcdu.shortcuts2)},
+                         {"clock_utc", s.mcdu.clockUtc}, {"clock_12h", s.mcdu.clock12h}, {"media_volume_all", s.mcdu.mediaVolumeAll},
                          {"home_airport", s.mcdu.homeAirport}, {"net_bits", s.mcdu.netBits}, {"direct_apps", s.mcdu.directApps}};
         json searches = json::array();
         for (const auto& w : s.mcdu.webSearches) searches.push_back({{"name", w.name}, {"address", w.address}});

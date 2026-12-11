@@ -26,15 +26,6 @@ std::vector<desktop::Shortcut> defaultShortcuts() {
     };
 }
 
-std::vector<desktop::Shortcut> defaultShortcuts2(bool azerty) {
-    return {
-        {"CUT", {KEY_LEFTCTRL, KEY_X}},   {"UNDO", {KEY_LEFTCTRL, azerty ? KEY_W : KEY_Z}}, {"REDO", {KEY_LEFTCTRL, KEY_Y}},
-        {"SAVE", {KEY_LEFTCTRL, KEY_S}},  {"FIND", {KEY_LEFTCTRL, KEY_F}},                  {"SELECT ALL", {KEY_LEFTCTRL, azerty ? KEY_Q : KEY_A}},
-        {"NEW TAB", {KEY_LEFTCTRL, KEY_T}}, {"CLOSE TAB", {KEY_LEFTCTRL, azerty ? KEY_Z : KEY_W}}, {"NEXT TAB", {KEY_LEFTCTRL, KEY_TAB}},
-        {"REFRESH", {KEY_F5}},            {"FULLSCREEN", {KEY_F11}},                        {"OVERVIEW", {KEY_LEFTMETA, azerty ? KEY_Z : KEY_W}},
-    };
-}
-
 std::vector<std::string> defaultDirectApps() { return {"Firefox", "Steam", "GoofCord", "OBS Studio", "Dolphin", "Konsole"}; }
 std::vector<desktop::WebSearch> defaultWebSearches() {
     return {{"Google", "https://www.google.com/search?q=%s"},
@@ -84,8 +75,6 @@ void PageHost::configure(const desktop::McduConfig& cfg) {
     shortcuts_ = cfg.shortcuts.empty() ? defaultShortcuts() : cfg.shortcuts;
     if (shortcuts_.size() > static_cast<size_t>(desktop::kShortcutSlots)) shortcuts_.resize(static_cast<size_t>(desktop::kShortcutSlots));
     azerty_ = cfg.keyboardLayout == "azerty";
-    shortcuts2_ = cfg.shortcuts2.empty() ? defaultShortcuts2(azerty_) : cfg.shortcuts2;
-    if (shortcuts2_.size() > static_cast<size_t>(desktop::kShortcutSlots)) shortcuts2_.resize(static_cast<size_t>(desktop::kShortcutSlots));
     if (cfg.homeAirport != airport_) {
         airport_ = cfg.homeAirport;
         weather_ = WeatherResult{};
@@ -150,7 +139,8 @@ bool PageHost::wantsSystem() const {
 int PageHost::refreshMs() const {
     if (wantsSystem()) return std::clamp(refreshSeconds_, 1, 5) * 1000;
     switch (page_) {
-        case PageId::Clock: return 1000;
+        case PageId::Clock:
+        case PageId::Discord: return 1000;
         case PageId::Progress: return std::any_of(tasks_.begin(), tasks_.end(), [](const auto& t) { return t.percent < 0; }) ? kTickerMs : 1000;  // a sliding bar
         case PageId::Media: return tickerOn_ ? kTickerMs : 1500;
         default: return 0;
@@ -212,8 +202,8 @@ void PageHost::onKey(Key key) {
         case Key::Fpln: go(PageId::Keys); return;
         case Key::Rad: go(PageId::Type); return;
         case Key::Fuel: go(PageId::Power); return;
-        case Key::Sec: go(PageId::Keys2); return;
-        case Key::Atc: go(PageId::Terminal); return;
+        case Key::Sec: go(PageId::Terminal); return;
+        case Key::Atc: go(PageId::Discord); return;
         case Key::Airport: go(PageId::Weather); return;
         case Key::Dir: go(PageId::Direct); return;
         case Key::Prog: go(PageId::Progress); return;
@@ -299,8 +289,8 @@ void PageHost::build(Frame& f) {
         case PageId::Keys: buildKeys(f); break;
         case PageId::Type: buildType(f); break;
         case PageId::Power: buildPower(f); break;
-        case PageId::Keys2: buildKeys2(f); break;
         case PageId::Terminal: buildTerminal(f); break;
+        case PageId::Discord: buildDiscord(f); break;
         case PageId::Weather: buildWeather(f); break;
         case PageId::Direct: buildDirect(f); break;
         case PageId::Progress: buildProgress(f); break;
@@ -610,11 +600,6 @@ void PageHost::buildKeys(Frame& f) {
     buildShortcuts(f, shortcuts_);
 }
 
-void PageHost::buildKeys2(Frame& f) {
-    f.screen.putCentered(0, "KEYS 2");
-    buildShortcuts(f, shortcuts2_);
-}
-
 // The first press shows in KRunner what would open, the second one opens it: a key never launches something unseen, and Enter only goes out while the user is looking at it.
 void PageHost::runnerPress(const std::string& text) {
     const auto now = std::chrono::steady_clock::now();
@@ -760,7 +745,7 @@ void PageHost::buildType(Frame& f) {
     if (toast_.empty()) s.put(13, 0, typed_, Color::Amber);
 }
 
-// ---------------------------------------------------------------- ATC COMM: the terminal
+// ---------------------------------------------------------------- SEC F-PLN: the terminal
 
 namespace {
 // What the side keys type on the terminal (L1..L6, R1..R6), three sets; the first works without the legend on screen. "" bytes: Shift.
@@ -782,12 +767,12 @@ constexpr int kTermKeySets = 3;
 bool PageHost::terminalKey(Key key) {
     switch (key) {  // the page keys open their pages; BRT, DIM and the blank switch key are the unit's
         case Key::Menu: case Key::Init: case Key::Data: case Key::Perf: case Key::Fpln: case Key::Rad: case Key::Fuel:
-        case Key::Sec: case Key::Airport: case Key::Dir: case Key::Prog: case Key::Brt: case Key::Dim: case Key::Blank1:
+        case Key::Atc: case Key::Airport: case Key::Dir: case Key::Prog: case Key::Brt: case Key::Dim: case Key::Blank1:
             return false;
         default: break;
     }
     toast_.clear();
-    if (key == Key::Atc) {  // the legend of the side keys, and back
+    if (key == Key::Sec) {  // the legend of the side keys, and back
         termKeys_ = !termKeys_;
         termKeysPage_ = 0;
         return true;
@@ -832,7 +817,7 @@ void PageHost::buildTerminal(Frame& f) {
             s.put((i + 1) * 2, 0, "<" + (!*l.bytes ? std::string(termShift_ ? "SHIFT OFF" : "SHIFT ON") : upper(l.label)), Color::Cyan);
             s.putRight((i + 1) * 2, upper(r.label) + ">", Color::Cyan);
         }
-        if (toast_.empty()) s.put(13, 0, "\xe2\x86\x90\xe2\x86\x92 MORE  ATC COMM BACK", Color::White, true);
+        if (toast_.empty()) s.put(13, 0, "\xe2\x86\x90\xe2\x86\x92 MORE  SEC F-PLN BACK", Color::White, true);
         return;
     }
     for (int r = 0; r < kTermRows; ++r)
@@ -848,7 +833,23 @@ void PageHost::buildTerminal(Frame& f) {
     if (!toast_.empty()) return;
     if (!term_.running) s.put(13, 0, (term_.status.empty() ? std::string("NO SHELL") : term_.status) + "  OVFY NEW", Color::Amber);
     else if (termShift_) s.put(13, 0, "SHIFT", Color::Amber);
-    if (term_.running) s.putRight(13, "ATC COMM KEYS", Color::White, true);
+    if (term_.running) s.putRight(13, "SEC F-PLN KEYS", Color::White, true);
+}
+
+// ---------------------------------------------------------------- ATC COMM: Discord, through GoofCord
+
+void PageHost::buildDiscord(Frame& f) {
+    Screen& s = f.screen;
+    s.putCentered(0, "DISCORD");
+    f.tag(1, "MIC");
+    f.left(1, "Mute", [this] { actions_.discord("TOGGLE_MUTE"); });
+    f.tag(2, "SOUND");
+    f.left(2, "Deafen", [this] { actions_.discord("TOGGLE_DEAFEN"); });
+    s.putRight(1, "CALL ", Color::White, true);
+    if (!discord_.known) s.putRight(2, "--", Color::White);
+    else s.putRight(2, discord_.inCall ? "IN CALL" : "NONE", discord_.inCall ? Color::Green : Color::White);
+    if (!airbus_) f.left(6, "Return", [this] { go(PageId::Menu); });
+    if (toast_.empty() && !discord_.status.empty()) s.put(13, 0, fit(discord_.status, 24), Color::Amber);
 }
 
 }  // namespace lr::mcdu

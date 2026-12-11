@@ -329,6 +329,39 @@ void McduService::dismissTask(const std::string& key) {
     nextRefresh_ = Clock::time_point{};
 }
 
+void McduService::discord(const std::string& action) {
+    const std::string label = action == "TOGGLE_MUTE" ? "MUTE" : action == "TOGGLE_DEAFEN" ? "DEAFEN" : action;
+    if (discordKeys_.busy()) {
+        discord_.status = "WAIT";
+    } else if (discordKeys_.send(action)) {
+        discordLabel_ = label;
+        discord_.status = label + "...";
+    } else {
+        discord_.status = "NOT SENT";
+    }
+    discordStatusUntil_ = Clock::now() + std::chrono::seconds(15);
+    nextRefresh_ = Clock::time_point{};
+}
+
+void McduService::updateDiscord(Clock::time_point now) {
+    switch (discordKeys_.poll(now)) {  // the command runs about a second: GoofCord starts again, hands the key over, ends
+        case desktop::DiscordResult::Sent: discord_.status = discordLabel_ + " SENT"; break;
+        case desktop::DiscordResult::NotOpen: discord_.status = "GOOFCORD NOT OPEN"; break;
+        case desktop::DiscordResult::Failed: discord_.status = discordLabel_ + " FAILED"; break;
+        case desktop::DiscordResult::None: break;
+    }
+    if (!discordKeys_.busy() && discordStatusUntil_ > now + std::chrono::seconds(4)) discordStatusUntil_ = now + std::chrono::seconds(4);
+    if (now >= discordStatusUntil_) discord_.status.clear();
+    if (pages_.wantsDiscord() && now >= nextDiscordCall_) {
+        const std::optional<desktop::StreamSummary> voice = audioControl_.appVoice("goofcord");
+        discord_.known = voice.has_value();
+        discord_.inCall = voice && !voice->indexes.empty();
+        nextDiscordCall_ = now + std::chrono::seconds(3);
+    }
+    if (!pages_.wantsDiscord()) nextDiscordCall_ = Clock::time_point{};
+    pages_.setDiscord(discord_);
+}
+
 void McduService::sleepScreen() {
     sleeping_ = true;
     nextRefresh_ = Clock::time_point{};
@@ -749,6 +782,7 @@ void McduService::renderScreen(Clock::time_point now) {
             nextSystem_ = Clock::time_point{};
         }
         if (pages_.wantsTasks()) pages_.setTasks(progress_.tracker().tasks(now), progress_.available());
+        updateDiscord(now);
         if (pages_.wantsTerminal()) {
             if (!terminal_.running() && !terminal_.ended()) terminalRestart();  // the first time the page shows
             pages_.setTerminal(terminal_.view());

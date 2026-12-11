@@ -829,15 +829,9 @@ void Ui::drawMcduTab() {
         }
 
         ImGui::SeparatorText("Shortcuts");
-        static const char* const kLists[] = {"Keys", "Keys 2"};
-        fieldLabel("Page");
-        ImGui::SetNextItemWidth(fs * 14);
-        mcduKeysList_ = std::clamp(mcduKeysList_, 0, 1);
-        ImGui::Combo("##shortcut_page", &mcduKeysList_, kLists, 2);
-        const bool azerty = cfg.keyboardLayout == "azerty";
-        std::vector<desktop::Shortcut>& target = mcduKeysList_ == 0 ? cfg.shortcuts : cfg.shortcuts2;
-        const std::vector<desktop::Shortcut>& saved = mcduKeysList_ == 0 ? base.shortcuts : base.shortcuts2;
-        const std::vector<desktop::Shortcut> defaults = mcduKeysList_ == 0 ? mcdu::defaultShortcuts() : mcdu::defaultShortcuts2(azerty);
+        std::vector<desktop::Shortcut>& target = cfg.shortcuts;  // the Keys page (F-PLN)
+        const std::vector<desktop::Shortcut>& saved = base.shortcuts;
+        const std::vector<desktop::Shortcut> defaults = mcdu::defaultShortcuts();
         const int slots = desktop::kShortcutSlots;
         const auto& keys = shortcutKeyChoices();
         auto keyName = [&](int code) -> const char* {
@@ -863,8 +857,7 @@ void Ui::drawMcduTab() {
                 ImGui::PushID(i);
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
-                if (mcduKeysList_ == 2) ImGui::TextUnformatted("L4");
-                else ImGui::Text("%c%d", i < 6 ? 'L' : 'R', i % 6 + 1);
+                ImGui::Text("%c%d", i < 6 ? 'L' : 'R', i % 6 + 1);
                 ImGui::TableSetColumnIndex(1);
                 ImGui::SetNextItemWidth(-1);
                 changed |= ImGui::InputText("##label", &sc.label);
