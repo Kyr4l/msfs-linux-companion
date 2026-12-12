@@ -11,8 +11,11 @@
 // Rules:
 //   * Everything is registered from companion_plugin_load(). Registering later is refused (and logged).
 //   * Each callback says on which thread it runs. Draw callbacks run on the window thread between ImGui::NewFrame() and ImGui::Render().
-//   * The plugin is built with the same compiler, the same Dear ImGui (third_party/imgui) and the same version of this program. The program
-//     refuses a plugin built for another plugin API or another Dear ImGui, and warns about one built for another version of the program.
+//   * The plugin is built with the same compiler and the same Dear ImGui (third_party/imgui) as the program. The program refuses a plugin
+//     built for another plugin API (kApiVersion), a newer API minor (kApiMinor) or another Dear ImGui. A plugin built for an older version
+//     of the program loads as it is, as long as it keeps to the API: Host, Info, HapticsFrame, McduApp, FcuClient and the types they hand
+//     over. host.app() is the program's inside and changes with every version: a plugin that uses it is warned about (once, at the first
+//     call) when it was built for another version.
 //   * A plugin is never unloaded while the program runs: callbacks stay valid until the shutdown hooks have run.
 #include <functional>
 #include <memory>
@@ -30,8 +33,14 @@
 
 namespace lr::plugin {
 
-// Raised whenever Host, HapticsFrame or the way plugins are loaded changes in a way an already built plugin would not survive.
+// The plugin API, MAJOR.MINOR.
+// kApiVersion (the major) is raised whenever something an already built plugin uses changes shape: a member of Host, Info, HapticsFrame,
+// McduApp, FcuClient or a type they hand over (Telemetry, InputEvent ...) is added in the middle, removed, reordered or changes type, or
+// the way plugins are loaded changes. Plugins built for another major are refused.
+// kApiMinor is raised when something is only added (a new virtual at the END of Host, a new free function): plugins built for an older
+// minor still load, a plugin built for a newer minor is refused (it may call what this program lacks). Back to 0 with a new major.
 constexpr int kApiVersion = 3;  // 2: addMcduPages, 3: dataFolder (fcu::FcuClient needs no new version: it is optional)
+constexpr int kApiMinor = 0;    // plugins built before the minor existed export none: they count as minor 0
 
 struct Info {
     int api = kApiVersion;
@@ -101,8 +110,9 @@ public:
 
 }  // namespace lr::plugin
 
-// The two functions a plugin library exports: companion_plugin_info() and companion_plugin_load(). COMPANION_PLUGIN writes the first one
-// and starts the second, whose body follows:
+// The functions a plugin library exports: companion_plugin_info(), companion_plugin_load() and companion_plugin_api_minor() (optional:
+// missing = minor 0, as in plugins built before it existed). COMPANION_PLUGIN writes the first and the last one and starts the second,
+// whose body follows:
 //
 //   COMPANION_PLUGIN("hello", "Hello", "1.0", "Says hello") {
 //       host.addTab("Hello", [] { ImGui::TextUnformatted("Hello"); });
@@ -114,6 +124,7 @@ public:
 #define COMPANION_VERSION ""
 #endif
 #define COMPANION_PLUGIN(ID, NAME, VERSION, DESCRIPTION)                                                             \
+    extern "C" __attribute__((visibility("default"))) int companion_plugin_api_minor() { return lr::plugin::kApiMinor; } \
     extern "C" __attribute__((visibility("default"))) const lr::plugin::Info* companion_plugin_info() {             \
         static const lr::plugin::Info info{lr::plugin::kApiVersion, IMGUI_VERSION_NUM, COMPANION_VERSION, ID, NAME,   \
                                            VERSION, DESCRIPTION};                                                     \

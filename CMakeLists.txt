@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.20)
 project(msfs-linux-companion VERSION 0.9.37 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
-set(COMPANION_VERSION_FIX "")
+set(COMPANION_VERSION_FIX "a")
 set(COMPANION_VERSION "${PROJECT_VERSION}${COMPANION_VERSION_FIX}")
 
 set(CMAKE_CXX_STANDARD 20)
@@ -267,6 +267,10 @@ if(COMPANION_BUILD_TESTS)
   companion_add_plugin(bad_api tests/bad_plugin.cpp)
   target_compile_definitions(bad_api PRIVATE BAD_API)
   companion_add_plugin(bad_load tests/bad_plugin.cpp)
+  companion_add_plugin(bad_minor tests/bad_plugin.cpp)
+  target_compile_definitions(bad_minor PRIVATE BAD_MINOR)
+  companion_add_plugin(old_build tests/bad_plugin.cpp)
+  target_compile_definitions(old_build PRIVATE OLD_BUILD)
   add_test(NAME plugins COMMAND bash ${CMAKE_SOURCE_DIR}/tests/plugins.sh $<TARGET_FILE:msfs-linux-companion> ${CMAKE_SOURCE_DIR}
-           $<TARGET_FILE:hello> $<TARGET_FILE:bad_api> $<TARGET_FILE:bad_load>)
+           $<TARGET_FILE:hello> $<TARGET_FILE:bad_api> $<TARGET_FILE:bad_load> $<TARGET_FILE:bad_minor> $<TARGET_FILE:old_build>)
 endif()

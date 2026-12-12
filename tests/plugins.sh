@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
-# Usage: plugins.sh <binary> <source root> <hello.so> <bad_api.so> <bad_load.so>
+# Usage: plugins.sh <binary> <source root> <hello.so> <bad_api.so> <bad_load.so> <bad_minor.so> <old_build.so>
 # The plugins are found, loaded and used by the real binary: the example plugin (examples/plugins/hello) registers its command, a binding
 # runs it, the data plugin (examples/plugins/my-aircraft) brings a catalog, and two broken plugins are refused without taking the program down.
 set -u
 export MSFS_LINUX_COMPANION_ISOLATED=1  # never probe a simulator that happens to be running, never open the real joysticks or Winwing devices
-BIN="$1"; ROOT="$2"; HELLO="$3"; BAD_API="$4"; BAD_LOAD="$5"
+BIN="$1"; ROOT="$2"; HELLO="$3"; BAD_API="$4"; BAD_LOAD="$5"; BAD_MINOR="$6"; OLD_BUILD="$7"
 TMP="$(mktemp -d)"; PIDS=()
 export XDG_STATE_HOME="$TMP/state" XDG_CONFIG_HOME="$TMP/cfg"
 unset MSFS_LINUX_COMPANION_PLUGIN_PATH
@@ -50,6 +50,18 @@ has "$TMP/run3.log" "Plugin bad_api .*built for plugin API 10[0-9], this program
 has "$TMP/run3.log" "Plugin bad_load .*companion_plugin_load() threw: no device here" && ok "a plugin whose load throws is reported" || bad "a throwing plugin was not reported"
 has "$TMP/run3.log" "No plugin has the command bad_load.x" && ok "what a failed plugin registered is dropped" || bad "a failed plugin's command was kept"
 has "$TMP/run3.log" "hello: count 1 (now 1)" && ok "the good plugin next to them works" || bad "the good plugin did not work next to the broken ones"
+
+# 3b. the API minor: a plugin for a newer minor is refused; one built for an older version of the program (no minor) loads without a
+#     word, and only its use of the program's inside (host.app()) is warned about, once
+timeout 30 "$BIN" --config "$CFG" --plugin "$BAD_MINOR" --plugin "$OLD_BUILD" --plugin "$TMP/plugins/hello" --fire plugin:old_build.inside --fire plugin:old_build.inside >"$TMP/run3b.log" 2>&1
+rc=$?
+[ $rc -eq 0 ] && ok "API minor checks do not stop the program" || bad "API minor checks: exit $rc"
+has "$TMP/run3b.log" "Plugin bad_minor .*built for plugin API [0-9]*\.[1-9][0-9]*, this program has [0-9]*\.[0-9]*: update the program" && ok "a plugin for a newer API minor is refused" || bad "a plugin for a newer API minor was not refused"
+has "$TMP/run3b.log" "Plugin old_build 1 loaded" && ok "a plugin built for an older version loads" || bad "a plugin built for an older version was not loaded"
+has "$TMP/run3b.log" "Plugin old_build was built for" && bad "a version warning at load" || ok "no version warning at load"
+[ "$(grep -c "Plugin old_build uses the program's inside (host.app()) and was built for version 0.9.0" "$TMP/run3b.log")" = 1 ] && ok "host.app() of an older build is warned about once" || bad "host.app() of an older build: not warned about exactly once"
+[ "$(grep -c "old_build: inside" "$TMP/run3b.log")" = 2 ] && ok "its command ran" || bad "the older build's command did not run twice"
+has "$TMP/run3b.log" "Plugin hello uses the program's inside" && bad "a plugin built for this version was warned about" || ok "a plugin built for this version is not warned about"
 
 # 4. the user's plugin folder is read, a disabled plugin is not loaded, and a test run (isolated) skips the folder unless asked
 mkdir -p "$TMP/cfg/msfs-linux-companion/plugins"; cp -r "$TMP/plugins/hello" "$TMP/cfg/msfs-linux-companion/plugins/"

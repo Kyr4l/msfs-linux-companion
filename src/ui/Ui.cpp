@@ -368,22 +368,27 @@ void Ui::drawStatusBar() {
     static const char* const kHotas[] = {"Off", "MSFS", "Desktop", "Gamepad"};
     const bool simUp = ctx_.simRunning();
     const bool greyed[] = {false, !simUp, simUp, simUp};
-    const float label = ImGui::CalcTextSize("HOTAS").x + ImGui::GetStyle().ItemInnerSpacing.x;
-    const float right = ImGui::GetWindowContentRegionMax().x - segmentedWidth(kHotas, 4) - label;
+    int choice = static_cast<int>(ctx_.hotas());
+    // the chosen desktop mode failing (no /dev/uinput ...): a red pill in front, the reason when hovered
+    const auto st = ctx_.desktop ? ctx_.desktop->status() : desktop::ServiceStatus{};
+    const char* errPill = nullptr;
+    const std::string* errText = nullptr;
+    if (!simUp && choice == static_cast<int>(AppContext::Hotas::Gamepad) && !st.gamepadError.empty()) { errPill = "Pad error"; errText = &st.gamepadError; }
+    if (!simUp && choice == static_cast<int>(AppContext::Hotas::Desktop) && !st.error.empty()) { errPill = "Desktop error"; errText = &st.error; }
+    const float inner = ImGui::GetStyle().ItemInnerSpacing.x;
+    const float pillW = errPill ? fs * 0.7f * 2 + fs * 0.5f + fs * 0.45f + ImGui::CalcTextSize(errPill).x + gap : 0.0f;
+    const float label = ImGui::CalcTextSize("HOTAS").x + inner;
+    const float right = ImGui::GetWindowContentRegionMax().x - segmentedWidth(kHotas, 4) - label - pillW;
     ImGui::SameLine(0, gap * 2);
     if (ImGui::GetCursorPosX() < right) ImGui::SetCursorPosX(right);
+    if (errPill) {
+        if (pill(kRed, errPill)) ImGui::SetTooltip("%s", errText->c_str());
+        ImGui::SameLine(0, gap);
+    }
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("HOTAS");
-    ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
-    int choice = static_cast<int>(ctx_.hotas());
+    ImGui::SameLine(0, inner);
     if (segmented("hotas", kHotas, 4, choice, greyed)) ctx_.setHotas(static_cast<AppContext::Hotas>(choice));
-    if (ImGui::IsItemHovered()) {
-        const auto st = ctx_.desktop ? ctx_.desktop->status() : desktop::ServiceStatus{};
-        const std::string& err = !st.gamepadError.empty() && ctx_.settings.gamepad.enabled ? st.gamepadError : st.error;
-        if (!err.empty()) ImGui::SetTooltip("%s", err.c_str());
-        else if (simUp) ImGui::SetTooltip("Desktop and Gamepad: when MSFS is closed");
-        else ImGui::SetTooltip("MSFS: while it runs");
-    }
 }
 
 }  // namespace lr::app

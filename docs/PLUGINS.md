@@ -117,16 +117,22 @@ binding's output range. A catalog entry with `"kind": "plugin"` puts a command i
 
 ### Compatibility
 
-A plugin runs inside the program and uses its types directly, so it is built for one version of it:
+A plugin runs inside the program and uses its types directly. The plugin API has a number, MAJOR.MINOR
+(`lr::plugin::kApiVersion`.`lr::plugin::kApiMinor`), and a plugin keeps working across updates of the program as long as it stays:
 
-* the plugin API (`lr::plugin::kApiVersion`) and the Dear ImGui version must match, or the plugin is refused;
-* a plugin built for another version of the program is loaded with a warning in the log. Rebuild it when you update the program;
-  the types it uses (`AppContext`, `Telemetry` ...) may have changed.
+* the major and the Dear ImGui version must match, or the plugin is refused. The major goes up when something a built plugin uses
+  changes shape (`Host`, `Info`, `HapticsFrame`, `McduApp`, `FcuClient`, or a type they hand over such as `Telemetry` or `InputEvent`);
+* the minor goes up when something is only added. A plugin built for an older minor loads as it is, without a rebuild; one built
+  for a newer minor than the program's is refused (update the program). Plugins built before the minor existed count as minor 0;
+* a function of the program the plugin calls and this build lacks makes the load fail with the name of the function, not a crash later;
+* `host.app()` is the program's inside, not the API: its types change with every version. A plugin built for another version gets
+  one warning in the log the first time it calls it. Rebuild such a plugin when you update the program.
 
 Build plugins with the compiler the program was built with, without `-fvisibility=hidden` (the helper takes care of that).
 The AppImage carries its own C++ runtime; a plugin for it is safest built from the same source on the same machine.
 
 ## Testing
 
-`tests/plugins.sh` (part of `ctest`) loads the example plugin, the example aircraft and two broken plugins into the real program.
+`tests/plugins.sh` (part of `ctest`) loads the example plugin, the example aircraft and two broken plugins into the real program, and
+checks the API minor with a plugin built for a newer minor and one built for an older version of the program.
 Test runs (`MSFS_LINUX_COMPANION_ISOLATED=1`) only load the plugins given with `--plugin` or `MSFS_LINUX_COMPANION_PLUGIN_PATH`.

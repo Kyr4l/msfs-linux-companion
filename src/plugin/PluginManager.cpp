@@ -52,7 +52,8 @@ bool isPluginFolder(const fs::path& dir) {
 
 class PluginManager::HostImpl final : public Host {
 public:
-    HostImpl(PluginManager& mgr, app::AppContext& ctx, std::string id, std::string folder) : mgr_(mgr), ctx_(ctx), id_(std::move(id)), folder_(std::move(folder)) {}
+    HostImpl(PluginManager& mgr, app::AppContext& ctx, std::string id, std::string folder, std::string builtFor)
+        : mgr_(mgr), ctx_(ctx), id_(std::move(id)), folder_(std::move(folder)), builtFor_(std::move(builtFor)) {}
 
     const std::string& id() const override { return id_; }
     const std::string& folder() const override { return folder_; }
@@ -65,7 +66,15 @@ public:
         });
         return dataFolder_;
     }
-    app::AppContext& app() override { return ctx_; }
+    // The program's inside is not part of the API: its types change with every version, so a plugin built for another one may misread them.
+    app::AppContext& app() override {
+        if (builtFor_ != COMPANION_VERSION)
+            std::call_once(appOnce_, [this] {
+                LOG_WARN("Plugin %s uses the program's inside (host.app()) and was built for version %s, this is %s: rebuild it if anything goes wrong",
+                         id_.c_str(), builtFor_.empty() ? "(unknown)" : builtFor_.c_str(), COMPANION_VERSION);
+            });
+        return ctx_;
+    }
 
     nlohmann::json settings() const override {
         auto it = ctx_.settings.pluginSettings.find(id_);
@@ -158,8 +167,8 @@ private:
 
     PluginManager& mgr_;
     app::AppContext& ctx_;
-    std::string id_, folder_, dataFolder_;
-    std::once_flag dataOnce_;
+    std::string id_, folder_, builtFor_, dataFolder_;
+    std::once_flag dataOnce_, appOnce_;
     bool frozen_ = false;
     std::vector<Hook> tabs, menus, status, sections, windows;
     std::vector<Command> commands;
@@ -322,6 +331,14 @@ void PluginManager::loadOne(app::AppContext& ctx, const std::string& folder, con
         dlclose(handle);
         return fail("built for plugin API " + std::to_string(api) + ", this program has " + std::to_string(kApiVersion) + ": rebuild it");
     }
+    using MinorFn = int (*)();
+    auto minorFn = reinterpret_cast<MinorFn>(dlsym(handle, "companion_plugin_api_minor"));
+    const int minor = minorFn ? minorFn() : 0;  // none: built before the minor existed
+    if (minor > kApiMinor) {
+        dlclose(handle);
+        return fail("built for plugin API " + std::to_string(kApiVersion) + "." + std::to_string(minor) + ", this program has " +
+                    std::to_string(kApiVersion) + "." + std::to_string(kApiMinor) + ": update the program");
+    }
     rec.id = info->id && *info->id ? info->id : stem;
     rec.name = info->name && *info->name ? info->name : rec.id;
     rec.version = info->version ? info->version : "";
@@ -340,11 +357,7 @@ void PluginManager::loadOne(app::AppContext& ctx, const std::string& folder, con
         LOG_INFO("Plugin %s: disabled", rec.id.c_str());
         return;
     }
-    if (rec.builtFor != COMPANION_VERSION)
-        LOG_WARN("Plugin %s was built for version %s of this program, this is %s: rebuild it if anything goes wrong", rec.id.c_str(),
-                 rec.builtFor.empty() ? "(unknown)" : rec.builtFor.c_str(), COMPANION_VERSION);
-
-    auto host = std::make_unique<HostImpl>(*this, ctx, rec.id, folder);
+    auto host = std::make_unique<HostImpl>(*this, ctx, rec.id, folder, rec.builtFor);
     bool ok = false;
     std::string why = "companion_plugin_load() returned false";
     try {
