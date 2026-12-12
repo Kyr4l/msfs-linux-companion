@@ -58,6 +58,12 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
         return press;
     }
 
+    public override void OnItemLoaded()
+    {
+        base.OnItemLoaded();
+        Sizes.Fix(item, 0.25f, 0.12f);
+    }
+
     public override void Update(float deltaTime, Camera cam)
     {
         if (!Net.Authority) return;

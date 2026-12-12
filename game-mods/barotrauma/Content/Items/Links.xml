@@ -121,7 +121,7 @@
     </Holdable>
   </Item>
 
-  <Item name="" identifier="linkremote" category="Equipment,Electrical" tags="smallitem,linkremote" scale="0.12" impactsoundtag="impact_metal_light" cargocontaineridentifier="metalcrate">
+  <Item name="" identifier="linkremote" category="Equipment,Electrical" tags="smallitem,linkremote" scale="0.085" impactsoundtag="impact_metal_light" cargocontaineridentifier="metalcrate">
     <Price baseprice="80" minavailable="2">
       <Price storeidentifier="merchantoutpost" />
       <Price storeidentifier="merchantcity" />

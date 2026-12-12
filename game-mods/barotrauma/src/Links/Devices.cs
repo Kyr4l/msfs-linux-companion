@@ -35,6 +35,12 @@ public abstract partial class LinkDevice : Powered, IServerSerializable
         IsActive = true;
     }
 
+    public override void OnItemLoaded()
+    {
+        base.OnItemLoaded();
+        Sizes.Fix(item, 0.4f);
+    }
+
     public override float GetCurrentPowerConsumption(Connection connection = null) =>
         SwitchedOn ? base.GetCurrentPowerConsumption(connection) : 0f;
 
@@ -332,4 +338,15 @@ public static class Devices
         c.Submarine != null && item.Submarine != null &&
         (c.Submarine == item.Submarine || c.Submarine.GetConnectedSubs().Contains(item.Submarine)) &&
         Vector2.Distance(c.WorldPosition, item.WorldPosition) < 500f;
+}
+
+// Each item saves its own scale: ones made by an older version keep its larger size. Those old sizes go back to the current one
+// (a size chosen in the sub editor is kept).
+internal static class Sizes
+{
+    public static void Fix(Item item, params float[] old)
+    {
+        foreach (float o in old)
+            if (MathF.Abs(item.Scale - o) < 0.001f && MathF.Abs(item.Scale - item.Prefab.Scale) > 0.001f) { item.Scale = item.Prefab.Scale; return; }
+    }
 }

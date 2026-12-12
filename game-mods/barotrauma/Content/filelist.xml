@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<contentpackage name="MCDU Companion" modversion="0.2.2" corepackage="false">
+<contentpackage name="MCDU Companion" modversion="0.2.3" corepackage="false">
   <Item file="%ModDir%/Items/Links.xml" />
   <Text file="%ModDir%/Texts/English.xml" />
   <PluginInfo file="%ModDir%/PluginInfo.xml" />
