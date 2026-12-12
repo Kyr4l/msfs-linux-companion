@@ -30,6 +30,7 @@ public static class Core
         };
         Settings.RegisterSetting(Range);
         Settings.Load();
+        Diag.Log($"loaded {typeof(Core).Assembly.GetName().Version}");
     }
 
     public static void Dispose()

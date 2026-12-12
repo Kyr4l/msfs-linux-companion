@@ -54,6 +54,7 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
     {
         bool press = Timing.TotalTime - lastUse > 0.3;
         lastUse = Timing.TotalTime;
+        if (press) Diag.Log($"remote {item.ID}: use by {character?.Name ?? "nobody"} (authority {Net.Authority}, on {On}, status {Status})");
         if (press && Net.Authority) Toggle(character);
         return press;
     }
@@ -75,16 +76,26 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
 
     private void Toggle(Character c)
     {
-        if (On) { SwitchOff(RemoteStatus.Off); return; }
-        if (c == null) return;
+        if (On) { Diag.Log($"remote {item.ID}: off"); SwitchOff(RemoteStatus.Off); return; }
+        if (c == null) { Diag.Log($"remote {item.ID}: no user"); return; }
         Item battery = Battery;
-        if (battery == null || battery.Condition <= 0f) { Say(c, "NO BATT"); Status = RemoteStatus.NoBattery; Sync(); return; }
+        if (battery == null || battery.Condition <= 0f)
+        {
+            Diag.Log($"remote {item.ID}: no battery (contains {string.Join(", ", item.OwnInventory?.AllItems.Select(i => i.Prefab.Identifier.Value) ?? Array.Empty<string>())})");
+            Say(c, "NO BATT"); Status = RemoteStatus.NoBattery; Sync(); return;
+        }
         McduLink m = McduLink.Of(c.Submarine);
-        if (m == null) { Say(c, "NO MCDU LINK"); Status = RemoteStatus.NoLink; Sync(); return; }
+        if (m == null)
+        {
+            Diag.Log($"remote {item.ID}: no MCDU Link for sub {c.Submarine?.Info?.Name ?? "none"}; MCDU Links: " +
+                string.Join("; ", McduLink.All.Select(x => $"{x.Item.ID} sub {x.Item.Submarine?.Info?.Name ?? "none"} installed {x.Installed} inv {x.Item.ParentInventory != null}")));
+            Say(c, "NO MCDU LINK"); Status = RemoteStatus.NoLink; Sync(); return;
+        }
         if (AllOn.Any(r => r != this && r.On && r.Bound == m.Item.ID)) { Say(c, "LINK NOT ALLOWED"); Status = RemoteStatus.NotAllowed; Sync(); return; }
         On = true;
         Bound = m.Item.ID;
         Status = RemoteStatus.Linked;
+        Diag.Log($"remote {item.ID}: linked to MCDU Link {m.Item.ID}");
         Say(c, "ON");
         Sync();
     }
@@ -138,7 +149,7 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
         if (c == Character.Controlled) GUI.AddMessage(text, Color.Orange);
 #else
         if (GameMain.Server?.ConnectedClients.FirstOrDefault(x => x.Character == c) is { } client)
-            GameMain.Server.SendDirectChatMessage(text, client, ChatMessageType.ServerMessageBox);
+            GameMain.Server.SendDirectChatMessage("Link remote: " + text, client, ChatMessageType.Server);
 #endif
     }
 
@@ -174,8 +185,11 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
 #else
     public void ClientEventRead(IReadMessage msg, float sendingTime)
     {
+        bool wasOn = On;
+        RemoteStatus was = Status;
         On = msg.ReadBoolean();
         Status = (RemoteStatus)msg.ReadByte();
+        if (On != wasOn || Status != was) Diag.Log($"remote {item.ID}: from the server: on {On}, status {Status}");
         Bound = msg.ReadUInt16();
         DistanceM = msg.ReadSingle();
         TxDbm = msg.ReadSingle();
