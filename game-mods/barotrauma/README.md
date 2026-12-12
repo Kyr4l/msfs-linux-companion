@@ -1,8 +1,14 @@
 # MCDU Companion for Barotrauma
 
-Shows crew health, the sub, sonar, route and missions on the MCDU. The keys give orders, set the autopilot and send chat.
+Shows crew health, the sub, sonar and missions on the MCDU. The keys give orders and send chat. Three new devices (MCDU Link,
+FCU Link, TCAS unit) and a Link remote let you fly the sub with the MCDU and FCU: a heading / speed / depth autopilot and a
+flight plan of objectives with pathfinding and docking.
 
-Client only: servers don't ask for it and other players don't need it. Linux, Barotrauma 1.15 or later.
+Barotrauma 1.15 or later. The companion connection works on Linux only; elsewhere the mod loads and its items work, and the
+remote says "Needs MCDU Companion".
+
+The mod adds items, so everyone on a server needs it. The server sends it like any item mod, and the flight logic runs on the
+server (or in your game in single player).
 
 ## Install
 
@@ -16,26 +22,37 @@ Client only: servers don't ask for it and other players don't need it. Linux, Ba
 3. Barotrauma: **Mods**, enable **MCDU Companion** and confirm (asked again after each update).
 4. Load a game, then allow it on the MCDU (R6 ALLOW) or in the companion. Both show the same 4-digit code as the game.
 
-If you changed the companion's port, type the same one in Barotrauma: **Settings › Mod Settings › MCDU Companion** (default 52200).
-
 To pair again, delete `~/.local/share/Daedalic Entertainment GmbH/Barotrauma/ModData/McduCompanion/config.json`.
+
+### Settings
+
+**Settings › Mod Settings › MCDU Companion**:
+
+| Setting | Default | |
+|---|---|---|
+| Port | 52200 | the companion's Game API port |
+| Reconnect attempts | 5 (0–20) | tries after the first one at round start; a connection lost mid-round starts the count again |
+| Retry every (s) | 30 (10–300) | time between tries |
+| Reconnect now | | tries again at once (unticks itself); console: `mcdu_reconnect` |
+
+When the tries run out, the MCDU shows **off · Reconnect now in settings**.
 
 ## Keys
 
-| Key        | Page     | Shows / does                                                            |
-|------------|----------|-------------------------------------------------------------------------|
-| 28 (blank) | CREW     | Health of each crew member. L1-L5 open one (← → next, L6 back)          |
-| PROG       | SHIP     | Depth, speed, breaches, oxygen, reactor, battery, flooding, fires       |
-| DIR        | DIR TO   | L1 autopilot, L2 level end, L3 level start, L4 hold position            |
-| PERF       | REACTOR  | Power, temperature, fuel. L4 automatic, R6 power (twice to turn off)    |
-| INIT       | MISSIONS | Missions, rewards, balance, reputation where you are                    |
-| DATA       | INDEX    | Every page and its key                                                  |
-| F-PLN      | ROUTE    | From, biome, progress, destination                                      |
-| RAD NAV    | SONAR    | Map of walls and contacts. Press again: CONTACTS list. L6 active / passive, R6 range |
-| FUEL PRED  | SUPPLIES | Fuel rods, oxygen, welding fuel, extinguishers, ammo, diving suits      |
-| SEC F-PLN  | SECURITY | Fires, leaks, intruders, flooded rooms                                  |
-| ATC COMM   | COMMS    | Chat and orders. Type with the letter keys, R6 sends                    |
-| AIRPORT    | OUTPOST  | Next outpost, faction, reputation                                       |
+| Key        | Page      | Shows / does                                                            |
+|------------|-----------|-------------------------------------------------------------------------|
+| 28 (blank) | CREW      | Health of each crew member. L1-L5 open one (← → next, L6 back)          |
+| PROG       | SHIP      | Depth, speed, breaches, oxygen, reactor, battery, flooding, fires       |
+| DIR        | DIR TO    | Link: fly straight to a waypoint                                        |
+| PERF       | REACTOR   | Link: reactor control                                                   |
+| INIT       | MISSIONS  | Missions, rewards, balance, reputation where you are                    |
+| DATA       | INDEX     | Every page and its key. L6: SURV. Press DATA again: WAYPOINTS           |
+| F-PLN      | F-PLN     | Link: the flight plan                                                   |
+| RAD NAV    | SONAR     | Map of walls and contacts. Press again: CONTACTS list. L6 active / passive, R6 range |
+| FUEL PRED  | SUPPLIES  | Fuel rods, oxygen, welding fuel, extinguishers, ammo, diving suits      |
+| SEC F-PLN  | SECURITY  | Fires, leaks, intruders, flooded rooms                                  |
+| ATC COMM   | COMMS     | Chat and orders. Type with the letter keys, R6 sends                    |
+| AIRPORT    | OUTPOST   | Next outpost, faction, reputation                                       |
 
 The sonar pages follow the nav terminal's sonar, with the game's rules: active shows everything within its range, passive only
 what noise reveals (the walls near your sub, loud creatures and what is around them). Map: `▶` your sub, `*` small creature,
@@ -44,27 +61,82 @@ distance to the walls above, below, left and right.
 
 Key 18 (the companion's switch key) cycles MSFS, the game and the desktop pages.
 
+## Link devices
+
+Built at a fabricator or bought at outposts. Attach them to a wall with a wrench and wire them:
+
+| Device | Power | Wiring |
+|---|---|---|
+| MCDU Link | 40 kW | `helm_out` → nav terminal `velocity_in` · `dock_out` → a docking port's `toggle` (else the nav terminal docks) · `fission_out` → reactor `set_fissionrate` · `turbine_out` → reactor `set_turbineoutput` · `fcu_in`, `tcas_in` |
+| FCU Link | 20 kW | `data_out` → MCDU Link `fcu_in` |
+| TCAS unit | 20 kW | `data_out` → MCDU Link `tcas_in` |
+
+- **Power:** below 90 % voltage the screens glitch and the MCDU shows LINK POWER LOW. Below 50 % the device is off, the
+  autopilot disengages and the MCDU shows MCDU LINK NO POWER. When power comes back, a 2 s self test runs, and the autopilot
+  stays off.
+- **Device windows:** anyone aboard can open them. The MCDU Link and FCU Link windows have Power OFF / ON. The TCAS unit
+  window has its mode: OFF, TA or TA/RA.
+- **MCDU Link lamp:** dark means nobody is linked. White means linked with the autopilot off. Green means the autopilot is
+  engaged.
+
+### Link remote
+
+- **Use** turns the remote on or off. It needs a battery cell; a fulgurium cell lasts twice as long.
+- **Pilot:** while it's on, you are the sub's pilot and your MCDU and FCU drive the MCDU Link. One pilot per sub; a second
+  remote shows LINK NOT ALLOWED.
+- **Range:** 100 m by default. Its window has a range limit up to 1000 m, plus battery, signal and draw.
+- **Battery:** no draw within 100 m or while docked to a station. Beyond 100 m it draws like a radio that has to reach that
+  far.
+- **Link lost:** past the limit, or with an empty battery, the MCDU shows LINK LOST and the autopilot disengages.
+
+Steering by hand or with the game's own autopilot also disengages the Link autopilot (AP OFF).
+
+### Link pages
+
+- **F-PLN:** the objectives in order (missions, then the level's end), each followed by an F-PLN DISCONTINUITY, so the sub
+  stops at each one.
+  - Lnn opens a waypoint's LAT REV: HOLD, NEXT WPT, NEW DEST, and for a wreck DOCK / STOP NEAR.
+  - Type a waypoint, then Lnn: insert it there.
+  - CLR, then Lnn: delete a waypoint or clear a discontinuity.
+  - The path avoids walls with a 3 m margin, for the sub and anything docked to it.
+  - A wreck is docked with a port that fits; otherwise the MCDU shows DOCK PATH BLOCKED or WRECK NO DOCK PORT.
+- **DIR TO:** pick a waypoint (typed, or from the list), then R6 to fly straight there.
+- **WAYPOINTS:** every known point: START, END, BCN1, CAVEn, WRKn, RUINn, MSNn. Lnn copies a name to the scratchpad.
+- **SURV:**
+  - TCAS mode and hostile handling: AVOID, WARN ONLY or OFF.
+  - Wreck docking and the preferred docking port.
+  - Speed with a hostile CLOSING (60 %) or NOT CLOSING (50 %).
+  - Reverse on / off.
+  - Only passive sonar and sight reveal hostiles; active sonar does not. Avoidance passes on the side of the sub's guns.
+- **REACTOR:** L5 LINK (the autopilot sets the reactor), L6 AUTO (the reactor's own automatic control), R6 MANUAL (L2 / R2 set
+  fission and turbine). R5 is power, pressed twice to turn the reactor off.
+
+Edits need the pilot's remote. Anyone with the mod can look at the pages.
+
 ## FCU
 
-With a WINCTRL FCU, while the game's pages are on the MCDU (a pairing made before this needs **FCU** ticked for Barotrauma in
-**Settings › Game API**):
+With a WINCTRL FCU and an FCU Link wired to the MCDU Link, while you are the pilot (a pairing made before this needs **FCU**
+ticked for Barotrauma in **Settings › Game API**). Otherwise the FCU shows dashes.
 
 | | Shows | Knob |
 |---|---|---|
-| SPD | speed forward or back, km/h | target speed forward / back (5 % a click); push: stop |
-| HDG | the direction of travel: 000 up, 090 right, 180 down, 270 left (`---` when still); the fission rate, %, for 3 s while it is set | sets the fission rate (automatic off); push: automatic |
-| ALT | depth, m | push: hold position |
-| V/S | climb (+) or dive (−), km/h | target climb / dive; push: level off |
-
-Turning the SPD or V/S knob takes the helm off autopilot, as dragging on the nav terminal does.
+| SPD | target speed, km/h; negative is backwards (only with reverse on) | ±1 a click; push: 0 |
+| HDG | target heading: 360 up, 090 right, 180 down, 270 left | 5° a click; push: follow the F-PLN; pull: fly the heading |
+| ALT | target depth, m (negative under water) | 10 m a click with the switch on 100, 100 m on 1000; push or pull: hold it |
+| V/S | target climb (+) or dive (−), km/h | ±1 a click; pull: fly the V/S; push: level off |
 
 | Button | Press | Lamp |
 |---|---|---|
-| AP1 | autopilot to the level's end | autopilot on |
-| AP2 | hold position | holding position |
-| A/THR | reactor automatic | automatic |
+| AP1 | Link autopilot on / off (on keeps the current depth and course) | engaged |
+| AP2 | the nav terminal holds position | holding |
+| A/THR | reactor automatic | automatic or Link |
 | LOC | sonar active / passive | active |
-| EXPED | SECURITY page | flashes: breach, fire or flooded room |
-| APPR | dock / undock | a docking port in reach, or docked |
+| EXPED | escape: top speed, hostiles warn only | on |
+| APPR | dock / undock | flashes: a port in reach; lit: docked |
 
-In multiplayer, autopilot and reactor keys work only while you're at that terminal (the server's rule). Orders and chat work anywhere.
+The TCAS unit warns (TA) at 40 m and climbs or dives away (RA) at 20 m, measured hull to hull.
+
+## Sprites
+
+`tools/sprites/gen_game_sprites.py` renders the devices from `sprites3.py` with headless Firefox (each drawn on black and on
+white, the alpha from the difference). `tools/sprites/sheet.py` puts them on `Content/Items/links.png`.

@@ -1,0 +1,418 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Kyr4l
+// The server part of one MCDU Link: the Link autopilot (HDG, SPD, ALT, V/S, NAV), the F-PLN, the sensors and TCAS, the precise
+// reactor control, the device's screen and the FCU strip. Steering goes out on helm_out to the nav terminal's velocity_in twice a
+// second (no network traffic: the wire is on the server); the terminal takes back 1 s after the signal stops.
+using System.Globalization;
+using Barotrauma;
+using Barotrauma.Items.Components;
+using Microsoft.Xna.Framework;
+
+namespace McduCompanion.Links;
+
+public enum Lateral { Hdg, Nav, Tcas }
+public enum Vertical { Fpa, Vs, Alt }
+public enum ReactorControl { Link, Auto, Manual }
+public enum Hostiles { Avoid, WarnOnly, Off }
+
+public sealed class Brain : IDisposable
+{
+    public const float SteerEvery = 0.5f, SenseEvery = 1f;
+    public const float U = 100f;  // display units in a metre
+
+    public readonly McduLink Link;
+    public Brain(McduLink link)
+    {
+        Link = link;
+        Plan = new FlightPlan(this);
+        Sensors = new Sensors(this);
+    }
+
+    // ---- autopilot state (what the FCU and the MCDU set)
+    public bool Ap { get; private set; }
+    public Lateral Lat { get; private set; } = Lateral.Hdg;
+    public Vertical Vert { get; private set; } = Vertical.Alt;
+    public float HdgT = 90, SpdT, AltT, VsT;  // deg, km/h (signed), m (negative under water), km/h
+    public int AltStep = 100;
+    public bool Exped { get; private set; }
+    private Lateral latBeforeTcas = Lateral.Nav;
+    private readonly Dictionary<string, double> shownUntil = new();  // FCU window -> show the target until
+
+    // ---- settings (SURV)
+    public Hostiles HostileMode = Hostiles.Avoid;
+    public bool WrecksDock = true;
+    public string DockPort = "AUTO";  // AUTO, TOP, BOTTOM, LEFT, RIGHT
+    public int SpdClosing = 60, SpdNotClosing = 50;
+    public bool Reverse = true;
+
+    // ---- reactor
+    public ReactorControl Reactor = ReactorControl.Auto;
+    public float ManualFission = 50, ManualTurbine = 50;
+
+    public readonly FlightPlan Plan;
+    public readonly Sensors Sensors;
+
+    // ---- messages to the pilot (scratchpad) and the screen's last line
+    public string Message { get; private set; } = "";
+    public double MessageAt { get; private set; }
+    public void Say(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        Message = text;
+        MessageAt = Timing.TotalTime;
+        Fms.Notify(this);
+    }
+
+    public Submarine Sub => Link.Sub;
+    public Steering Steering { get; private set; }
+    public Reactor ReactorDevice { get; private set; }
+    public LinkRemote Pilot => LinkRemote.AllOn.FirstOrDefault(r => r.Bound == Link.Item.ID && r.Linked);
+    public Character PilotCharacter => Pilot?.Holder;
+
+    public bool HelmWired => Link.Item.Connections != null &&
+        LinkDevice.WiredTo(Link.Item, "helm_out", c => c.Name == "velocity_in" && c.Item.GetComponent<Steering>() != null);
+    public bool ReactorWired =>
+        LinkDevice.WiredTo(Link.Item, "fission_out", c => c.Name == "set_fissionrate") &&
+        LinkDevice.WiredTo(Link.Item, "turbine_out", c => c.Name == "set_turbineoutput");
+    public bool FcuAvail => Link.Fcu is { Working: true };
+    public TcasUnit Tcas => Link.Tcas is { Working: true } t ? t : null;
+
+    private float steerTimer, senseTimer, findTimer = 99;
+    private Vector2 lastSent;      // the last helm signal, as the terminal stores it (SteeringInput)
+    private bool sending;          // the helm signal is ours: a different input is a hand on the terminal
+    private bool stopOnce;
+
+    // velocity control: per-axis integral, and how fast the sub goes at 100 % (learnt)
+    private Vector2 integral;
+    private Vector2 vmax = new(6f, 3f);
+    private Vector2 lastVel;
+
+    public void Update(float deltaTime)
+    {
+        if (Sub == null || Link.Item.Removed) return;
+        if ((findTimer += deltaTime) >= 5f) { findTimer = 0; Find(); }
+        if ((senseTimer += deltaTime) >= SenseEvery)
+        {
+            float dt = senseTimer;
+            senseTimer = 0;
+            Plan.Update(dt);
+            if (Link.Working) Sensors.Update(dt);
+            ReactorLink();
+            Publish();
+        }
+        if ((steerTimer += deltaTime) >= SteerEvery)
+        {
+            float dt = steerTimer;
+            steerTimer = 0;
+            Steer(dt);
+        }
+    }
+
+    private ItemComponent sonar;
+    public bool? PlannerFits(Vector2 p) => Plan.Fits(p);
+
+    private void Find()
+    {
+        sonar = Vanilla.SonarOf(Sub);
+        Steering = LinkDevice.Wired<Steering>(Link.Item, "helm_out").FirstOrDefault()
+            ?? Sub.GetItems(false).Select(i => i.GetComponent<Steering>()).FirstOrDefault(s => s != null);
+        ReactorDevice = LinkDevice.Wired<Reactor>(Link.Item, "fission_out").FirstOrDefault()
+            ?? Sub.GetItems(false).Select(i => i.GetComponent<Reactor>()).FirstOrDefault(r => r != null);
+    }
+
+    public void PowerChanged(PowerState was, PowerState now)
+    {
+        if (now is PowerState.Off or PowerState.NoPower)
+        {
+            if (Ap) Disengage(now == PowerState.Off ? "AP OFF" : "MCDU LINK NO POWER", stop: true);
+            else Say(now == PowerState.Off ? "" : "MCDU LINK NO POWER");
+        }
+        else if (now == PowerState.Low) Say("LINK POWER LOW");
+    }
+
+    public void PilotGone(string why)
+    {
+        if (Ap) Disengage(why, stop: true);
+        else Say(why);
+    }
+
+    // ---------------------------------------------------------------- engage / disengage
+
+    public string Engage(Lateral lat)
+    {
+        if (!Link.Working) return "MCDU LINK NO POWER";
+        if (!HelmWired) return "CHECK HELM WIRE";
+        if (Steering == null) Find();
+        if (Steering == null) return "NO NAV TERMINAL";
+        if (!Ap)
+        {
+            Ap = true;
+            integral = Vector2.Zero;
+            if (Steering.AutoPilot) { Steering.AutoPilot = false; Vanilla.Unsent(Steering); }  // the game's own lets go
+            sending = false;
+        }
+        SetLat(lat);
+        return null;
+    }
+
+    public void Disengage(string why, bool stop)
+    {
+        if (!Ap) return;
+        Ap = false;
+        Lat = Lat == Lateral.Tcas ? latBeforeTcas : Lat;
+        sending = false;
+        stopOnce = stop;
+        Say(why);
+    }
+
+    public void SetLat(Lateral lat)
+    {
+        Lat = lat;
+        if (lat == Lateral.Nav) Plan.Activate();
+    }
+
+    public void SetVert(Vertical v) { Vert = v; if (Lat == Lateral.Nav) Lat = Lateral.Hdg; }
+
+    public void ToggleExped()
+    {
+        Exped = !Exped;
+        Say(Exped ? "EXPED" : "");
+    }
+
+    public void Shown(string window) => shownUntil[window] = Timing.TotalTime + 3.0;
+    private bool IsShown(string window) => shownUntil.TryGetValue(window, out double t) && Timing.TotalTime < t;
+
+    // ---------------------------------------------------------------- the sub now
+
+    public Vector2 Pos => Sub.WorldPosition;
+    public Vector2 Vel => Sub.Velocity;  // m/s, y up
+    public float AltM => -Sub.RealWorldDepth;
+    public float KmhOf(float ms) => ms * 3.6f;
+
+    // ---------------------------------------------------------------- steering
+
+    private void Steer(float dt)
+    {
+        if (stopOnce)
+        {
+            stopOnce = false;
+            Link.Item.SendSignal(Sig.Of("0,0"), "helm_out");
+        }
+        if (!Ap) return;
+        if (!Link.Working || PilotCharacter == null) { Disengage(Link.Working ? "AP OFF" : "MCDU LINK NO POWER", stop: true); return; }
+        if (!HelmWired || Steering == null) { Disengage("CHECK HELM WIRE", stop: false); return; }
+        // a hand on the terminal, or the game's autopilot: the Link AP lets go at once (silently, as a takeover)
+        if (Steering.AutoPilot) { Disengage("AP OFF", stop: false); return; }
+        if (sending && Vector2.DistanceSquared(Steering.SteeringInput, lastSent) > 4f) { Disengage("AP OFF", stop: false); return; }
+
+        Vector2 want = Lat switch
+        {
+            Lateral.Nav => Plan.Desired(dt),
+            Lateral.Tcas => Sensors.RaEscape(),
+            _ => Selected(),
+        };
+        if (Lat == Lateral.Tcas && !Sensors.RaActive) SetLat(latBeforeTcas);
+        if (Lat != Lateral.Tcas && Sensors.RaActive) { latBeforeTcas = Lat; Lat = Lateral.Tcas; Say("TCAS"); }
+        Vector2 cmd = Control(want, dt);
+        // the terminal stores the signal with y turned over, clamped to 100
+        Vector2 signal = new(MathHelper.Clamp(cmd.X, -100, 100), MathHelper.Clamp(-cmd.Y, -100, 100));
+        lastSent = new Vector2(signal.X, -signal.Y);
+        sending = true;
+        Link.Item.SendSignal(Sig.Of(signal.X.ToString("0.##", CultureInfo.InvariantCulture) + "," + signal.Y.ToString("0.##", CultureInfo.InvariantCulture)), "helm_out");
+    }
+
+    // The selected modes: HDG and SPD, with ALT or V/S, or along the heading (FPA).
+    private Vector2 Selected()
+    {
+        float h = MathHelper.ToRadians(HdgT);
+        float spd = SpdT / 3.6f;
+        if (Vert == Vertical.Fpa) return new Vector2(spd * MathF.Sin(h), spd * MathF.Cos(h));
+        float side = MathF.Abs(MathF.Sin(h)) < 0.01f ? 0 : MathF.Sign(MathF.Sin(h));
+        float vy;
+        if (Vert == Vertical.Vs) vy = VsT / 3.6f;
+        else
+        {
+            float err = AltT - AltM;  // + : go up
+            float rate = Math.Max(Math.Abs(VsT), 8f);  // km/h
+            vy = Math.Abs(err) < 1f ? 0 : MathHelper.Clamp(err * 0.3f, -rate, rate) / 3.6f;
+        }
+        return new Vector2(spd * side, vy);
+    }
+
+    // Velocity (m/s) -> helm percent: a feed-forward from how fast the sub goes at 100 %, plus PI on the error.
+    private Vector2 Control(Vector2 want, float dt)
+    {
+        Vector2 v = Vel;
+        Vector2 err = want - v;
+        integral += err * dt * 6f;
+        integral = Vector2.Clamp(integral, new Vector2(-40), new Vector2(40));
+        Vector2 cmd = new(
+            want.X / vmax.X * 100f + err.X / vmax.X * 60f + integral.X,
+            want.Y / vmax.Y * 100f + err.Y / vmax.Y * 60f + integral.Y);
+        // learn the top speed while pushing hard and steady
+        Vector2 acc = (v - lastVel) / Math.Max(dt, 0.01f);
+        lastVel = v;
+        if (Math.Abs(cmd.X) > 60 && Math.Abs(acc.X) < 0.05f && Math.Sign(v.X) == Math.Sign(cmd.X))
+            vmax.X = MathHelper.Clamp(MathHelper.Lerp(vmax.X, Math.Abs(v.X) * 100f / Math.Min(Math.Abs(cmd.X), 100f), 0.1f), 1f, 30f);
+        if (Math.Abs(cmd.Y) > 60 && Math.Abs(acc.Y) < 0.05f && Math.Sign(v.Y) == Math.Sign(cmd.Y))
+            vmax.Y = MathHelper.Clamp(MathHelper.Lerp(vmax.Y, Math.Abs(v.Y) * 100f / Math.Min(Math.Abs(cmd.Y), 100f), 0.1f), 0.5f, 30f);
+        if (Math.Abs(cmd.X) >= 100) integral.X -= err.X * dt * 6f;  // no wind-up against the stop
+        if (Math.Abs(cmd.Y) >= 100) integral.Y -= err.Y * dt * 6f;
+        return cmd;
+    }
+
+    public float TopSpeed => vmax.X;  // m/s
+
+    // ---------------------------------------------------------------- reactor
+
+    private float reactorTimer;
+    private void ReactorLink()
+    {
+        Reactor r = ReactorDevice;
+        if (r == null || !Link.Working) return;
+        if (Reactor == ReactorControl.Auto) return;
+        if (Reactor == ReactorControl.Link && !ReactorWired) { Reactor = ReactorControl.Auto; Say("CHECK REACTOR WIRE"); return; }
+        float fission, turbine;
+        if (Reactor == ReactorControl.Manual) { fission = ManualFission; turbine = ManualTurbine; }
+        else
+        {
+            float max = Math.Max(r.MaxPowerOutput, 1f);
+            turbine = MathHelper.Clamp(r.Load / max * 100f, 0f, 100f);
+            fission = MathHelper.Clamp(r.FissionRate + (50f - r.Temperature) * 0.6f + (turbine - r.TurbineOutput) * 0.3f, 0f, 100f);
+        }
+        SendReactor(fission, turbine);
+        reactorTimer = 0;
+    }
+
+    // Reactor signals hold for 1 s: sent again on each steering tick too.
+    public void SendReactor(float fission, float turbine)
+    {
+        Link.Item.SendSignal(Sig.Of(fission.ToString("0.0", CultureInfo.InvariantCulture)), "fission_out");
+        Link.Item.SendSignal(Sig.Of(turbine.ToString("0.0", CultureInfo.InvariantCulture)), "turbine_out");
+        lastFission = fission;
+        lastTurbine = turbine;
+    }
+    private float lastFission, lastTurbine;
+
+    // ---------------------------------------------------------------- what everyone sees
+
+    private void Publish()
+    {
+        // between two reactor ticks the signals must not lapse (they hold 1 s)
+        if (Reactor != ReactorControl.Auto && Link.Working && ReactorDevice != null) SendReactor(lastFission, lastTurbine);
+        bool linked = PilotCharacter != null;
+        var lamp = !Link.Working || !linked ? McduLink.LampState.Dark : Ap ? McduLink.LampState.Engaged : McduLink.LampState.Linked;
+        string[] lines;
+        FcuView strip;
+        if (Link.State == PowerState.Test)
+        {
+            lines = Enumerable.Repeat(new string('8', McduLink.LineWidth), McduLink.Lines).ToArray();
+            strip = new FcuView { Spd = "888", Hdg = "888", Alt = "88888", Vs = "8888", Sign = "+", Lamps = 63 };
+            lamp = McduLink.LampState.Engaged;
+        }
+        else if (!Link.Working)
+        {
+            lines = new string[McduLink.Lines];
+            strip = FcuView.Dark;
+        }
+        else
+        {
+            lines = ScreenLines(linked);
+            strip = linked && FcuAvail ? Strip() : FcuView.Dashes;
+            if (Link.State == PowerState.Low)
+            {
+                lines = lines.Select(LinkDevice.Garble).ToArray();
+                strip.Spd = LinkDevice.Garble(strip.Spd);
+                strip.Alt = LinkDevice.Garble(strip.Alt);
+            }
+        }
+        if (Link.Fcu is { } f && f.State == PowerState.Test) strip = new FcuView { Spd = "888", Hdg = "888", Alt = "88888", Vs = "8888", Sign = "+", Lamps = 63 };
+        Link.Show(lines, lamp, strip, PilotCharacter?.ID ?? 0);
+        if (Link.Tcas is { } t) Sensors.PublishTcas(t);
+    }
+
+    private string[] ScreenLines(bool linked)
+    {
+        string ap = Ap ? "AP1" : "AP OFF";
+        string mode = Lat switch { Lateral.Nav => "NAV", Lateral.Tcas => "TCAS", _ => "HDG" };
+        if (Exped) mode = "EXPED";
+        string l1 = linked ? $"{Fms.PilotPageName(this),-6} {mode,-5}{ap}" : "NOT LINKED";
+        string l2, l3;
+        if (Lat == Lateral.Nav && Plan.To is { } to)
+        {
+            l2 = $"TO {to.Wpt.Ident,-6} C{Plan.CourseTo:000}";
+            l3 = $"{Plan.DistToKm:0.0}KM ETA {Plan.EtaText}";
+        }
+        else
+        {
+            l2 = $"HDG {Fmt.Hdg(HdgT)} SPD {(int)SpdT}";
+            l3 = Vert switch { Vertical.Alt => $"ALT {Fmt.Alt(AltT)}", Vertical.Vs => $"V/S {Fmt.Vs(VsT)}", _ => "FPA" };
+        }
+        string l4 = $"SPD {(int)Math.Round(KmhOf(Vel.Length()))} ALT{Fmt.Alt(AltM)}";
+        string l5 = Link.Tcas == null ? "TCAS NOT AVAIL" : $"TCAS {TcasUnit.ModeName(Link.Tcas.Mode)}";
+        string l6 = Timing.TotalTime - MessageAt < 30 ? Message : "";
+        return new[] { l1, l2, l3, l4, l5, l6 };
+    }
+
+    // The FCU: the sub's values, the target for 3 s after a click; NAV shows dashes in HDG.
+    private FcuView Strip()
+    {
+        Vector2 v = Vel;
+        float sp = KmhOf(v.Length());
+        float trav = (MathHelper.ToDegrees(MathF.Atan2(v.X, v.Y)) + 360f) % 360f;
+        float spdA = sp, hdgA = trav;
+        if (Reverse && Ap && Lat == Lateral.Hdg && SpdT < 0 && sp >= 1) { spdA = -sp; hdgA = (trav + 180) % 360; }
+        var s = new FcuView
+        {
+            Spd = IsShown("spd") ? ((int)SpdT).ToString(CultureInfo.InvariantCulture) : ((int)Math.Round(spdA)).ToString(CultureInfo.InvariantCulture),
+            Hdg = Lat == Lateral.Nav && !IsShown("hdg") ? "---" : IsShown("hdg") ? Fmt.Hdg(HdgT) : sp < 1 ? "---" : Fmt.Hdg(hdgA),
+            Alt = IsShown("alt") ? Fmt.Alt(AltT) : Fmt.Alt(AltM),
+        };
+        float vs = IsShown("vs") ? VsT : KmhOf(v.Y);
+        int vsr = (int)Math.Round(vs);
+        s.Vs = Math.Abs(vsr).ToString("00", CultureInfo.InvariantCulture);
+        s.Sign = vsr < 0 ? "-" : "+";
+        byte lamps = 0, flash = 0;
+        if (Ap) lamps |= FcuLamp.Ap1;
+        if (Steering is { AutoPilot: true, MaintainPos: true }) lamps |= FcuLamp.Ap2;
+        if (ReactorDevice is { } r && r.PowerOn && (r.AutoTemp || Reactor == ReactorControl.Link)) lamps |= FcuLamp.Athr;
+        if (Vanilla.SonarActive(sonar)) lamps |= FcuLamp.Loc;
+        if (Exped) lamps |= FcuLamp.Exped;
+        if (Sub.DockedTo.Any()) lamps |= FcuLamp.Appr;
+        else if (Steering is { DockingModeEnabled: true }) flash |= FcuLamp.Appr;
+        s.Lamps = lamps;
+        s.Flash = flash;
+        return s;
+    }
+
+    public void Dispose() => Plan.Dispose();
+}
+
+public static class Fmt
+{
+    public static string Hdg(float deg)
+    {
+        int v = ((int)Math.Round(deg) % 360 + 360) % 360;
+        return v == 0 ? "360" : v.ToString("000", CultureInfo.InvariantCulture);
+    }
+
+    // altitude: negative under water, to 10 m
+    public static string Alt(float m)
+    {
+        int r = (int)Math.Round(m / 10f) * 10;
+        return r >= 0 ? "0" : r.ToString(CultureInfo.InvariantCulture);
+    }
+
+    public static string Vs(float kmh)
+    {
+        int r = (int)Math.Round(kmh);
+        return (r < 0 ? "-" : "+") + Math.Abs(r).ToString("00", CultureInfo.InvariantCulture);
+    }
+
+    public static string Time(float seconds)
+    {
+        if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0) return "----";
+        int s = (int)Math.Min(seconds, 99 * 60 + 59);
+        return (s / 60).ToString("00", CultureInfo.InvariantCulture) + (s % 60).ToString("00", CultureInfo.InvariantCulture);
+    }
+}

@@ -23,3 +23,5 @@ build-flatpak/
 # build output of the game mods (game-mods/*/build.sh)
 game-mods/*/bin/
 game-mods/*/obj/
+game-mods/*/server/bin/
+game-mods/*/server/obj/

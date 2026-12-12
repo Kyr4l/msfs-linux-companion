@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The server part of the mod: the Link autopilot, NAV and the devices, built from the same src/Links as the client, against the
+       game's dedicated server (also what the game starts when you host). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>McduCompanionServer</AssemblyName>
+    <RootNamespace>McduCompanion</RootNamespace>
+    <Version>0.2.0</Version>
+    <DefineConstants>$(DefineConstants);SERVER</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <BarotraumaDir Condition="'$(BarotraumaDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Barotrauma</BarotraumaDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../src/Links/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="DedicatedServer"><HintPath>$(BarotraumaDir)/DedicatedServer.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BarotraumaCore"><HintPath>$(BarotraumaDir)/BarotraumaCore.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="XNATypes"><HintPath>$(BarotraumaDir)/XNATypes.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Farseer.NetStandard"><HintPath>$(BarotraumaDir)/Farseer.NetStandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BarotraumaDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Collections.Immutable"><HintPath>$(BarotraumaDir)/System.Collections.Immutable.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Reflection.Metadata"><HintPath>$(BarotraumaDir)/System.Reflection.Metadata.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="ReadGameVersion" BeforeTargets="GetAssemblyAttributes">
+    <GetAssemblyIdentity AssemblyFiles="$(BarotraumaDir)/DedicatedServer.dll">
+      <Output TaskParameter="Assemblies" ItemName="GameAssemblyIdentity" />
+    </GetAssemblyIdentity>
+    <PropertyGroup>
+      <GameVersion>@(GameAssemblyIdentity->'%(Version)')</GameVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>RepositoryUrl</_Parameter1>
+        <_Parameter2>https://github.com/Kyr4l/msfs-linux-companion</_Parameter2>
+      </AssemblyAttribute>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>GameVersion</_Parameter1>
+        <_Parameter2>$(GameVersion)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+</Project>

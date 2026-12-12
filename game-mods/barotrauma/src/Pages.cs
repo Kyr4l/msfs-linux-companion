@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using McduCompanion.Links;
 using Microsoft.Xna.Framework;
 
 namespace McduCompanion;
@@ -19,7 +20,7 @@ internal sealed class Pages
     // the function keys: the page each opens (docs/GAME_API.md has the key names)
     private static readonly Dictionary<string, string> FunctionKeys = new()
     {
-        ["DIR"] = "nav", ["PROG"] = "ship", ["PERF"] = "reactor", ["INIT"] = "missions", ["DATA"] = "index", ["FPLN"] = "route",
+        ["DIR"] = "dirto", ["PROG"] = "ship", ["PERF"] = "reactor", ["INIT"] = "missions", ["DATA"] = "index", ["FPLN"] = "fpln",
         ["RAD"] = "sonar", ["FUEL"] = "supplies", ["SEC"] = "security", ["ATC"] = "comms", ["AIRPORT"] = "outpost", ["BLANK2"] = "crew",
     };
 
@@ -28,6 +29,10 @@ internal sealed class Pages
         ("L2", "<FIX LEAKS", "fixleaks"), ("L3", "<FIGHT FIRES", "extinguishfires"), ("L4", "<REACTOR", "operatereactor"),
         ("L5", "<REPAIR", "repairsystems"), ("R2", "FOLLOW ME>", "follow"), ("R3", "WAIT>", "wait"), ("R4", "INTRUDERS>", "fightintruders"),
     };
+
+    // The MCDU Link's pages: made by the server part (Links/Fms.cs), shown here as they come.
+    private static readonly HashSet<string> LinkPages = new() { "fpln", "latrev", "dirto", "surv", "wpts", "reactor" };
+    private string linkRows = "", linkPage = "";
 
     private readonly Link link;
     private readonly Dictionary<string, string> sent = new();  // "page/field" -> the value sent last
@@ -40,7 +45,46 @@ internal sealed class Pages
     private bool fcuAllowed;  // the user gave it the companion's "fcu" scope
     private string fcuSent = "";
 
-    public Pages(Link link) => this.link = link;
+    public Pages(Link link)
+    {
+        this.link = link;
+        Rows.OnReceived += OnRows;
+    }
+
+    // A Link page from the server part: sent to the MCDU as a page of its own.
+    private void OnRows(string page, string rows)
+    {
+        if (!LinkPages.Contains(this.page)) return;
+        linkPage = page;
+        if (rows == linkRows) return;
+        linkRows = rows;
+        if (ready && shown) link.Send(new JsonObject { ["t"] = "page", ["id"] = "link", ["rows"] = LinkRows(rows) });
+        if (page != this.page) this.page = page;  // LAT REV from F-PLN, and back
+    }
+
+    private static JsonArray LinkRows(string rows)
+    {
+        var a = new JsonArray();
+        string[] lines = rows.Split('\n');
+        for (int r = 0; r < Math.Min(lines.Length, 14); r++)
+        {
+            string l = lines[r];
+            if (l.Length < 2 * W + 1) continue;
+            bool small = l[2 * W] == 's';
+            int x = 0;
+            while (x < W)
+            {
+                char c = l[W + x];
+                int end = x;
+                while (end < W && l[W + end] == c) end++;
+                string text = l.Substring(x, end - x);
+                if (text.Trim().Length > 0)
+                    a.Add(Seg(r, text, x: x, small: small, c: c switch { 'w' => null, 'k' => "grey", _ => c.ToString() }));
+                x = end;
+            }
+        }
+        return a;
+    }
 
     // ---------------------------------------------------------------- the loop (the game's thread)
 
@@ -92,9 +136,7 @@ internal sealed class Pages
                 Scopes(m);
                 break;
             case "fcu_key":
-                string k = (string)m["k"] ?? "";
-                if (k == "EXPED") Show("security");  // the alarm lamp: what and where
-                else if (Fcu.Press(k) is { } why) Say(why);
+                if (Game.InRound) Net.FcuKey((string)m["k"] ?? "");  // the server part decides (the pilot, the FCU Link)
                 fieldTimer = 1f;
                 break;
             case "denied":
@@ -105,6 +147,10 @@ internal sealed class Pages
                 break;
             case "_disconnected":
                 ready = shown = false;
+                if (Game.InRound) Net.Hello(false);
+                break;
+            case "_off":
+                Plugin.Notice("off · Reconnect now in settings", Color.Orange);
                 break;
             case "shown":
                 shown = true;
@@ -135,6 +181,7 @@ internal sealed class Pages
     private void Start()
     {
         ready = true;
+        if (Game.InRound) Net.Hello(true);
         warned = false;
         sent.Clear();
         foreach (var (id, rows) in Templates()) link.Send(new JsonObject { ["t"] = "page", ["id"] = id, ["rows"] = rows });
@@ -145,6 +192,14 @@ internal sealed class Pages
     {
         page = id;
         powerArmed = false;
+        if (LinkPages.Contains(id))
+        {
+            if (linkRows != "") link.Send(new JsonObject { ["t"] = "page", ["id"] = "link", ["rows"] = LinkRows(linkRows) });
+            link.Send(new JsonObject { ["t"] = "show", ["page"] = "link" });
+            if (Game.InRound) Net.View(id);
+            return;
+        }
+        if (linkPage != "") { linkPage = ""; if (Game.InRound) Net.View(""); }
         link.Send(new JsonObject { ["t"] = "show", ["page"] = id });
         foreach (string k in sent.Keys.Where(k => k.StartsWith(id + "/", StringComparison.Ordinal)).ToList()) sent.Remove(k);
         fieldTimer = sonarTimer = 1f;
@@ -181,7 +236,13 @@ internal sealed class Pages
         if (FunctionKeys.TryGetValue(k, out string target))
         {
             if (target == "sonar" && page == "sonar") target = "contacts";  // RAD NAV again: the map, then the list
+            if (target == "index" && page == "index") target = "wpts";      // DATA again: the waypoints
             Show(target);
+            return;
+        }
+        if (LinkPages.Contains(page))
+        {
+            if (Game.InRound) Net.Key(k);
             return;
         }
         switch (page)
@@ -209,12 +270,10 @@ internal sealed class Pages
                 else if (k == "R6") Show("sonar");
                 break;
             case "index":
-                string[] left = { "crew", "ship", "reactor", "supplies", "security" }, right = { "sonar", "nav", "route", "missions", "comms", "outpost" };
+                string[] left = { "crew", "ship", "reactor", "supplies", "security", "surv" }, right = { "sonar", "dirto", "fpln", "missions", "comms", "outpost" };
                 if (k.Length == 2 && k[0] == 'L' && k[1] - '1' < left.Length) Show(left[k[1] - '1']);
                 if (k.Length == 2 && k[0] == 'R' && k[1] - '1' < right.Length) Show(right[k[1] - '1']);
                 break;
-            case "nav": NavKey(k); break;
-            case "reactor": ReactorKey(k); break;
             case "sonar":
             case "contacts":
                 if (k == "L6") { if (Game.ToggleSonarMode() is { } why) Say(why); }
@@ -224,33 +283,6 @@ internal sealed class Pages
                 break;
             case "comms": CommsKey(k); break;
         }
-    }
-
-    private void NavKey(string k)
-    {
-        if (k is not ("L1" or "L2" or "L3" or "L4")) return;
-        Steering s = Game.Steering;
-        if (s == null) { Say("NO NAV TERMINAL"); return; }
-        if (!Game.CanUse(s.Item)) { Say("USE THE NAV TERMINAL"); return; }
-        switch (k)
-        {
-            case "L1": s.AutoPilot = !s.AutoPilot; break;
-            case "L2": s.SetDestinationLevelEnd(); break;
-            case "L3": s.SetDestinationLevelStart(); break;
-            case "L4": s.AutoPilot = true; s.SetMaintainPosition(); break;
-        }
-    }
-
-    private void ReactorKey(string k)
-    {
-        if (k is not ("L4" or "R6")) return;
-        Reactor r = Game.Reactor;
-        if (r == null) { Say("NO REACTOR"); return; }
-        if (!Game.CanUse(r.Item)) { Say("USE THE REACTOR"); return; }
-        if (k == "L4") r.AutoTemp = !r.AutoTemp;
-        else if (r.PowerOn && !powerArmed) { powerArmed = true; Say("PRESS AGAIN TO CONFIRM"); return; }
-        else { r.PowerOn = !r.PowerOn; powerArmed = false; }
-        if (GameMain.Client != null) r.Item.CreateClientEvent(r);
     }
 
     private void CommsKey(string k)
@@ -368,31 +400,11 @@ internal sealed class Pages
             .Labels(9, "FIRES").Add(Seg(10, f: "fire"))
             .Add(Seg(12, "<CREW")).Add(Seg(12, "SONAR>", a: "r")).Done());
 
-        yield return ("nav", new Tpl().Title("DIR TO")
-            .Labels(1, "STEERING", "DEPTH").LeftRight(2, "mode", "depth", "c", "g")
-            .Labels(3, "LEVEL END", "VELOCITY").LeftRight(4, "end", "speed", null, "g")
-            .Labels(5, "LEVEL START", "TO END").LeftRight(6, "start", "dist", null, "g")
-            .Labels(7, "HOLD").Add(Seg(8, f: "hold")).Done());
-
-        yield return ("reactor", new Tpl().Title("REACTOR").Add(Seg(0, f: "state", a: "r", c: "a"))
-            .Labels(1, "POWER", "TEMP").LeftRight(2, "power", "temp")
-            .Labels(3, "FISSION", "TURBINE").LeftRight(4, "fission", "turbine", "c", "c")
-            .Labels(5, "FUEL RODS").Add(Seg(6, f: "rods"))
-            .Labels(7, "CONTROL").Add(Seg(8, f: "auto", c: "c"))
-            .Add(Seg(12, f: "button", a: "r", c: "a")).Done());
-
         var missions = new Tpl().Title("MISSIONS").Labels(1, "BALANCE", "REWARD").LeftRight(2, "bal", "rew", "g", "g");
         for (int k = 0; k < 3; k++)
             missions.Add(Seg(2 * k + 3, f: $"mn{k}", x: 1, small: true)).LeftRight(2 * k + 4, $"ms{k}", $"mr{k}");
         yield return ("missions", missions.Add(Seg(9, f: "fa0", x: 1, small: true)).Add(Seg(9, f: "fa1", x: 22, a: "r", small: true))
             .LeftRight(10, "fv0", "fv1").Done());
-
-        yield return ("route", new Tpl().Add(Seg(0, "FROM", x: 1, small: true)).Add(Seg(0, f: "sub", a: "r"))
-            .Add(Seg(2, f: "from")).Add(Seg(2, "DEP", a: "r"))
-            .Add(Seg(3, f: "biome", x: 1, small: true, c: "g"))
-            .Add(Seg(4, "(SUB)", c: "g")).Add(Seg(4, f: "prog", a: "r", c: "g"))
-            .Add(Seg(6, f: "to")).Add(Seg(6, f: "dist", a: "r"))
-            .Labels(11, "DEST", "DIST").Add(Seg(12, f: "to")).Add(Seg(12, f: "dist", a: "r")).Done());
 
         yield return ("supplies", new Tpl().Title("SUPPLIES")
             .Labels(1, "FUEL RODS", "O2 TANKS").LeftRight(2, "rods", "o2", "g", "g")
@@ -421,8 +433,8 @@ internal sealed class Pages
             .Labels(7, "DOCKED").Add(Seg(8, f: "dock")).Done());
 
         var index = new Tpl().Title("DATA INDEX");
-        (string key, string text)[] left = { ("28", "<CREW"), ("PROG", "<SHIP"), ("PERF", "<REACTOR"), ("FUEL PRED", "<SUPPLIES"), ("SEC F-PLN", "<SECURITY") };
-        (string key, string text)[] right = { ("RAD NAV", "SONAR>"), ("DIR", "NAV>"), ("F-PLN", "ROUTE>"), ("INIT", "MISSIONS>"), ("ATC COMM", "COMMS>"), ("AIRPORT", "OUTPOST>") };
+        (string key, string text)[] left = { ("28", "<CREW"), ("PROG", "<SHIP"), ("PERF", "<REACTOR"), ("FUEL PRED", "<SUPPLIES"), ("SEC F-PLN", "<SECURITY"), ("DATA", "<SURV") };
+        (string key, string text)[] right = { ("RAD NAV", "SONAR>"), ("DIR", "DIR TO>"), ("F-PLN", "F-PLN>"), ("INIT", "MISSIONS>"), ("ATC COMM", "COMMS>"), ("AIRPORT", "OUTPOST>") };
         for (int i = 0; i < left.Length; i++) index.Add(Seg(2 * i + 1, left[i].key, x: 1, small: true)).Add(Seg(2 * i + 2, left[i].text));
         for (int i = 0; i < right.Length; i++) index.Add(Seg(2 * i + 1, right[i].key, x: 22, a: "r", small: true)).Add(Seg(2 * i + 2, right[i].text, a: "r"));
         yield return ("index", index.Done());
@@ -517,35 +529,6 @@ internal sealed class Pages
                 f["fire"] = fires.count == 0 ? V("NONE", "g") : V(Text.Fit(fires.count + " " + fires.room, W), "r");
                 break;
             }
-            case "nav":
-            {
-                Steering s = Game.Steering;
-                f["mode"] = s == null ? "--" : "<" + (s.AutoPilot ? "AUTO" : "MANUAL");
-                string Sel(bool on) => s != null && s.AutoPilot && on ? "g" : "w";
-                f["end"] = V("<" + Text.Fit(Game.EndName == "" ? "LEVEL END" : Game.EndName, 13), Sel(s?.LevelEndSelected == true));
-                f["start"] = V("<" + Text.Fit(Game.StartName == "" ? "LEVEL START" : Game.StartName, 13), Sel(s?.LevelStartSelected == true));
-                f["hold"] = V("<MAINTAIN POS", Sel(s?.MaintainPos == true));
-                f["depth"] = round ? (int)Game.DepthMeters + "M" : "--";
-                f["speed"] = round ? (int)Math.Round(Game.SpeedKmh) + "KMH" : "--";
-                f["dist"] = Km(Game.KmToEnd);
-                break;
-            }
-            case "reactor":
-            {
-                Reactor r = Game.Reactor;
-                if (r == null) { f["state"] = "NONE "; break; }
-                bool on = r.PowerOn;
-                f["state"] = on ? "" : "OFF ";
-                f["power"] = V((int)Math.Abs(r.CurrPowerConsumption) + "KW", on ? "g" : "a");
-                f["temp"] = V(Pct(r.Temperature), r.TemperatureCritical ? "r" : r.Temperature > 60 ? "a" : "g");
-                f["fission"] = Pct(r.FissionRate);
-                f["turbine"] = Pct(r.TurbineOutput);
-                int rods = r.Item.OwnInventory?.AllItems.Count() ?? 0;
-                f["rods"] = V(rods.ToString(CultureInfo.InvariantCulture), rods == 0 ? "r" : "g");
-                f["auto"] = "<" + (r.AutoTemp ? "AUTO" : "MANUAL");
-                f["button"] = on ? "POWER OFF*" : "POWER ON*";
-                break;
-            }
             case "missions":
             {
                 CampaignMode campaign = GameMain.GameSession?.Campaign;
@@ -572,14 +555,6 @@ internal sealed class Pages
                 }
                 break;
             }
-            case "route":
-                f["sub"] = Game.SubName + " ";
-                f["from"] = Text.Fit(Game.StartName, 18);
-                f["biome"] = Game.Biome;
-                f["prog"] = round ? Pct(Game.Progress * 100) : "--";
-                f["to"] = Text.Fit(Game.EndName, 17);
-                f["dist"] = Km(Game.KmToEnd);
-                break;
             case "supplies":
             {
                 if (!round) break;

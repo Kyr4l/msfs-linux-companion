@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Link devices (src/Links): the MCDU Link (the computer, wired to the nav terminal, the reactor and a docking port), the FCU Link
+     and the TCAS unit wired into it, and the Link remote. Sprites: links.png, made from the mockup's drawings (tools/sprites). -->
+<Items>
+  <Item name="" identifier="mcdulink" category="Electrical" tags="mcdulink,command" scale="0.4" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+    <Price baseprice="150" minavailable="1">
+      <Price storeidentifier="merchantoutpost" />
+      <Price storeidentifier="merchantcity" />
+      <Price storeidentifier="merchantresearch" />
+      <Price storeidentifier="merchantmilitary" />
+      <Price storeidentifier="merchantengineering" multiplier="0.9" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="20">
+      <RequiredSkill identifier="electrical" level="40" />
+      <RequiredItem identifier="fpgacircuit" />
+      <RequiredItem identifier="copper" />
+      <RequiredItem identifier="tin" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="10">
+      <Item identifier="copper" />
+      <Item identifier="tin" />
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Items/links.png" sourcerect="720,640,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/links.png" sourcerect="0,0,300,372" depth="0.8" origin="0.5,0.5" />
+    <Body width="110" height="140" density="20" />
+    <McduLink canbeselected="true" powerconsumption="40" minvoltage="0.5" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.18,0.28" minsize="340,300" anchor="Center" style="ItemUI" />
+    </McduLink>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.36" minsize="400,400" maxsize="480,480" anchor="Center" style="ConnectionPanel" />
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <input name="fcu_in" displayname="connection.links.fcuin" />
+      <input name="tcas_in" displayname="connection.links.tcasin" />
+      <output name="helm_out" displayname="connection.links.helmout" />
+      <output name="dock_out" displayname="connection.links.dockout" />
+      <output name="fission_out" displayname="connection.links.fissionout" />
+      <output name="turbine_out" displayname="connection.links.turbineout" />
+    </ConnectionPanel>
+    <Holdable selectkey="Select" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" PickingTime="10.0" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true" attachedbydefault="true">
+      <RequiredItem items="wrench,deattachtool" excludeditems="multitool" type="Equipped" />
+    </Holdable>
+  </Item>
+
+  <Item name="" identifier="fculink" category="Electrical" tags="fculink,command" scale="0.4" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+    <Price baseprice="200" minavailable="1">
+      <Price storeidentifier="merchantoutpost" />
+      <Price storeidentifier="merchantcity" />
+      <Price storeidentifier="merchantresearch" />
+      <Price storeidentifier="merchantmilitary" />
+      <Price storeidentifier="merchantengineering" multiplier="0.9" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="25">
+      <RequiredSkill identifier="electrical" level="40" />
+      <RequiredItem identifier="fpgacircuit" />
+      <RequiredItem identifier="copper" amount="2" />
+      <RequiredItem identifier="tin" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="10">
+      <Item identifier="copper" />
+      <Item identifier="tin" />
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Items/links.png" sourcerect="784,640,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/links.png" sourcerect="300,0,520,256" depth="0.8" origin="0.5,0.5" />
+    <Body width="200" height="80" density="20" />
+    <FcuLink canbeselected="true" powerconsumption="20" minvoltage="0.5" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.18,0.22" minsize="340,240" anchor="Center" style="ItemUI" />
+    </FcuLink>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.28" minsize="400,300" maxsize="480,380" anchor="Center" style="ConnectionPanel" />
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <output name="data_out" displayname="connection.links.dataout" />
+    </ConnectionPanel>
+    <Holdable selectkey="Select" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" PickingTime="10.0" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true" attachedbydefault="true">
+      <RequiredItem items="wrench,deattachtool" excludeditems="multitool" type="Equipped" />
+    </Holdable>
+  </Item>
+
+  <Item name="" identifier="tcasunit" category="Electrical" tags="tcasunit,command" scale="0.4" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+    <Price baseprice="150" minavailable="1">
+      <Price storeidentifier="merchantoutpost" />
+      <Price storeidentifier="merchantcity" />
+      <Price storeidentifier="merchantresearch" />
+      <Price storeidentifier="merchantmilitary" />
+      <Price storeidentifier="merchantengineering" multiplier="0.9" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="20">
+      <RequiredSkill identifier="electrical" level="40" />
+      <RequiredItem identifier="fpgacircuit" />
+      <RequiredItem identifier="copper" amount="2" />
+      <RequiredItem identifier="tin" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="10">
+      <Item identifier="copper" />
+      <Item identifier="tin" />
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Items/links.png" sourcerect="848,640,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/links.png" sourcerect="300,256,264,224" depth="0.8" origin="0.5,0.5" />
+    <Body width="100" height="80" density="20" />
+    <TcasUnit canbeselected="true" powerconsumption="20" minvoltage="0.5" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.18,0.26" minsize="340,280" anchor="Center" style="ItemUI" />
+    </TcasUnit>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.28" minsize="400,300" maxsize="480,380" anchor="Center" style="ConnectionPanel" />
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <output name="data_out" displayname="connection.links.dataout" />
+    </ConnectionPanel>
+    <Holdable selectkey="Select" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" PickingTime="10.0" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true" attachedbydefault="true">
+      <RequiredItem items="wrench,deattachtool" excludeditems="multitool" type="Equipped" />
+    </Holdable>
+  </Item>
+
+  <Item name="" identifier="linkremote" category="Equipment,Electrical" tags="smallitem,linkremote" scale="0.25" impactsoundtag="impact_metal_light" cargocontaineridentifier="metalcrate">
+    <Price baseprice="80" minavailable="2">
+      <Price storeidentifier="merchantoutpost" />
+      <Price storeidentifier="merchantcity" />
+      <Price storeidentifier="merchantresearch" />
+      <Price storeidentifier="merchantmilitary" />
+      <Price storeidentifier="merchantengineering" multiplier="0.9" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="10">
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem identifier="fpgacircuit" />
+      <RequiredItem identifier="plastic" />
+      <RequiredItem identifier="copper" />
+    </Fabricate>
+    <Deconstruct time="10">
+      <Item identifier="plastic" />
+      <Item identifier="copper" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Items/links.png" sourcerect="912,640,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/links.png" sourcerect="564,256,140,260" depth="0.55" origin="0.5,0.5" />
+    <Body width="30" height="60" density="15" />
+    <Holdable slots="Any,RightHand,LeftHand" holdpos="30,-40" aimpos="45,-10" handle1="0,0" msg="ItemMsgPickUpSelect" />
+    <LinkRemote>
+      <GuiFrame relativesize="0.17,0.3" minsize="320,320" anchor="BottomRight" relativeoffset="-0.02,-0.12" style="ItemUI" />
+    </LinkRemote>
+    <ItemContainer capacity="1" maxstacksize="1" hideitems="true" containedstateindicatorstyle="battery">
+      <SlotIcon slotindex="0" texture="Content/UI/StatusMonitorUI.png" sourcerect="128,448,64,64" origin="0.5,0.5" />
+      <Containable items="mobilebattery" />
+    </ItemContainer>
+  </Item>
+</Items>

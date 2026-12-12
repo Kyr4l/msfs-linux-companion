@@ -303,8 +303,8 @@ void FcuService::onButtons(uint32_t bits, Clock::time_point now) {
 }
 
 void FcuService::act(Button b, bool pressed) {
-    if (activeApp_) {  // every press but the 100 / 1000 switch goes to the owner of the MCDU's screen
-        if (pressed && b != Button::Alt100 && b != Button::Alt1000 && hooks_.appPress) hooks_.appPress(b);
+    if (activeApp_) {  // every press goes to the owner of the MCDU's screen, the 100 / 1000 switch included
+        if (pressed && hooks_.appPress) hooks_.appPress(b);
         nextRefresh_ = Clock::time_point{};
         return;
     }

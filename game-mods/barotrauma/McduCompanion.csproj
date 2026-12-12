@@ -1,14 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The Barotrauma connector of the MCDU companion: a client-only plugin (Content/PluginInfo.xml), built against the game's own
-       assemblies. build.sh finds the game and puts the mod in its LocalMods folder. -->
+  <!-- The client part of the mod (Content/PluginInfo.xml): the companion connection, the Link devices' screens and windows, and in
+       single player the Link autopilot too. Built against the game's own assemblies; server/ builds the server part from src/Links.
+       build.sh finds the game and puts the mod in its LocalMods folder. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <AssemblyName>McduCompanionClient</AssemblyName>
     <RootNamespace>McduCompanion</RootNamespace>
-    <Version>0.1.0</Version>
-    <DefineConstants>$(DefineConstants);CLIENT;LINUX</DefineConstants>
+    <Version>0.2.0</Version>
+    <DefineConstants>$(DefineConstants);CLIENT</DefineConstants>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
@@ -17,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="src/*.cs" />
+    <Compile Include="src/Links/*.cs" />
   </ItemGroup>
 
   <!-- the game's assemblies: referenced, never copied (the game loads its own) -->

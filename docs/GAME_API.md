@@ -146,7 +146,7 @@ Its buttons and knob clicks:
 ```
 
 `SPD_MACH`, `LOC`, `HDG_TRK`, `AP1`, `AP2`, `ATHR`, `EXPED`, `METRIC`, `APPR`, and for each knob (`SPD`, `HDG`, `ALT`, `VS`): `_DEC` and
-`_INC` (one click left or right), `_PUSH`, `_PULL`.
+`_INC` (one click left or right), `_PUSH`, `_PULL`. The ALT 100 / 1000 switch sends `ALT_100` or `ALT_1000` when it moves to that side.
 
 ## Other messages
 
