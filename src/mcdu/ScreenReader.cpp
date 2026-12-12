@@ -32,17 +32,27 @@ constexpr float kGeoWeight = 0.06f, kUnsure = 0.55f;
 bool findPanel(const ScreenLayout& L, const uint8_t* img, int w, int h, int stride, float& x0, float& y0, float& pw, float& ph) {
     auto lit = [&](int x, int y) { const uint8_t* p = img + y * stride + x * 4; return std::max({p[0], p[1], p[2]}) >= 4; };
     const int stepY = std::max(1, h / 128), stepX = std::max(1, w / 128);
+    // The ground is the longest run of lit columns (rows): a resized pop-out gets a frame of 1 pixel lines a few pixels away from
+    // it (seen at 510 x 430, 2026-12-12), and counting from the first lit column to the last took the frame for the ground.
+    auto longestRun = [](int count, auto isLit, int& first, int& last) {
+        first = last = -1;
+        for (int i = 0, start = -1; i <= count; ++i) {
+            if (i < count && isLit(i)) { if (start < 0) start = i; continue; }
+            if (start >= 0 && (first < 0 || i - 1 - start > last - first)) first = start, last = i - 1;
+            start = -1;
+        }
+    };
     int left = -1, right = -1, top = -1, bottom = -1;
-    for (int x = 0; x < w; ++x) {
+    longestRun(w, [&](int x) {
         int n = 0, t = 0;
         for (int y = 0; y < h; y += stepY) ++t, n += lit(x, y);
-        if (n * 2 > t) { if (left < 0) left = x; right = x; }
-    }
-    for (int y = 0; y < h; ++y) {
+        return n * 2 > t;
+    }, left, right);
+    longestRun(h, [&](int y) {
         int n = 0, t = 0;
         for (int x = 0; x < w; x += stepX) ++t, n += lit(x, y);
-        if (n * 2 > t) { if (top < 0) top = y; bottom = y; }
-    }
+        return n * 2 > t;
+    }, top, bottom);
     if (left < 0 || top < 0) return false;
     pw = static_cast<float>(right - left + 1), ph = static_cast<float>(bottom - top + 1);
     const float aspect = (pw / ph) / (L.panelW / L.panelH);

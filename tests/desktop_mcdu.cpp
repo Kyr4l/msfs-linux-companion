@@ -202,6 +202,19 @@ static void testScreenReader() {
     r = reader2.read(big.data(), W * 2, H * 2, W * 8);
     CHECK(r.screen.at(0, 0).ch == U'A' && r.screen.at(2, 5).ch == U'B' && r.screen.at(13, 23).ch == U'C');
     CHECK(reader2.read(nullptr, W, H, W * 4).glyphs == 0);
+    // a resized pop-out with a frame of 1 pixel lines a few pixels outside the screen (seen at 510 x 430): the frame is not the screen
+    {
+        std::vector<uint8_t> framed = big;
+        const int bw = W * 2, bh = H * 2;
+        auto line = [&](int x, int y) { std::memset(&framed[(static_cast<size_t>(y) * bw + x) * 4], 60, 3); };
+        for (int x = 26; x <= bw - 14; ++x) line(x, 0);
+        for (int y = 0; y < bh; ++y) line(26, y), line(bw - 14, y);
+        ScreenReader reader3(loaded);
+        r = reader3.read(framed.data(), bw, bh, bw * 4);
+        CHECK(std::fabs(r.scale - 2.f) < 0.01f);  // the screen's own width, not the frame's (2.107)
+        CHECK(r.glyphs == 4 && r.unsure == 0);
+        CHECK(r.screen.at(0, 0).ch == U'A' && r.screen.at(2, 5).ch == U'B' && r.screen.at(13, 23).ch == U'C');
+    }
 
     // The CJ4 FMC: 15 rows, the message line under the scratchpad goes on the unit's last row while the scratchpad is empty
     {
