@@ -17,10 +17,13 @@ internal static class Paint
         Red = new(232, 69, 44), Screen = new(63, 224, 122), TaAmber = new(245, 166, 35);
 
     // A point of the sprite's design (its SVG units: the texture is twice as large) in the world's draw space.
+    public static Vector2 Size(Item item) => (item.Sprite?.size ?? item.Prefab.Size) * item.Scale;
+
     public static Vector2 At(Item item, float vbWidth, float x, float y)
     {
         if (item.FlippedX) x = vbWidth - x;
-        Vector2 topLeft = new(item.DrawPosition.X - item.Rect.Width / 2f, -(item.DrawPosition.Y + item.Rect.Height / 2f));
+        Vector2 size = Size(item);  // the sprite as drawn: centred on the item
+        Vector2 topLeft = new(item.DrawPosition.X - size.X / 2f, -(item.DrawPosition.Y + size.Y / 2f));
         return topLeft + new Vector2(x, y) * 2f * item.Scale;
     }
 
@@ -74,13 +77,17 @@ internal static class Paint
         return body;
     }
 
-    public static string Avail(bool ok) => ok ? "AVAIL" : "NOT AVAIL";
+    // A device wired to this one, as its window says it: what is wrong with it, or AVAIL.
+    public static string Status(LinkDevice d) => d == null ? "NOT WIRED" : !d.Installed ? "NOT FIXED" : d.State switch
+    {
+        PowerState.Off => "OFF", PowerState.NoPower => "NO POWER", PowerState.Test => "TEST", PowerState.Low => "LOW POWER", _ => "AVAIL",
+    };
 }
 
 public sealed partial class McduLink : IDrawableComponent
 {
     private const float VbW = 150;
-    public Vector2 DrawSize => new(item.Rect.Width, item.Rect.Height);
+    public Vector2 DrawSize => Paint.Size(item);
 
     public void Draw(SpriteBatch sb, bool editing, float itemDepth = -1, Color? overrideColor = null)
     {
@@ -110,8 +117,9 @@ public sealed partial class McduLink : IDrawableComponent
         }
         powerOn.Selected = SwitchedOn;
         powerOff.Selected = !SwitchedOn;
-        fcuText.Text = Paint.Avail(Fcu is { Working: true });
-        tcasText.Text = Tcas is { Working: true } t ? TcasUnit.ModeName(t.Mode) : "NOT AVAIL";
+        fcuText.Text = Paint.Status(Wired<FcuLink>(item, "fcu_in").FirstOrDefault());
+        TcasUnit tcas = Wired<TcasUnit>(item, "tcas_in").FirstOrDefault();
+        tcasText.Text = tcas is { Working: true, Installed: true } ? TcasUnit.ModeName(tcas.Mode) : Paint.Status(tcas);
         helmText.Text = WiredTo(item, "helm_out", c => c.Name == "velocity_in") ? "OK" : "CHECK";
         supplyText.Text = State switch { PowerState.Off => "OFF", PowerState.NoPower => "NO POWER", PowerState.Low => "LOW", PowerState.Test => "TEST", _ => "NORMAL" };
     }
@@ -121,7 +129,7 @@ public sealed partial class FcuLink : IDrawableComponent
 {
     private const float VbW = 260;
     private static readonly float[] Cells = { 43, 101, 159, 217 };
-    public Vector2 DrawSize => new(item.Rect.Width, item.Rect.Height);
+    public Vector2 DrawSize => Paint.Size(item);
 
     public void Draw(SpriteBatch sb, bool editing, float itemDepth = -1, Color? overrideColor = null)
     {
@@ -151,7 +159,7 @@ public sealed partial class FcuLink : IDrawableComponent
         }
         powerOn.Selected = SwitchedOn;
         powerOff.Selected = !SwitchedOn;
-        mcduText.Text = Paint.Avail(Mcdu is { Working: true });
+        mcduText.Text = Paint.Status(Mcdu);
         displayText.Text = State switch { PowerState.Off => "OFF", PowerState.NoPower => "NO POWER", PowerState.Low => "LOW", PowerState.Test => "TEST", _ => "ON" };
     }
 }
@@ -159,7 +167,7 @@ public sealed partial class FcuLink : IDrawableComponent
 public sealed partial class TcasUnit : IDrawableComponent
 {
     private const float VbW = 132;
-    public Vector2 DrawSize => new(item.Rect.Width, item.Rect.Height);
+    public Vector2 DrawSize => Paint.Size(item);
 
     public void Draw(SpriteBatch sb, bool editing, float itemDepth = -1, Color? overrideColor = null)
     {
@@ -195,7 +203,7 @@ public sealed partial class TcasUnit : IDrawableComponent
             Paint.Row(body, "NEAREST", out nearestText);
         }
         for (int i = 0; i < 3; i++) modes[i].Selected = (int)Mode == i;
-        mcduText.Text = Paint.Avail(Mcdu is { Working: true });
+        mcduText.Text = Paint.Status(Mcdu);
         contactsText.Text = Working ? Contacts.ToString() : "--";
         nearestText.Text = Working && NearestM >= 0 ? NearestM + " m" : "--";
     }
@@ -204,7 +212,7 @@ public sealed partial class TcasUnit : IDrawableComponent
 public sealed partial class LinkRemote : IDrawableComponent
 {
     private const float VbW = 70;
-    public Vector2 DrawSize => new(item.Rect.Width, item.Rect.Height);
+    public Vector2 DrawSize => Paint.Size(item);
 
     public void Draw(SpriteBatch sb, bool editing, float itemDepth = -1, Color? overrideColor = null)
     {
