@@ -141,6 +141,25 @@ public sealed class FlightPlan : IDisposable
 
     public bool Planning => phase == Phase.Planning;
     public bool Holding => phase == Phase.Holding;
+    // Stopped: holding, planning or idle. The terminal's own autopilot holds this point then.
+    public bool WantsHold => phase is Phase.Holding or Phase.Planning or Phase.Idle;
+
+    // What is left of the path being flown (world positions), at most max points, for the nav terminal's display.
+    public List<Vector2> Route(int max)
+    {
+        var pts = new List<Vector2>();
+        if (phase is Phase.Flying or Phase.Final)
+            for (int i = Math.Min(pathIdx, path.Count); i < path.Count; i++) pts.Add(path[i]);
+        while (pts.Count > max)  // every other point, the last kept
+        {
+            var fewer = new List<Vector2>();
+            for (int i = 0; i < pts.Count; i += 2) fewer.Add(pts[i]);
+            if (fewer[^1] != pts[^1]) fewer.Add(pts[^1]);
+            pts = fewer;
+        }
+        return pts;
+    }
+    public Vector2 HoldPoint => holdPoint == Vector2.Zero ? b.Pos : holdPoint;
 
     public void Update(float dt)
     {

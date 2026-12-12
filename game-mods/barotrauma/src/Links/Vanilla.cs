@@ -5,6 +5,7 @@
 using System.Reflection;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using Microsoft.Xna.Framework;
 
 namespace McduCompanion.Links;
 
@@ -18,6 +19,24 @@ public static class Vanilla
         if (on) s.SetMaintainPosition();
         Unsent(s);
         Changed(s);
+    }
+
+    // The terminal's own autopilot holding a given point (its hold is steady: it looks 10 s ahead with the sub's speed).
+    public static void HoldAt(Steering s, Vector2 world)
+    {
+        s.AutoPilot = true;
+        s.SetMaintainPosition();
+        s.PosToMaintain = world;
+        Unsent(s);
+        Changed(s);
+    }
+
+    // How much heat the reactor's fuel gives (the game's prevAvailableFuel: the rods' sum, 0 without fuel).
+    private static FieldInfo reactorFuel;
+    public static float ReactorFuel(Reactor r)
+    {
+        reactorFuel ??= typeof(Reactor).GetField("prevAvailableFuel", Any);
+        return reactorFuel?.GetValue(r) is float f ? f : 0f;
     }
 
     // The terminal sends its state to the players when this is set (a property on the server, a field in the player's game).

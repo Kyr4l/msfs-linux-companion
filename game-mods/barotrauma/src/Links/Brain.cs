@@ -81,6 +81,7 @@ public sealed class Brain : IDisposable
     private Vector2 lastSent;      // the last helm signal, as the terminal stores it (SteeringInput)
     private bool sending;          // the helm signal is ours: a different input is a hand on the terminal
     private bool stopOnce;
+    private bool heldByGame;       // a stop: the terminal's own autopilot holds the point (set by the Link AP)
 
     // velocity control: per-axis integral, and how fast the sub goes at 100 % (learnt)
     private Vector2 integral;
@@ -161,6 +162,11 @@ public sealed class Brain : IDisposable
         Ap = false;
         Lat = Lat == Lateral.Tcas ? latBeforeTcas : Lat;
         sending = false;
+        if (heldByGame)
+        {
+            heldByGame = false;
+            if (stop && Steering != null) Vanilla.Hold(Steering, false);  // AP OFF: the terminal's hold stops too
+        }
         stopOnce = stop;
         Say(why);
     }
@@ -202,17 +208,32 @@ public sealed class Brain : IDisposable
         if (!Link.Working || PilotCharacter == null) { Disengage(Link.Working ? "AP OFF" : "MCDU LINK NO POWER", stop: true); return; }
         if (!HelmWired || Steering == null) { Disengage("CHECK HELM WIRE", stop: false); return; }
         // a hand on the terminal, or the game's autopilot: the Link AP lets go at once (silently, as a takeover)
-        if (Steering.AutoPilot) { Disengage("AP OFF", stop: false); return; }
+        if (heldByGame)
+        {
+            if (!Steering.AutoPilot || !Steering.MaintainPos) { heldByGame = false; Disengage("AP OFF", stop: false); return; }
+        }
+        else if (Steering.AutoPilot) { Disengage("AP OFF", stop: false); return; }
         if (sending && Vector2.DistanceSquared(Steering.SteeringInput, lastSent) > 4f) { Disengage("AP OFF", stop: false); return; }
 
+        if (Lat == Lateral.Tcas && !Sensors.RaActive) SetLat(latBeforeTcas);
+        if (Lat != Lateral.Tcas && Sensors.RaActive) { latBeforeTcas = Lat; Lat = Lateral.Tcas; Say("TCAS"); }
         Vector2 want = Lat switch
         {
             Lateral.Nav => Plan.Desired(dt),
             Lateral.Tcas => Sensors.RaEscape(),
             _ => Selected(),
         };
-        if (Lat == Lateral.Tcas && !Sensors.RaActive) SetLat(latBeforeTcas);
-        if (Lat != Lateral.Tcas && Sensors.RaActive) { latBeforeTcas = Lat; Lat = Lateral.Tcas; Say("TCAS"); }
+        // a stop on the F-PLN: the terminal's own hold keeps the sub there (steadier than steering it by signal)
+        if (Lat == Lateral.Nav && Plan.WantsHold)
+        {
+            Vector2 at = Plan.HoldPoint;
+            if (!heldByGame || Steering.PosToMaintain is not { } p || Vector2.Distance(p, at) > 2f * U) Vanilla.HoldAt(Steering, at);
+            heldByGame = true;
+            sending = false;
+            integral = Vector2.Zero;
+            return;
+        }
+        if (heldByGame) { heldByGame = false; Vanilla.Hold(Steering, false); sending = false; }
         Vector2 cmd = Control(want, dt);
         // the terminal stores the signal with y turned over, clamped to 100
         Vector2 signal = new(MathHelper.Clamp(cmd.X, -100, 100), MathHelper.Clamp(-cmd.Y, -100, 100));
@@ -244,11 +265,12 @@ public sealed class Brain : IDisposable
     {
         Vector2 v = Vel;
         Vector2 err = want - v;
-        integral += err * dt * 6f;
-        integral = Vector2.Clamp(integral, new Vector2(-40), new Vector2(40));
+        // the signal is engine force (x) and ballast (y): mostly feed-forward, soft corrections (the ballast lags: softer still)
+        integral += new Vector2(err.X * 3f, err.Y * 1f) * dt;
+        integral = Vector2.Clamp(integral, new Vector2(-30), new Vector2(30));
         Vector2 cmd = new(
-            want.X / vmax.X * 100f + err.X / vmax.X * 60f + integral.X,
-            want.Y / vmax.Y * 100f + err.Y / vmax.Y * 60f + integral.Y);
+            want.X / vmax.X * 100f + err.X / vmax.X * 35f + integral.X,
+            want.Y / vmax.Y * 100f + err.Y / vmax.Y * 15f + integral.Y);
         // learn the top speed while pushing hard and steady
         Vector2 acc = (v - lastVel) / Math.Max(dt, 0.01f);
         lastVel = v;
@@ -256,8 +278,8 @@ public sealed class Brain : IDisposable
             vmax.X = MathHelper.Clamp(MathHelper.Lerp(vmax.X, Math.Abs(v.X) * 100f / Math.Min(Math.Abs(cmd.X), 100f), 0.1f), 1f, 30f);
         if (Math.Abs(cmd.Y) > 60 && Math.Abs(acc.Y) < 0.05f && Math.Sign(v.Y) == Math.Sign(cmd.Y))
             vmax.Y = MathHelper.Clamp(MathHelper.Lerp(vmax.Y, Math.Abs(v.Y) * 100f / Math.Min(Math.Abs(cmd.Y), 100f), 0.1f), 0.5f, 30f);
-        if (Math.Abs(cmd.X) >= 100) integral.X -= err.X * dt * 6f;  // no wind-up against the stop
-        if (Math.Abs(cmd.Y) >= 100) integral.Y -= err.Y * dt * 6f;
+        if (Math.Abs(cmd.X) >= 100) integral.X -= err.X * dt * 3f;  // no wind-up against the stop
+        if (Math.Abs(cmd.Y) >= 100) integral.Y -= err.Y * dt * 1f;
         return cmd;
     }
 
@@ -275,9 +297,16 @@ public sealed class Brain : IDisposable
         if (Reactor == ReactorControl.Manual) { fission = ManualFission; turbine = ManualTurbine; }
         else
         {
-            float max = Math.Max(r.MaxPowerOutput, 1f);
-            turbine = MathHelper.Clamp(r.Load / max * 100f, 0f, 100f);
-            fission = MathHelper.Clamp(r.FissionRate + (50f - r.Temperature) * 0.6f + (turbine - r.TurbineOutput) * 0.3f, 0f, 100f);
+            // The steady point, worked out from the game's reactor: the turbine at the output the load needs (the game's own
+            // CorrectTurbineOutput), and the fission rate that holds the temperature there. The temperature settles at
+            // heat - turbine, heat = 2 x fission x fuel / 100. Aiming at 45 (the optimal band is 40-60) takes less fission, so less
+            // fuel, than the game's automatic control, which keeps fission mid-range.
+            const float Aim = 45f;
+            turbine = MathHelper.Clamp(r.CorrectTurbineOutput, 0f, 100f);
+            float fuel = Vanilla.ReactorFuel(r);
+            fission = fuel < 1f ? 0f : (Aim + turbine) * 50f / fuel;
+            fission += MathHelper.Clamp((Aim - r.Temperature) * 0.3f, -8f, 8f);  // a small pull back to the aim
+            fission = MathHelper.Clamp(fission, 0f, 100f);
         }
         SendReactor(fission, turbine);
     }
@@ -325,7 +354,8 @@ public sealed class Brain : IDisposable
             }
         }
         if (Link.Fcu is { } f && f.State == PowerState.Test) strip = new FcuView { Spd = "888", Hdg = "888", Alt = "88888", Vs = "8888", Sign = "+", Lamps = 63 };
-        Link.Show(lines, lamp, strip, PilotCharacter?.ID ?? 0);
+        Link.Show(lines, lamp, strip, PilotCharacter?.ID ?? 0,
+            Ap && Lat == Lateral.Nav ? Plan.Route(24) : null, Link.Working && Plan.To != null ? (Vector2?)Plan.To.Wpt.Pos : null);
         if (Link.Tcas is { } t) Sensors.PublishTcas(t);
     }
 

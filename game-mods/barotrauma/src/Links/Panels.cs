@@ -306,17 +306,10 @@ internal static class Panels
         GUIFont font = GUIStyle.SmallFont;
         bool on = t.Working;
         font.DrawString(sb, "TCAS", new Vector2(rect.X + 6 * u, rect.Y + 4 * u), Grey);
-        Lamp(sb, new Vector2(rect.X + 76 * u, rect.Y + 14 * u), "TA", on && t.Ta ? Paint.TaAmber : Grey * 0.4f);
-        Lamp(sb, new Vector2(rect.X + 116 * u, rect.Y + 14 * u), "RA", on && t.Ra ? Paint.Red : Grey * 0.4f);
-        string info = !on ? "--" : t.NearestM >= 0 ? $"{t.Contacts}  {t.NearestM} m" : t.Contacts.ToString();
+        (string state, Color colour) = !on ? ("", Grey) : t.Ra ? ("RA", Paint.Red) : t.Ta ? ("TRAFFIC", Paint.TaAmber) : ("CLEAR", Grey);
+        font.DrawString(sb, state, new Vector2(rect.X + 56 * u, rect.Y + 4 * u), colour);
+        string info = !on ? "--" : t.Contacts == 0 ? "NO TFC" : t.NearestM >= 0 ? $"TFC {t.Contacts} · {t.NearestM} M" : $"TFC {t.Contacts}";
         font.DrawString(sb, info, new Vector2(rect.X + 6 * u, rect.Bottom - font.LineHeight - 4 * u), on ? Paint.White : Grey);
-    }
-
-    private static void Lamp(SpriteBatch sb, Vector2 c, string text, Color color)
-    {
-        GUI.DrawRectangle(sb, new Rectangle((int)(c.X - 16 * u), (int)(c.Y - 10 * u), (int)(32 * u), (int)(20 * u)), color, isFilled: true);
-        Vector2 size = GUIStyle.SmallFont.MeasureString(text);
-        GUIStyle.SmallFont.DrawString(sb, text, c - size / 2, Back);
     }
 }
 

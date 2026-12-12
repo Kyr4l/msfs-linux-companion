@@ -245,7 +245,7 @@ internal sealed class Pages
         if (FunctionKeys.TryGetValue(k, out string target))
         {
             if (target == "sonar" && page == "sonar") target = "contacts";  // RAD NAV again: the map, then the list
-            if (target == "index" && page == "index") target = "wpts";      // DATA again: the waypoints
+            if (target == "index") target = page == "surv" ? "wpts" : page == "wpts" ? "index" : "surv";  // DATA: SURV, WAYPOINTS, INDEX
             Show(target);
             return;
         }

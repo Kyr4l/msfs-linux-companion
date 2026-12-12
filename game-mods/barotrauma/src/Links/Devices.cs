@@ -178,8 +178,14 @@ public sealed partial class McduLink : LinkDevice
     }
 
     // Set by the brain once a second.
-    public void Show(string[] lines, LampState lamp, FcuView strip, ushort pilot)
+    // The F-PLN for the nav terminal's display: the path left (empty unless NAV flies it) and the active waypoint.
+    public List<Vector2> Route { get; private set; } = new();
+    public Vector2? Target { get; private set; }
+
+    public void Show(string[] lines, LampState lamp, FcuView strip, ushort pilot, List<Vector2> route, Vector2? target)
     {
+        Route = route ?? new List<Vector2>();
+        Target = target;
         for (int i = 0; i < Lines; i++) Screen[i] = i < lines.Length ? Text.Fit(lines[i] ?? "", LineWidth) : "";
         Lamp = lamp;
         Strip = strip;
@@ -187,7 +193,8 @@ public sealed partial class McduLink : LinkDevice
     }
 
     protected override string StateKey() =>
-        string.Join("|", Screen) + "|" + (int)Lamp + "|" + Strip.Key + "|" + PilotId;
+        string.Join("|", Screen) + "|" + (int)Lamp + "|" + Strip.Key + "|" + PilotId + "|" +
+        string.Join(";", Route.Select(p => $"{(int)p.X}:{(int)p.Y}")) + "|" + (Target is { } t ? $"{(int)t.X}:{(int)t.Y}" : "");
 
     protected override void WriteState(IWriteMessage msg)
     {
@@ -195,6 +202,10 @@ public sealed partial class McduLink : LinkDevice
         msg.WriteByte((byte)Lamp);
         msg.WriteUInt16(PilotId);
         Strip.Write(msg);
+        msg.WriteByte((byte)Math.Min(Route.Count, 255));
+        foreach (Vector2 p in Route.Take(255)) { msg.WriteInt32((int)p.X); msg.WriteInt32((int)p.Y); }
+        msg.WriteBoolean(Target.HasValue);
+        if (Target is { } t) { msg.WriteInt32((int)t.X); msg.WriteInt32((int)t.Y); }
     }
 
     protected override void ReadState(IReadMessage msg)
@@ -203,6 +214,11 @@ public sealed partial class McduLink : LinkDevice
         Lamp = (LampState)msg.ReadByte();
         PilotId = msg.ReadUInt16();
         Strip = FcuView.Read(msg);
+        int n = msg.ReadByte();
+        var route = new List<Vector2>(n);
+        for (int i = 0; i < n; i++) route.Add(new Vector2(msg.ReadInt32(), msg.ReadInt32()));
+        Route = route;
+        Target = msg.ReadBoolean() ? new Vector2(msg.ReadInt32(), msg.ReadInt32()) : null;
     }
 
     protected override void RemoveComponentSpecific()

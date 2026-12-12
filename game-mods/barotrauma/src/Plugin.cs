@@ -39,6 +39,7 @@ public sealed class Plugin : IBarotraumaPlugin
         Core.Init();
         Hooks.RegisterHook<PluginOnPostUpdateDelegate>(OnUpdate);
         Panels.Patch(HarmonyProvider.GetHarmony());
+        Terminal.Patch(HarmonyProvider.GetHarmony());
         if (!OperatingSystem.IsLinux())
         {
             Log("loaded (the companion connection works on Linux only)");
