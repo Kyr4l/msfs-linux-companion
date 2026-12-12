@@ -13,14 +13,12 @@ public enum LinkHeader
     Key,     // client -> server: an MCDU key on a Link page
     FcuKey,  // client -> server: an FCU button or knob click
     View,    // client -> server: the Link page shown on this player's MCDU ("" none)
-    Hello,   // client -> server: whether this player has the companion connected
     Device,  // client -> server: a device window's control (power, TCAS mode, remote range)
     Rows,    // server -> client: the Link page's rows
 }
 
 [NetworkSerialize] public readonly record struct KeyMsg(string Key) : INetSerializableStruct;
 [NetworkSerialize] public readonly record struct ViewMsg(string Page) : INetSerializableStruct;
-[NetworkSerialize] public readonly record struct HelloMsg(bool Companion) : INetSerializableStruct;
 [NetworkSerialize] public readonly record struct DeviceMsg(ushort Item, byte Field, int Value) : INetSerializableStruct;
 [NetworkSerialize] public readonly record struct RowsMsg(string Page, string Rows) : INetSerializableStruct;
 
@@ -52,7 +50,6 @@ public static class Net
         Service.RegisterHandler<LinkHeader, KeyMsg>(LinkHeader.Key, (m, c) => Fms.OnKey(new Sender(c), m.Key));
         Service.RegisterHandler<LinkHeader, KeyMsg>(LinkHeader.FcuKey, (m, c) => Fms.OnFcuKey(new Sender(c), m.Key));
         Service.RegisterHandler<LinkHeader, ViewMsg>(LinkHeader.View, (m, c) => Fms.OnView(new Sender(c), m.Page));
-        Service.RegisterHandler<LinkHeader, HelloMsg>(LinkHeader.Hello, (m, c) => Fms.OnHello(new Sender(c), m.Companion));
         Service.RegisterHandler<LinkHeader, DeviceMsg>(LinkHeader.Device, (m, c) => Devices.OnDevice(new Sender(c), m));
 #else
         Service.RegisterHandler<LinkHeader, RowsMsg>(LinkHeader.Rows, m => Rows.Received(m.Page, m.Rows));
@@ -64,7 +61,6 @@ public static class Net
     public static void Key(string key) { if (Multiplayer) Service.Send(LinkHeader.Key, new KeyMsg(key)); else Fms.OnKey(new Sender(null), key); }
     public static void FcuKey(string key) { if (Multiplayer) Service.Send(LinkHeader.FcuKey, new KeyMsg(key)); else Fms.OnFcuKey(new Sender(null), key); }
     public static void View(string page) { if (Multiplayer) Service.Send(LinkHeader.View, new ViewMsg(page ?? "")); else Fms.OnView(new Sender(null), page ?? ""); }
-    public static void Hello(bool companion) { if (Multiplayer) Service.Send(LinkHeader.Hello, new HelloMsg(companion)); else Fms.OnHello(new Sender(null), companion); }
     public static void Device(Item item, byte field, int value)
     {
         var m = new DeviceMsg(item.ID, field, value);

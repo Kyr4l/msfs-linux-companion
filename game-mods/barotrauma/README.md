@@ -4,8 +4,8 @@ Shows crew health, the sub, sonar and missions on the MCDU. The keys give orders
 FCU Link, TCAS unit) and a Link remote let you fly the sub with the MCDU and FCU: a heading / speed / depth autopilot and a
 flight plan of objectives with pathfinding and docking.
 
-Barotrauma 1.15 or later. The companion connection works on Linux only; elsewhere the mod loads and its items work, and the
-remote says "Needs MCDU Companion".
+Barotrauma 1.15 or later. The companion connection works on Linux only. Without it (any OS, no hardware), the Link remote shows
+an in-game MCDU, FCU and TCAS panel instead.
 
 The mod adds items, so everyone on a server needs it. The server sends it like any item mod, and the flight logic runs on the
 server (or in your game in single player).
@@ -34,6 +34,7 @@ To pair again, delete `~/.local/share/Daedalic Entertainment GmbH/Barotrauma/Mod
 | Reconnect attempts | 5 (0–20) | tries after the first one at round start; a connection lost mid-round starts the count again |
 | Retry every (s) | 30 (10–300) | time between tries |
 | Reconnect now | | tries again at once (unticks itself); console: `mcdu_reconnect` |
+| Panels with companion | off | shows the in-game panels while the companion is connected too (to debug) |
 
 When the tries run out, the MCDU shows **off · Reconnect now in settings**.
 
@@ -84,6 +85,9 @@ Built at a fabricator or bought at outposts. Attach them to a wall with a wrench
 - **Use** turns the remote on or off. It needs a battery cell; a fulgurium cell lasts twice as long.
 - **Pilot:** while it's on, you are the sub's pilot and your MCDU and FCU drive the MCDU Link. One pilot per sub; a second
   remote shows LINK NOT ALLOWED.
+- **In-game panels:** while you hold it switched on, an MCDU panel (left), plus FCU and TCAS panels (top) when an FCU Link or
+  TCAS unit is wired to the MCDU Link. Click the keys: they do what the real ones do. In-game, DATA opens SURV, and pressing it
+  again opens WAYPOINTS. With the companion connected the panels stay hidden (setting: **Panels with companion**).
 - **Range:** 100 m by default. Its window has a range limit up to 1000 m, plus battery, signal and draw.
 - **Battery:** no draw within 100 m or while docked to a station. Beyond 100 m it draws like a radio that has to reach that
   far.

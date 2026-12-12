@@ -39,7 +39,7 @@ public abstract partial class LinkDevice : Powered, IServerSerializable
     {
         base.Update(deltaTime, cam);
         if (!Net.Authority) { ClientUpdate(deltaTime); return; }
-        UpdatePower(deltaTime);
+        UpdateState(deltaTime);
         ServerUpdate(deltaTime);
         if ((syncTimer += deltaTime) >= SyncEvery)
         {
@@ -58,7 +58,7 @@ public abstract partial class LinkDevice : Powered, IServerSerializable
 #endif
     }
 
-    private void UpdatePower(float deltaTime)
+    private void UpdateState(float deltaTime)
     {
         PowerState was = State;
         float v = powerIn == null ? 0f : Voltage;
@@ -313,7 +313,7 @@ public static class Devices
                 d.SwitchedOn = m.Value != 0;
                 d.Sync();
                 break;
-            case DeviceField.TcasMode when item.GetComponent<TcasUnit>() is { } t && Aboard(c, item):
+            case DeviceField.TcasMode when item.GetComponent<TcasUnit>() is { } t && (Aboard(c, item) || LinkRemote.Of(c) is { Linked: true } r0 && r0.Mcdu?.Tcas == t):  // or the pilot's TCAS panel
                 t.Mode = (TcasUnit.TcasMode)Math.Clamp(m.Value, 0, 2);
                 t.Sync();
                 break;

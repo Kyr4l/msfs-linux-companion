@@ -18,7 +18,7 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
     private const float ConditionPerUnitSecond = 0.02f;
     private const float CheckEvery = 1f;
 
-    public enum RemoteStatus : byte { Off, Linked, NoBattery, LinkLost, NotAllowed, NeedsCompanion, NoLink }
+    public enum RemoteStatus : byte { Off, Linked, NoBattery, LinkLost, NotAllowed, NoLink }
 
     [Serialize(FreeRange, IsPropertySaveable.Yes, "Range limit, m: past it the remote stops trying (and drawing).")]
     public int RangeLimit { get; set; } = FreeRange;
@@ -73,7 +73,6 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
         if (c == null) return;
         Item battery = Battery;
         if (battery == null || battery.Condition <= 0f) { Say(c, "NO BATT"); Status = RemoteStatus.NoBattery; Sync(); return; }
-        if (!Fms.HasCompanion(c)) { Say(c, "Needs MCDU Companion"); Status = RemoteStatus.NeedsCompanion; Sync(); return; }
         McduLink m = McduLink.Of(c.Submarine);
         if (m == null) { Say(c, "NO MCDU LINK"); Status = RemoteStatus.NoLink; Sync(); return; }
         if (AllOn.Any(r => r != this && r.On && r.Bound == m.Item.ID)) { Say(c, "LINK NOT ALLOWED"); Status = RemoteStatus.NotAllowed; Sync(); return; }

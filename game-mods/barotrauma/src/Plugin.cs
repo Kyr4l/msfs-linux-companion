@@ -24,8 +24,8 @@ public sealed class Plugin : IBarotraumaPlugin
     private Settings settings;
     private PortSetting port;
     private IntSetting attempts, retryEvery;
-    private BooleanSetting reconnectNow;
-    private bool inRound, companionSaid;
+    private BooleanSetting reconnectNow, panelsWithApi;
+    private bool inRound;
     private int lastPort;
     private Link link;
     private Pages pages;
@@ -38,6 +38,7 @@ public sealed class Plugin : IBarotraumaPlugin
         AssemblyLoadContext.GetLoadContext(typeof(Plugin).Assembly)!.Resolving += ResolveMonoGame;
         Core.Init();
         Hooks.RegisterHook<PluginOnPostUpdateDelegate>(OnUpdate);
+        Panels.Patch(HarmonyProvider.GetHarmony());
         if (!OperatingSystem.IsLinux())
         {
             Log("loaded (the companion connection works on Linux only)");
@@ -58,10 +59,16 @@ public sealed class Plugin : IBarotraumaPlugin
         SettingsService.RegisterSetting(attempts);
         SettingsService.RegisterSetting(retryEvery);
         SettingsService.RegisterSetting(reconnectNow);
+        // the in-game MCDU / FCU / TCAS panels hide while the companion is connected; this shows them anyway (mostly to debug)
+        panelsWithApi = new BooleanSetting("ingame_panels".ToIdentifier(), false, "Panels with companion") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        SettingsService.RegisterSetting(panelsWithApi);
         SettingsService.Load();
         lastPort = port.Port;
         link = new Link(settings, () => port.Port, () => attempts.Value, () => retryEvery.Value);
         pages = new Pages(link);
+        Panels.ApiActive = () => pages.Ready;
+        Panels.ShowWithApi = () => panelsWithApi.Value;
+        Panels.CompanionKey = pages.PanelKey;
         ChatLog.Patch(HarmonyProvider.GetHarmony());
         Console.RegisterCommand("mcdu_reconnect", "mcdu_reconnect: connect to the MCDU companion again now", CommandFlags.None, _ => ReconnectNow());
         link.Start();
@@ -90,11 +97,11 @@ public sealed class Plugin : IBarotraumaPlugin
         try
         {
             if (Net.Authority && GameMain.GameSession?.IsRunning == true) Fms.Update(deltaTime);  // single player: the server part is here
+            Panels.Tick();
             if (link == null) return;
             bool round = GameMain.GameSession?.IsRunning == true && Submarine.MainSub != null;
-            if (round && !inRound) { link.Kick(); companionSaid = false; if (Net.Authority) Fms.Reset(); }
+            if (round && !inRound) { link.Kick(); if (Net.Authority) Fms.Reset(); }
             inRound = round;
-            if (round && !companionSaid) { companionSaid = true; Net.Hello(link.Ready); }
             if (port.Port != lastPort)  // changed in the settings: connect there at once
             {
                 lastPort = port.Port;

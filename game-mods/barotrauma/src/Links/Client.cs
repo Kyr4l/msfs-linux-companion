@@ -260,7 +260,7 @@ public sealed partial class LinkRemote : IDrawableComponent
         statusText.Text = Status switch
         {
             RemoteStatus.Linked => "LINKED", RemoteStatus.LinkLost => "LINK LOST", RemoteStatus.NoBattery => "NO BATT",
-            RemoteStatus.NotAllowed => "NOT ALLOWED", RemoteStatus.NeedsCompanion => "NO COMPANION", RemoteStatus.NoLink => "NO MCDU LINK", _ => "OFF",
+            RemoteStatus.NotAllowed => "NOT ALLOWED", RemoteStatus.NoLink => "NO MCDU LINK", _ => "OFF",
         };
         Item battery = item.OwnInventory?.AllItems.FirstOrDefault(i => i.HasTag("mobilebattery".ToIdentifier()));
         batteryText.Text = battery == null ? "NONE" : $"{(int)battery.ConditionPercentage} %";

@@ -265,7 +265,6 @@ public sealed class Brain : IDisposable
 
     // ---------------------------------------------------------------- reactor
 
-    private float reactorTimer;
     private void ReactorLink()
     {
         Reactor r = ReactorDevice;
@@ -281,7 +280,6 @@ public sealed class Brain : IDisposable
             fission = MathHelper.Clamp(r.FissionRate + (50f - r.Temperature) * 0.6f + (turbine - r.TurbineOutput) * 0.3f, 0f, 100f);
         }
         SendReactor(fission, turbine);
-        reactorTimer = 0;
     }
 
     // Reactor signals hold for 1 s: sent again on each steering tick too.

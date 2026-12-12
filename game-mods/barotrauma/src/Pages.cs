@@ -45,9 +45,13 @@ internal sealed class Pages
     private bool fcuAllowed;  // the user gave it the companion's "fcu" scope
     private string fcuSent = "";
 
+    public static Pages Current { get; private set; }
+    public bool Ready => ready;
+
     public Pages(Link link)
     {
         this.link = link;
+        Current = this;
         Rows.OnReceived += OnRows;
     }
 
@@ -147,7 +151,6 @@ internal sealed class Pages
                 break;
             case "_disconnected":
                 ready = shown = false;
-                if (Game.InRound) Net.Hello(false);
                 break;
             case "_off":
                 Plugin.Notice("off · Reconnect now in settings", Color.Orange);
@@ -181,7 +184,6 @@ internal sealed class Pages
     private void Start()
     {
         ready = true;
-        if (Game.InRound) Net.Hello(true);
         warned = false;
         sent.Clear();
         foreach (var (id, rows) in Templates()) link.Send(new JsonObject { ["t"] = "page", ["id"] = id, ["rows"] = rows });
@@ -230,6 +232,13 @@ internal sealed class Pages
     private static string Tail(string s) => s.Length <= W ? s : s.Substring(s.Length - W);
 
     // ---------------------------------------------------------------- keys
+
+    // A key of the in-game MCDU panel (Panels), while the companion is connected: as if pressed on the real MCDU.
+    public void PanelKey(string k)
+    {
+        OnKey(k);
+        fieldTimer = sonarTimer = 1f;
+    }
 
     private void OnKey(string k)
     {

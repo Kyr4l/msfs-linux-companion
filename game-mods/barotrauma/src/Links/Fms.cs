@@ -29,26 +29,12 @@ public static class Fms
     }
 
     private static readonly Dictionary<int, View> views = new();
-    private static readonly Dictionary<int, bool> companions = new();  // session -> has the companion
     private static float timer;
 
-    // A new round: the pages are asked for again (who has the companion is kept).
+    // A new round: the pages are asked for again.
     public static void Reset() => views.Clear();
 
     // ---------------------------------------------------------------- from the players
-
-    public static void OnHello(Sender s, bool companion) => companions[s.Id] = companion;
-
-    public static bool HasCompanion(Character c)
-    {
-        if (c == null) return false;
-#if SERVER
-        var client = GameMain.Server?.ConnectedClients.FirstOrDefault(x => x.Character == c);
-        return client != null && companions.TryGetValue(client.SessionId, out bool has) && has;
-#else
-        return c == Character.Controlled && companions.TryGetValue(-1, out bool has) && has;
-#endif
-    }
 
     public static void OnView(Sender s, string page)
     {
