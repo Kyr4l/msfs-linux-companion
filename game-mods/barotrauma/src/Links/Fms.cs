@@ -555,7 +555,11 @@ public static class Fms
             Character c = v.Who.Character;
             if (c == null) continue;
             Brain b = BrainOf(c);
-            Rows.Screen s = b == null ? new Rows.Screen().Centre(0, Title(v.Page)).Centre(6, "MCDU LINK NOT AVAIL", 'a') : v.Page switch
+            string down = b == null ? "MCDU LINK NOT AVAIL" : b.Link.State switch
+            {
+                PowerState.Off => "MCDU LINK OFF", PowerState.NoPower => "MCDU LINK NO POWER", PowerState.Test => "SELF TEST", _ => null,
+            };
+            Rows.Screen s = down != null ? new Rows.Screen().Centre(0, Title(v.Page)).Centre(6, down, 'a') : v.Page switch
             {
                 "fpln" => FplnPage(v, b),
                 "latrev" => LatRevPage(v, b),

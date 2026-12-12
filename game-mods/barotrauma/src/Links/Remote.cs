@@ -20,8 +20,8 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
 
     public enum RemoteStatus : byte { Off, Linked, NoBattery, LinkLost, NotAllowed, NoLink }
 
-    [Serialize(FreeRange, IsPropertySaveable.Yes, "Range limit, m: past it the remote stops trying (and drawing).")]
-    public int RangeLimit { get; set; } = FreeRange;
+    // Past this the remote loses the link: the mod setting "Remote range (m)", the server's value.
+    public static int RangeLimit => Math.Clamp(Core.Range?.Value ?? FreeRange, FreeRange, MaxRange);
 
     public bool On { get; private set; }
     public RemoteStatus Status { get; private set; }
@@ -44,7 +44,7 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
     public override bool UpdateWhenInactive => true;
 
     public Character Holder => item.GetRootInventoryOwner() as Character;
-    public McduLink Mcdu => Bound != 0 && Entity.FindEntityByID(Bound) is Item i && !i.Removed ? i.GetComponent<McduLink>() : null;
+    public McduLink Mcdu => Bound != 0 && Entity.FindEntityByID(Bound) is Item i && !i.Removed && i.GetComponent<McduLink>() is { Installed: true } m ? m : null;
     public bool Linked => On && Status == RemoteStatus.Linked;
 
     private Item Battery => item.OwnInventory?.AllItems.FirstOrDefault(i => i.HasTag("mobilebattery".ToIdentifier()));
@@ -148,7 +148,7 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
     public void Sync()
     {
 #if SERVER
-        string key = $"{On}|{Status}|{Bound}|{RangeLimit}|{(int)DistanceM}|{(int)TxDbm}|{DrawUnits:0.00}";
+        string key = $"{On}|{Status}|{Bound}|{(int)DistanceM}|{(int)TxDbm}|{DrawUnits:0.00}";
         if (key == sentKey) return;
         sentKey = key;
         if (GameMain.Server != null && !item.Removed) item.CreateServerEvent(this);
@@ -161,7 +161,6 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
         msg.WriteBoolean(On);
         msg.WriteByte((byte)Status);
         msg.WriteUInt16(Bound);
-        msg.WriteUInt16((ushort)RangeLimit);
         msg.WriteSingle(DistanceM);
         msg.WriteSingle(TxDbm);
         msg.WriteSingle(DrawUnits);
@@ -172,7 +171,6 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
         On = msg.ReadBoolean();
         Status = (RemoteStatus)msg.ReadByte();
         Bound = msg.ReadUInt16();
-        RangeLimit = msg.ReadUInt16();
         DistanceM = msg.ReadSingle();
         TxDbm = msg.ReadSingle();
         DrawUnits = msg.ReadSingle();

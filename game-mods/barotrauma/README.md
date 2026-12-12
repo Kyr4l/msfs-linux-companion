@@ -35,6 +35,7 @@ To pair again, delete `~/.local/share/Daedalic Entertainment GmbH/Barotrauma/Mod
 | Retry every (s) | 30 (10–300) | time between tries |
 | Reconnect now | | tries again at once (unticks itself); console: `mcdu_reconnect` |
 | Panels with companion | off | shows the in-game panels while the companion is connected too (to debug) |
+| Remote range (m) | 100 (100–1000) | how far from the MCDU Link a Link remote keeps its link; the server's value, changed by players allowed to manage its settings |
 
 When the tries run out, the MCDU shows **off · Reconnect now in settings**.
 
@@ -88,7 +89,7 @@ Built at a fabricator or bought at outposts. Attach them to a wall with a wrench
 - **In-game panels:** while you hold it switched on, an MCDU panel (left), plus FCU and TCAS panels (top) when an FCU Link or
   TCAS unit is wired to the MCDU Link. Click the keys: they do what the real ones do. In-game, DATA opens SURV, and pressing it
   again opens WAYPOINTS. With the companion connected the panels stay hidden (setting: **Panels with companion**).
-- **Range:** 100 m by default. Its window has a range limit up to 1000 m, plus battery, signal and draw.
+- **Range:** 100 m by default, up to 1000 m with the mod setting **Remote range (m)**. Its window shows the link, battery, signal and draw.
 - **Battery:** no draw within 100 m or while docked to a station. Beyond 100 m it draws like a radio that has to reach that
   far.
 - **Link lost:** past the limit, or with an empty battery, the MCDU shows LINK LOST and the autopilot disengages.

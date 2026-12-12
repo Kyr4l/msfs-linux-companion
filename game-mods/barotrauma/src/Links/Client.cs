@@ -70,7 +70,7 @@ internal static class Paint
     public static GUILayoutGroup Body(GUIFrame frame, string title)
     {
         var body = new GUILayoutGroup(new RectTransform(new Vector2(0.88f, 0.84f), frame.RectTransform, Anchor.Center)) { RelativeSpacing = 0.03f, Stretch = true };
-        new GUITextBlock(new RectTransform(new Vector2(1f, 0.14f), body.RectTransform), title, font: GUIStyle.LargeFont);
+        new GUITextBlock(new RectTransform(new Vector2(1f, 0.14f), body.RectTransform), title, font: GUIStyle.SubHeadingFont);
         return body;
     }
 
@@ -214,48 +214,18 @@ public sealed partial class LinkRemote : IDrawableComponent
         if (lamp != Color.Transparent) Paint.Lamp(sb, item, VbW, 35, 81, 3.2f, lamp);
     }
 
-    private GUIScrollBar rangeBar;
-    private GUINumberInput rangeInput;
     private GUITextBlock statusText, batteryText, signalText, drawText;
-    private int pendingRange = -1;
-    private float pendingFor;
 
     public override void UpdateHUDComponentSpecific(Character character, float deltaTime, Camera cam)
     {
         if (GuiFrame == null) return;
-        if (rangeBar == null)
+        if (statusText == null)
         {
             var body = Paint.Body(GuiFrame, "LINK REMOTE");
             Paint.Row(body, "LINK", out statusText);
-            new GUITextBlock(new RectTransform(new Vector2(1f, 0.1f), body.RectTransform), "Range limit (m)");
-            var row = new GUILayoutGroup(new RectTransform(new Vector2(1f, 0.14f), body.RectTransform), isHorizontal: true) { Stretch = true, RelativeSpacing = 0.03f };
-            rangeBar = new GUIScrollBar(new RectTransform(new Vector2(0.65f, 1f), row.RectTransform), barSize: 0.1f, style: "GUISlider")
-            {
-                Range = new Vector2(FreeRange, MaxRange),
-                StepValue = 10,
-                OnMoved = (_, _) => { Want((int)Math.Round(rangeBar.BarScrollValue)); rangeInput.IntValue = pendingRange; return true; },
-            };
-            rangeInput = new GUINumberInput(new RectTransform(new Vector2(0.35f, 1f), row.RectTransform), NumberType.Int)
-            {
-                MinValueInt = FreeRange,
-                MaxValueInt = MaxRange,
-                OnValueChanged = n => { Want(n.IntValue); rangeBar.BarScrollValue = n.IntValue; },
-            };
             Paint.Row(body, "BATTERY", out batteryText);
             Paint.Row(body, "SIGNAL", out signalText);
             Paint.Row(body, "DRAW", out drawText);
-            rangeBar.BarScrollValue = RangeLimit;
-            rangeInput.IntValue = RangeLimit;
-        }
-        if (pendingRange >= 0 && (pendingFor += deltaTime) > 0.3f)
-        {
-            if (pendingRange != RangeLimit) Net.Device(item, DeviceField.RangeLimit, pendingRange);
-            pendingRange = -1;
-        }
-        if (pendingRange < 0 && !rangeInput.TextBox.Selected && rangeInput.IntValue != RangeLimit)
-        {
-            rangeInput.IntValue = RangeLimit;
-            rangeBar.BarScrollValue = RangeLimit;
         }
         statusText.Text = Status switch
         {
@@ -266,12 +236,6 @@ public sealed partial class LinkRemote : IDrawableComponent
         batteryText.Text = battery == null ? "NONE" : $"{(int)battery.ConditionPercentage} %";
         signalText.Text = On ? $"{DistanceM:0} m  +{TxDbm:0} dBm" : "--";
         drawText.Text = On ? (DrawUnits <= 0 ? "0" : DrawUnits.ToString("0.00")) : "--";
-    }
-
-    private void Want(int value)
-    {
-        pendingRange = Math.Clamp(value, FreeRange, MaxRange);
-        pendingFor = 0;
     }
 }
 #endif

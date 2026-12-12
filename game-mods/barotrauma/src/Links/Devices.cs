@@ -23,6 +23,9 @@ public abstract partial class LinkDevice : Powered, IServerSerializable
 
     public PowerState State { get; protected set; } = PowerState.NoPower;
     public bool Working => State is PowerState.On or PowerState.Low;
+    // Attached to a wall of a sub: crafted, carried or dropped it does nothing.
+    public bool Installed => !item.Removed && item.ParentInventory == null && item.Submarine != null &&
+        (item.GetComponent<Holdable>() is not { Attachable: true } h || h.Attached);
 
     private float testLeft, syncTimer, resendTimer;
     private string sentKey = "";
@@ -146,22 +149,26 @@ public sealed partial class McduLink : LinkDevice
 
     public McduLink(Item item, ContentXElement element) : base(item, element) { }
 
-    public FcuLink Fcu => Wired<FcuLink>(item, "fcu_in").FirstOrDefault();
-    public TcasUnit Tcas => Wired<TcasUnit>(item, "tcas_in").FirstOrDefault();
+    public FcuLink Fcu => Wired<FcuLink>(item, "fcu_in").FirstOrDefault(f => f.Installed);
+    public TcasUnit Tcas => Wired<TcasUnit>(item, "tcas_in").FirstOrDefault(t => t.Installed);
 
     // The sub this computer belongs to, as placed in the editor.
     public Submarine Sub => item.Submarine;
 
     protected override void ServerUpdate(float deltaTime)
     {
+        if (!Installed)  // taken off the wall: its autopilot stops
+        {
+            if (Brain != null) { Brain.PilotGone("AP OFF"); Brain.Dispose(); Brain = null; }
+            return;
+        }
         Brain ??= new Brain(this);
         Brain.Update(deltaTime);
     }
 
     protected override void PowerChanged(PowerState was)
     {
-        Brain ??= new Brain(this);
-        Brain.PowerChanged(was, State);
+        Brain?.PowerChanged(was, State);
     }
 
     // Set by the brain once a second.
@@ -209,7 +216,7 @@ public sealed partial class McduLink : LinkDevice
         McduLink best = null;
         foreach (McduLink m in All)
         {
-            if (m.item.Removed || !subs.Contains(m.item.Submarine)) continue;
+            if (!m.Installed || !subs.Contains(m.item.Submarine)) continue;
             if (best == null || (m.Working && !best.Working) || (m.item.Submarine == sub && best.item.Submarine != sub)) best = m;
         }
         return best;
@@ -316,10 +323,6 @@ public static class Devices
             case DeviceField.TcasMode when item.GetComponent<TcasUnit>() is { } t && (Aboard(c, item) || LinkRemote.Of(c) is { Linked: true } r0 && r0.Mcdu?.Tcas == t):  // or the pilot's TCAS panel
                 t.Mode = (TcasUnit.TcasMode)Math.Clamp(m.Value, 0, 2);
                 t.Sync();
-                break;
-            case DeviceField.RangeLimit when item.GetComponent<LinkRemote>() is { } r && item.GetRootInventoryOwner() == c:
-                r.RangeLimit = Math.Clamp(m.Value, LinkRemote.FreeRange, LinkRemote.MaxRange);
-                r.Sync();
                 break;
         }
     }

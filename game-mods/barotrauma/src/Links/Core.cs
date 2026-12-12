@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kyr4l
+using Barotrauma;
+using Barotrauma.Networking;
 using Barotrauma.Plugins;
+using Microsoft.Xna.Framework;
 
 namespace McduCompanion.Links;
 
@@ -8,11 +11,25 @@ namespace McduCompanion.Links;
 public static class Core
 {
     private static readonly IItemComponentRegistrar Components = PluginServiceProvider.GetService<IItemComponentRegistrar>();
+    private static readonly ISettingsService Settings = PluginServiceProvider.GetService<ISettingsService>();
+
+    // The Link remote's range: the server's value, set by whoever may change the server's settings.
+    public static IntSetting Range { get; private set; }
 
     public static void Init()
     {
         Components.RegisterItemComponents(typeof(McduLink), typeof(FcuLink), typeof(TcasUnit), typeof(LinkRemote));
         Net.Register();
+        Range = new IntSetting("link_range".ToIdentifier(), LinkRemote.FreeRange, "Remote range (m)")
+        {
+            Range = new Point(LinkRemote.FreeRange, LinkRemote.MaxRange),
+            StepValue = 50,
+            SyncMode = SettingSyncMode.ServerAuthority,
+            ShowInUI = true,
+            IsAllowedToSet = (_, client) => client == null || client.Permissions.HasFlag(ClientPermissions.ManageSettings),
+        };
+        Settings.RegisterSetting(Range);
+        Settings.Load();
     }
 
     public static void Dispose()
