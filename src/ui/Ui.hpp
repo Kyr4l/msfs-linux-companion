@@ -10,6 +10,7 @@
 #include <set>
 // Dear ImGui front-end. Everything here runs on the main (GLFW) thread.
 #include <memory>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -63,6 +64,13 @@ struct AppContext {
     plugin::PluginManager* plugins = nullptr;  // what the plugins added (tabs, menus, commands ...); set by main()
     desktop::DesktopService* desktop = nullptr;  // desktop controls and the MCDU; set by main()
     void pushDesktopConfig();
+    std::optional<desktop::GamepadConfig> gamepadPreview;  // the Gamepad page's unsaved edits: the pad runs them while they exist
+    // What the HOTAS drives: MSFS (its bindings) while the sim runs; the desktop controls, the virtual pad or nothing while it does not.
+    enum class Hotas { Off, Msfs, Desktop, Gamepad };
+    bool simRunning() const;
+    Hotas hotas() const;
+    void setHotas(Hotas h);  // a choice that does not fit (Desktop while MSFS runs) does nothing
+    void useGamepadProfile(const std::string& name);
     bool dirty = false;
     std::string startTab;  // --tab NAME: tab selected on the first frame
     int startEditBinding = -1;  // --edit-binding N: the editor opens on binding N of the active profile
@@ -153,6 +161,7 @@ private:
         int port = 0;
         bool autoConnect = true;
         std::vector<std::string> disabledPlugins;  // sorted
+        std::vector<std::string> hiddenTabs;       // sorted
         bool operator==(const SettingsDraft&) const = default;
     };
     SettingsDraft settingsDraft_, settingsBase_;
@@ -171,6 +180,16 @@ private:
     bool vibInit_ = false, vibDrawn_ = false, vibPreview_ = false;
     int vibChanges() const;
     void drawDesktopTab();   // joystick to mouse and keyboard while the simulator is not running
+    void drawGamepadTab();   // the HOTAS as a virtual Xbox pad (desktop/Gamepad.hpp)
+    void drawGamepadToolbar();
+    std::string padSourceText(const input::InputId& id) const;
+    void padForAll(const std::function<void(desktop::GamepadConfig&)>& fn);
+    desktop::GamepadConfig padDraft_, padBase_;  // the profiles as edited on the page / as saved
+    bool padInit_ = false, padDrawn_ = false, padRenameFocus_ = false, padLearnHint_ = false;
+    int padSel_ = 0;        // the part of the pad picked (UiGamepad.cpp)
+    int padLearn_ = -1;     // the control waiting for an input, -1 none
+    int padRenaming_ = -1;  // the profile being renamed
+    std::string padRenameText_, padDeleteName_;
     // the toolbars right of the page titles (Ui.cpp)
     void drawBindingsToolbar();
     std::string bindingsPopup_;  // a popup of the Bindings page the toolbar asked for

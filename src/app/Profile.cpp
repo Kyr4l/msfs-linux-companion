@@ -162,9 +162,12 @@ std::vector<DeviceRename> adoptRenamedDevices(Settings& s, const std::vector<std
         for (const auto& p : s.profiles) for (const auto& b : p.bindings) note(b.input.device);
         for (const auto& c : s.calibrations) note(c.device);
         for (const auto& b : s.desktop.bindings) note(b.input.device);
+        for (const auto& gp : s.gamepad.profiles) for (const auto& b : gp.bindings) note(b.input.device);
         for (const auto& from : old) {
             for (auto& p : s.profiles) moveBindings(p.bindings, from, now);
             moveBindings(s.desktop.bindings, from, now);
+            for (auto& gp : s.gamepad.profiles)  // one binding per pad control: nothing to merge
+                for (auto& b : gp.bindings) if (b.input.device == from) b.input.device = now;
             // a lever calibrated again under the new name keeps that calibration
             std::vector<int> calibratedNow;
             for (const auto& c : s.calibrations) if (c.device == now) calibratedNow.push_back(c.code);
@@ -595,6 +598,34 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 if (!app.name.empty() && app.token.size() == 32) s.api.apps.push_back(std::move(app));
             }
         }
+        for (const auto& t : j.value("hidden_tabs", json::array()))
+            if (t.is_string() && s.hiddenTabs.size() < 64) s.hiddenTabs.push_back(t.get<std::string>());
+        if (j.contains("gamepad") && j["gamepad"].is_object()) {
+            const json& g = j["gamepad"];
+            s.gamepad.enabled = g.value("enabled", false);
+            s.gamepad.active = g.value("active", "");
+            for (const auto& pj : g.value("profiles", json::array())) {
+                if (!pj.is_object() || s.gamepad.profiles.size() >= desktop::kMaxPadProfiles) continue;
+                desktop::GamepadProfile gp;
+                gp.name = pj.value("name", "");
+                if (gp.name.empty()) continue;
+                for (const auto& bj : pj.value("bindings", json::array())) {
+                    desktop::PadBinding b;
+                    if (!bj.is_object() || !desktop::padControlFromId(bj.value("control", ""), b.control) || gp.find(b.control)) continue;
+                    b.input.device = bj.value("device", "");
+                    b.input.kind = input::kindFromName(bj.value("kind", "button"));
+                    b.input.code = bj.value("code", 0);
+                    b.input.dir = bj.value("dir", 0);
+                    b.invert = bj.value("invert", false);
+                    b.deadZone = std::clamp(bj.value("dead_zone", b.deadZone), 0.0, 0.9);
+                    b.start = std::clamp(bj.value("start", b.start), 0.0, 1.0);
+                    b.end = std::clamp(bj.value("end", b.end), 0.0, 1.0);
+                    b.pressAt = std::clamp(bj.value("press_at", b.pressAt), 0.05, 1.0);
+                    gp.bindings.push_back(b);
+                }
+                s.gamepad.profiles.push_back(std::move(gp));
+            }
+        }
         if (j.contains("desktop") && j["desktop"].is_object()) {
             const json& d = j["desktop"];
             s.desktop.enabled = d.value("enabled", false);
@@ -628,6 +659,7 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 if (!b.input.device.empty() && !b.outputs.empty()) s.desktop.bindings.push_back(std::move(b));
             }
         }
+        if (s.gamepad.enabled && s.desktop.enabled) s.gamepad.enabled = false;  // never both (a hand-edited file): the desktop controls win
         bool fcuVoiceApp = false;  // the FCU's own voice app, over an older config's comms_app
         if (j.contains("fcu") && j["fcu"].is_object()) {
             const json& f = j["fcu"];
@@ -852,6 +884,19 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
                                      {"sensitivity", finiteOr0(b.sensitivity)}});
         }
         j["desktop"] = json{{"enabled", s.desktop.enabled}, {"imported_from", s.desktop.importedFrom}, {"bindings", bindingsJ}};
+    }
+    if (!s.hiddenTabs.empty()) j["hidden_tabs"] = s.hiddenTabs;
+    if (!s.gamepad.isDefault()) {
+        json profiles = json::array();
+        for (const auto& gp : s.gamepad.profiles) {
+            json bindings = json::array();
+            for (const auto& b : gp.bindings)
+                bindings.push_back(json{{"control", desktop::padControlId(b.control)}, {"device", b.input.device}, {"kind", input::kindName(b.input.kind)}, {"code", b.input.code},
+                                        {"dir", b.input.dir}, {"invert", b.invert}, {"dead_zone", finiteOr0(b.deadZone)}, {"start", finiteOr0(b.start)}, {"end", finiteOr0(b.end)},
+                                        {"press_at", finiteOr0(b.pressAt)}});
+            profiles.push_back(json{{"name", gp.name}, {"bindings", std::move(bindings)}});
+        }
+        j["gamepad"] = json{{"enabled", s.gamepad.enabled}, {"active", s.gamepad.active}, {"profiles", std::move(profiles)}};
     }
     if (!s.fcu.isDefault()) {
         const desktop::FcuConfig& c = s.fcu;

@@ -7,7 +7,7 @@ and keyboard are removed; they come back 15 seconds after it has stopped.
 
 1. Open the **Desktop** page and **Import** your antiMicroX profile (`.amgp`). The joystick has to be plugged in. Anything that could not be taken over is listed.
 2. Close antiMicroX. Both programs running together move the mouse twice. **Disable** next to "antiMicroX starts at login" stops it from coming back.
-3. Turn **Desktop controls** on.
+3. Pick **Desktop** in the **HOTAS** selector at the right end of the top bar (or in the tray menu).
 
 Imported dead zones, speeds, axis modes and mouse curves are the ones antiMicroX uses. Only set 1 of a profile is imported. Turbo, toggle, set switching, easing curves and stick or virtual d-pad
 modes are not supported.
@@ -16,10 +16,39 @@ An axis bound to the wheel scrolls in high resolution: the further it is pushed,
 
 The page lists every axis with its live position. Select one to set its dead zone, max zone, mode, preset, the action of each side, its speed and its curve.
 
+## What the HOTAS drives
+
+The **HOTAS** selector at the right end of the top bar (the tray menu has the same choices) says what the HOTAS drives:
+
+* **MSFS**: the bindings of the active profile. Only while MSFS runs; **Off** there pauses the bindings.
+* **Desktop**: the desktop controls above. Only while MSFS is not running.
+* **Gamepad**: a virtual Xbox pad (below). Only while MSFS is not running.
+* **Off**: nothing.
+
+Desktop and Gamepad never run together, and neither does anything while MSFS runs: they come back as they were when it stops.
+
+## Gamepad (the HOTAS as an Xbox pad)
+
+For games that know gamepads but not a HOTAS. The program makes a virtual **Xbox Series X|S** controller (USB 045e:0b12, as the
+`xpad` driver shows a real one), so games, Steam and Proton see an ordinary pad. It exists only while **Gamepad** is picked and MSFS
+is not running; MSFS never sees it, and the program's own joystick reader leaves it alone.
+
+On the **Gamepad** page:
+* **Profiles**, one per game, picked by hand (click one, or the tray's **Gamepad profile** menu). Switching profile keeps the same
+  pad, so a running game never sees it unplugged. **New**, and Rename, Duplicate and Delete in a row's menu.
+* Click a part of the pad (its row in the panels), then **Bind** and press or move a HOTAS control. A stick takes two axes (X and Y);
+  a hat direction on the D-pad fills the other directions of that hat.
+* What a part offers depends on what drives it: a stick has **Invert X / Y** and a **Deadzone**; a trigger driven by an axis
+  **Start** and **End** (the part of the axis travel from released to fully pressed); a button driven by an axis **Press at**.
+* The picture follows the HOTAS live, even with the pad off. Edits run on the pad straight away and are kept with **Save**.
+
+Pick **Gamepad** before starting the game: many games only look for controllers when they start.
+
 ## Running in the background
 
 * **Close to tray**: closing the window leaves the program in the tray. The window, its GPU context and its fonts are freed until it is opened again.
 * **Start at login**: starts in the tray with your desktop session (`--tray`).
+* **Sidebar** (Settings): untick a page to leave it out of the sidebar (or right-click it in the sidebar: **Hide from sidebar**). Home and Settings always stay.
 * **Tray icon** (Settings › Appearance): **Colour** (the logo, a heading indicator), or the logo in one colour to match the panel: **Light** for a dark panel, **Dark** for a light one.
 * Starting the program again opens the window of the running copy. There is never more than one.
 

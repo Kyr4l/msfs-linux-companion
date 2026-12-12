@@ -53,6 +53,8 @@ const char* kindName(InputKind k);
 InputKind kindFromName(const std::string& name);  // "button" / "hat" / "axis", anything else = button
 const char* axisName(int evdevCode);                // "X", "Y", "Z", "Rx", "Ry", "Rz", "Slider", "Dial"
 constexpr float kAxisReportStep = 1.0f / 512.0f;     // smallest change reported (filters sensor noise)
+// The phys of this program's own virtual Xbox pad (desktop/Gamepad.hpp): the joystick reader never opens it.
+inline constexpr const char* kOwnPadPhys = "msfs-linux-companion/gamepad";
 
 class InputManager {
 public:

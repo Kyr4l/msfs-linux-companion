@@ -86,6 +86,9 @@ Ui::SettingsDraft Ui::settingsFromSaved() const {
     d.autoConnect = s.autoConnect;
     d.disabledPlugins = s.disabledPlugins;
     std::sort(d.disabledPlugins.begin(), d.disabledPlugins.end());
+    d.hiddenTabs = s.hiddenTabs;
+    std::sort(d.hiddenTabs.begin(), d.hiddenTabs.end());
+    d.hiddenTabs.erase(std::unique(d.hiddenTabs.begin(), d.hiddenTabs.end()), d.hiddenTabs.end());
     return d;
 }
 
@@ -96,6 +99,8 @@ int Ui::settingsChanges() const {
             (a.themeFromProfile != b.themeFromProfile) + (a.host != b.host) + (a.port != b.port) + (a.autoConnect != b.autoConnect);
     for (const auto& id : a.disabledPlugins) n += !std::binary_search(b.disabledPlugins.begin(), b.disabledPlugins.end(), id);
     for (const auto& id : b.disabledPlugins) n += !std::binary_search(a.disabledPlugins.begin(), a.disabledPlugins.end(), id);
+    for (const auto& t : a.hiddenTabs) n += !std::binary_search(b.hiddenTabs.begin(), b.hiddenTabs.end(), t);
+    for (const auto& t : b.hiddenTabs) n += !std::binary_search(a.hiddenTabs.begin(), a.hiddenTabs.end(), t);
     return n;
 }
 
@@ -185,6 +190,34 @@ void Ui::drawSettingsTab() {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Profiles page: a profile can have its own theme");
     }
 
+    ImGui::SeparatorText("Sidebar");
+    {   // a checkbox per page: unticked = left out of the sidebar. Home and Settings always stay.
+        std::vector<std::string> names = {"Bindings", "Profiles", "Devices", "Guides", "Catalog", "Vibration", "Lights", "Desktop", "Gamepad", "EFIS", "Log"};
+        if (ctx_.plugins)
+            for (const auto& h : ctx_.plugins->tabs())
+                if (std::find(names.begin(), names.end(), h.name) == names.end()) names.push_back(h.name);
+        // a page hidden earlier whose plugin is gone stays listed, so it can be shown again
+        for (const auto& t : d.hiddenTabs)
+            if (std::find(names.begin(), names.end(), t) == names.end()) names.push_back(t);
+        ImGui::PushID("sidebar");
+        const float colW = fs * 11;
+        const int perRow = std::max(1, static_cast<int>(ImGui::GetContentRegionAvail().x / colW));
+        for (size_t i = 0; i < names.size(); ++i) {
+            const std::string& n = names[i];
+            if (i % static_cast<size_t>(perRow) != 0) ImGui::SameLine(static_cast<float>(i % static_cast<size_t>(perRow)) * colW);
+            auto pos = std::lower_bound(d.hiddenTabs.begin(), d.hiddenTabs.end(), n);
+            const bool hiddenNow = pos != d.hiddenTabs.end() && *pos == n;
+            bool shown = !hiddenNow;
+            if (ImGui::Checkbox(n.c_str(), &shown)) {
+                if (shown) d.hiddenTabs.erase(pos);
+                else d.hiddenTabs.insert(pos, n);
+            }
+            markChanged(hiddenNow != std::binary_search(b.hiddenTabs.begin(), b.hiddenTabs.end(), n));
+        }
+        if (!d.hiddenTabs.empty() && ImGui::SmallButton("Show all")) d.hiddenTabs.clear();
+        ImGui::PopID();
+    }
+
     ImGui::SeparatorText("Connection");
     fieldLabel("Host");
     ImGui::SetNextItemWidth(fs * 14);
@@ -248,6 +281,7 @@ void Ui::drawSettingsTab() {
             s.port = d.port;
             s.autoConnect = d.autoConnect;
             s.disabledPlugins = d.disabledPlugins;
+            s.hiddenTabs = d.hiddenTabs;
             ctx_.bridge.setAutoConnect(s.autoConnect);
             if (apiChanges()) {
                 api::ApiConfig next = apiDraft_;

@@ -85,6 +85,7 @@ void DesktopService::stop() {
     api_.setOnChange(nullptr);
     api_.stop();
     engine_.setActive(false);
+    gamepad_.setActive(false);
     std::lock_guard<std::mutex> lock(tapMutex_);
     tapSink_.close();
     tapOpen_ = false;
@@ -104,6 +105,14 @@ void DesktopService::configure(const Config& cfg, const McduConfig& mcdu, const 
     nextPoll_ = Clock::time_point{};  // a switch takes effect now, not in a second
 }
 
+void DesktopService::configureGamepad(const GamepadConfig& cfg) {
+    const GamepadProfile* p = cfg.activeProfile();
+    gamepad_.setProfile(p ? *p : GamepadProfile{});
+    std::lock_guard<std::mutex> lock(m_);
+    gamepadEnabled_ = cfg.enabled;
+    nextPoll_ = Clock::time_point{};  // a switch takes effect now, not in a second
+}
+
 void DesktopService::tapKeys(const std::vector<int>& keys) {
     std::lock_guard<std::mutex> lock(tapMutex_);
     if (!tapOpen_) return;
@@ -116,12 +125,13 @@ void DesktopService::tapKeys(const std::vector<int>& keys) {
 
 void DesktopService::poll() {
     const auto now = Clock::now();
-    bool enabled;
+    bool enabled, gamepad;
     {
         std::lock_guard<std::mutex> lock(m_);
         if (stopped_ || now < nextPoll_) return;
         nextPoll_ = now + kPollInterval;
         enabled = enabled_;
+        gamepad = gamepadEnabled_;
     }
     const sim::SimStatus st = bridge_.status();
     const bool connected = st.state == sim::ConnState::Connected;
@@ -134,7 +144,9 @@ void DesktopService::poll() {
     const bool simUp = connected || processRunning_ || (lastSimSeen_ != Clock::time_point{} && now - lastSimSeen_ < kSimGoneAfter);
     if (simUp != simUp_) LOG_INFO("Desktop: MSFS %s", simUp ? "is running, the simulator has the controls" : "has stopped, the desktop has the controls");
 
-    engine_.setActive(enabled && !simUp);
+    // The desktop controls and the pad never run together (the HOTAS selector keeps one of them on at most; a hand-edited file may not).
+    engine_.setActive(enabled && !gamepad && !simUp);
+    gamepad_.setActive(gamepad && !simUp);
 
     // the MCDU
     mcdu::SimState sim;
@@ -233,6 +245,8 @@ ServiceStatus DesktopService::status() const {
     }
     s.controlsActive = engine_.active();
     s.error = engine_.error();
+    s.gamepadActive = gamepad_.active();
+    s.gamepadError = gamepad_.error();
     return s;
 }
 

@@ -667,18 +667,23 @@ int main(int argc, char** argv) {
             desktop::Tray::Callbacks callbacks;
             callbacks.open = [&wantWindow] { wantWindow = true; };
             callbacks.quit = [&ctx] { ctx.quitRequested = true; };
-            callbacks.desktopControls = [&ctx](bool on) {
-                ctx.settings.desktop.enabled = on;
-                ctx.pushDesktopConfig();
-                ctx.dirty = true;
-            };
+            callbacks.hotas = [&ctx](int choice) { ctx.setHotas(static_cast<app::AppContext::Hotas>(std::clamp(choice, 0, 3))); };
+            callbacks.gamepadProfile = [&ctx](const std::string& name) { ctx.useGamepadProfile(name); };
             tray.start(std::move(callbacks), flatpak && *flatpak ? flatpak : "msfs-linux-companion");
         }
         // What runs with or without the window. All of it returns at once when nothing is due.
         auto serviceTick = [&] {
             ctx.adoptRenamedDevices();  // before the desktop service and the engine act on a button of a renamed device
             desktopService.poll();
-            tray.setDesktopControls(ctx.settings.desktop.enabled);
+            {
+                desktop::Tray::HotasState hs;
+                hs.simRunning = ctx.simRunning();
+                hs.choice = static_cast<int>(ctx.hotas());
+                for (const auto& p : ctx.settings.gamepad.profiles) hs.profiles.push_back(p.name);
+                const desktop::GamepadProfile* gp = ctx.settings.gamepad.activeProfile();
+                hs.activeProfile = gp ? gp->name : std::string();
+                tray.setHotas(hs);
+            }
             tray.setIcon(ctx.settings.trayIcon);
             tray.process();
             const desktop::SingleInstance::Requests asked = instance.take();

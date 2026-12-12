@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
 cmake_minimum_required(VERSION 3.20)
-project(msfs-linux-companion VERSION 0.9.36 LANGUAGES CXX)
+project(msfs-linux-companion VERSION 0.9.37 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
 set(COMPANION_VERSION_FIX "")
@@ -94,6 +94,7 @@ add_executable(msfs-linux-companion
   src/ui/UiPanels.cpp
   src/ui/UiFcuMapping.cpp
   src/ui/UiLights.cpp
+  src/ui/UiGamepad.cpp
   src/plugin/PluginManager.cpp
   src/api/GameApi.cpp
   src/api/GameApiPages.cpp
@@ -101,6 +102,7 @@ add_executable(msfs-linux-companion
   src/desktop/AudioControl.cpp
   src/desktop/Autostart.cpp
   src/desktop/DesktopEngine.cpp
+  src/desktop/Gamepad.cpp
   src/desktop/DesktopLauncher.cpp
   src/desktop/DesktopService.cpp
   src/desktop/ProgressTracker.cpp
@@ -182,6 +184,11 @@ if(COMPANION_BUILD_TESTS)
   target_link_libraries(config_roundtrip PRIVATE Threads::Threads)
   target_compile_definitions(config_roundtrip PRIVATE COMPANION_TEST_FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures")
   add_test(NAME config_roundtrip COMMAND config_roundtrip)
+  # the Gamepad mode: the mapping, the engine with a fake pad, the config file (no device is ever made)
+  add_executable(gamepad tests/gamepad.cpp src/desktop/Gamepad.cpp src/app/Profile.cpp src/input/Evdev.cpp)
+  target_include_directories(gamepad PRIVATE src third_party)
+  target_link_libraries(gamepad PRIVATE Threads::Threads)
+  add_test(NAME gamepad COMMAND gamepad)
   add_executable(axis_engine tests/axis_engine.cpp src/app/Engine.cpp src/app/LeverZones.cpp src/app/Profile.cpp src/app/Paths.cpp src/input/Evdev.cpp
                  src/sim/SimBridge.cpp src/sim/SimConnectClient.cpp)
   target_include_directories(axis_engine PRIVATE src third_party)

@@ -451,7 +451,7 @@ std::vector<Engine::Scheduled> Engine::takeDue(int& waitMs) {
     std::vector<Scheduled> ready;
     const auto now = clock::now();
     for (auto it = scheduled_.begin(); it != scheduled_.end();) {
-        // what belongs to a lever is dropped when the bindings are paused (the calibration window, the "Bindings active" box): the lever is not to be
+        // what belongs to a lever is dropped when the bindings are paused (the calibration window, Off in the HOTAS selector): the lever is not to be
         // heard from until they are on again. A Test button (binding -1) carries on.
         const bool stale = it->binding >= 0 && (!enabled_ || axisState_.find(static_cast<size_t>(it->binding)) == axisState_.end() ||
                                                 axisState_[static_cast<size_t>(it->binding)].generation != it->generation ||
@@ -685,7 +685,7 @@ int Engine::tick() {
     {
         std::lock_guard<std::mutex> lock(m_);
         ready = takeDue(wait);  // the rest of an action list that was waiting for its Delay
-        if (!enabled_)  // paused (the calibration window, the "Bindings active" box): a value held back for the interval is not sent after all
+        if (!enabled_)  // paused (the calibration window, Off in the HOTAS selector): a value held back for the interval is not sent after all
             for (auto& [idx, st] : axisState_) st.hasPending = false;
         if (profile_ && enabled_ && !(held_.empty() && axisState_.empty())) {
             const auto now = clock::now();

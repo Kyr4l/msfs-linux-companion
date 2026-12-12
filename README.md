@@ -67,6 +67,7 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 * **Vibration** for Winwing URSA MINOR devices, from flight data, helicopter rotors included.
 * **Cockpit catalogs** to pick controls from, and **guides**: step-by-step procedures, with the steps the sim confirms ticked.
 * **Desktop controls**: joysticks as mouse and keyboard while the sim is not running; tray icon; start at login.
+* **Gamepad**: the HOTAS as a virtual Xbox Series X|S pad for games that only know gamepads, a profile per game.
 * **Plugins** for new aircraft, tabs and commands. **Themes**, flight-deck ones included, and three densities (Comfortable,
   Compact, Dense).
 * The MCDU and the FCU are set up on one **EFIS** page; each settings page keeps its changes until you press **Save**.
@@ -173,7 +174,7 @@ Details, command-line options and upgrading: [docs/INSTALL.md](docs/INSTALL.md).
 | [Using the program](docs/USAGE.md) | bindings, axes, profiles, finding a control by clicking it, guides, tips |
 | [Throttle calibration](docs/THROTTLE.md) | gates, ranges, stages, recipes, reverse thrust |
 | [Lights](docs/LIGHTS.md) | colours, dynamic lights, and how to describe a device's lights in one shareable file |
-| [Desktop controls and MCDU](docs/MCDU.md) | joystick to mouse and keyboard, tray, start at login, the WINCTRL MCDU |
+| [Desktop controls and MCDU](docs/MCDU.md) | joystick to mouse and keyboard, the HOTAS as a gamepad, tray, start at login, the WINCTRL MCDU |
 | [FCU](docs/FCU.md) | the WINCTRL 32 FCU in flight and on the desktop |
 | [Vibration](docs/VIBRATION.md) | how the Winwing motors are driven, supported devices |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | device permissions (udev), session logs when the sim crashes |

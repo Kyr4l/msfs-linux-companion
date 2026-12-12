@@ -106,6 +106,7 @@ void Ui::draw() {
     fcuMapDrawn_ = false;
     panelsDrawn_ = false;
     settingsDrawn_ = false;
+    padDrawn_ = false;
     vibDrawn_ = false;
     devices_ = ctx_.input.devices();
     status_ = ctx_.bridge.status();
@@ -152,6 +153,7 @@ void Ui::draw() {
         static const Page pages[] = {{"Home", &Ui::drawHomeTab, nullptr}, {"Bindings", &Ui::drawBindingsTab, &Ui::drawBindingsToolbar}, {"Profiles", &Ui::drawProfilesTab, &Ui::drawProfilesToolbar},
                                      {"Devices", &Ui::drawDevicesTab, &Ui::drawDevicesToolbar}, {"Guides", &Ui::drawGuidesTab, &Ui::drawGuidesToolbar}, {"Catalog", &Ui::drawCatalogTab, &Ui::drawCatalogToolbar},
                                      {"Vibration", &Ui::drawVibrationTab, &Ui::drawVibrationToolbar}, {"Lights", &Ui::drawLightsTab, nullptr}, {"Desktop", &Ui::drawDesktopTab, &Ui::drawDesktopToolbar},
+                                     {"Gamepad", &Ui::drawGamepadTab, &Ui::drawGamepadToolbar},
                                      {"EFIS", &Ui::drawPanelsTab, nullptr}, {"Log", &Ui::drawLogTab, &Ui::drawLogToolbar}, {"Settings", &Ui::drawSettingsTab, nullptr}};
         for (const auto& pg : pages)
             if (page_ == pg.name) {
@@ -206,6 +208,14 @@ void Ui::draw() {
     if (!mcduPanelDrawn_ && ctx_.desktop) ctx_.desktop->mcdu().setPanelOpen(false);
     if (!fcuPanelDrawn_ && ctx_.desktop) ctx_.desktop->fcu().setPanelOpen(false);
     if (!fcuMapDrawn_ && (!fcuMapWatched_.empty() || fcuLearn_.on)) stopFcuMappingWatch();  // the Mapping tab was left
+    if (!padDrawn_ && padLearn_ >= 0) {  // the Gamepad page was left while waiting for an input
+        ctx_.engine.cancelCapture();
+        padLearn_ = -1;
+    }
+    if (!padDrawn_ && ctx_.gamepadPreview) {  // the Gamepad page was left: the pad runs the saved profile again (the edits wait for it)
+        ctx_.gamepadPreview.reset();
+        ctx_.pushDesktopConfig();
+    }
     settingsShownLastFrame_ = settingsDrawn_;
     if (!vibDrawn_ && vibPreview_) {  // the Vibration page was left: the saved settings again
         ctx_.pushHapticsConfig();
@@ -354,13 +364,26 @@ void Ui::drawStatusBar() {
             ImGui::EndGroup();
             ImGui::PopID();
         }
-    // the switch at the right end
-    bool enabled = ctx_.engine.enabled();
-    const float switchW = ImGui::GetFrameHeight() * 0.78f * 1.8f + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize("Bindings active").x;
-    const float right = ImGui::GetWindowContentRegionMax().x - switchW;
+    // at the right end: what the HOTAS drives. MSFS only while it runs, the desktop's choices only while it does not.
+    static const char* const kHotas[] = {"Off", "MSFS", "Desktop", "Gamepad"};
+    const bool simUp = ctx_.simRunning();
+    const bool greyed[] = {false, !simUp, simUp, simUp};
+    const float label = ImGui::CalcTextSize("HOTAS").x + ImGui::GetStyle().ItemInnerSpacing.x;
+    const float right = ImGui::GetWindowContentRegionMax().x - segmentedWidth(kHotas, 4) - label;
     ImGui::SameLine(0, gap * 2);
     if (ImGui::GetCursorPosX() < right) ImGui::SetCursorPosX(right);
-    if (toggleSwitch("Bindings active", &enabled)) ctx_.engine.setEnabled(enabled);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("HOTAS");
+    ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
+    int choice = static_cast<int>(ctx_.hotas());
+    if (segmented("hotas", kHotas, 4, choice, greyed)) ctx_.setHotas(static_cast<AppContext::Hotas>(choice));
+    if (ImGui::IsItemHovered()) {
+        const auto st = ctx_.desktop ? ctx_.desktop->status() : desktop::ServiceStatus{};
+        const std::string& err = !st.gamepadError.empty() && ctx_.settings.gamepad.enabled ? st.gamepadError : st.error;
+        if (!err.empty()) ImGui::SetTooltip("%s", err.c_str());
+        else if (simUp) ImGui::SetTooltip("Desktop and Gamepad: when MSFS is closed");
+        else ImGui::SetTooltip("MSFS: while it runs");
+    }
 }
 
 }  // namespace lr::app

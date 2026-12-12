@@ -215,6 +215,8 @@ struct Settings {
     std::vector<std::string> disabledPlugins;              // ids of the plugins not to load
     std::map<std::string, std::string> pluginSettings;     // each plugin's own settings by id, as JSON text (see plugin::Host::settings)
     desktop::Config desktop;       // what the joysticks do while the simulator is not running
+    desktop::GamepadConfig gamepad;  // the HOTAS as a virtual Xbox pad (Gamepad page)
+    std::vector<std::string> hiddenTabs;  // pages left out of the sidebar, by name (Settings, Sidebar)
     desktop::McduConfig mcdu;      // the WINCTRL MCDU
     desktop::FcuConfig fcu;        // the WINCTRL FCU
     bool closeToTray = true;       // closing the window leaves the program running in the tray

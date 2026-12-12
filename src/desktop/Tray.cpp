@@ -7,6 +7,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <iterator>
+#include <vector>
 
 #include "ui/AppIcon.hpp"
 #include "util/Isolated.hpp"
@@ -23,8 +25,10 @@ constexpr const char* kMenuInterface = "com.canonical.dbusmenu";
 constexpr const char* kProperties = "org.freedesktop.DBus.Properties";
 constexpr const char* kIntrospectable = "org.freedesktop.DBus.Introspectable";
 
-enum MenuId { kRoot = 0, kOpen = 1, kSep1 = 2, kDesktop = 3, kSep2 = 4, kQuit = 5 };
-constexpr int kMenuItems[] = {kOpen, kSep1, kDesktop, kSep2, kQuit};
+// The HOTAS choices are kHotasOff + 0..3 (Off, MSFS, Desktop, Gamepad); the Gamepad profiles kProfileFirst + their index.
+enum MenuId { kRoot = 0, kOpen = 1, kSep1 = 2, kHotasTitle = 3, kSep2 = 4, kQuit = 5, kProfiles = 6, kHotasOff = 10, kProfileFirst = 100 };
+constexpr int kMenuItems[] = {kOpen, kSep1, kHotasTitle, kHotasOff + 1, kHotasOff + 2, kHotasOff + 3, kProfiles, kHotasOff, kSep2, kQuit};
+constexpr const char* kHotasNames[] = {"Off", "MSFS", "Desktop", "Gamepad"};
 
 constexpr const char* kItemXml =
     "<node><interface name=\"org.kde.StatusNotifierItem\">"
@@ -280,17 +284,40 @@ void Tray::appendMenuProps(sdbus::Message* r, int id) {
         a.message_append(r, "v", "i", value);
         a.message_close_container(r);
     };
-    switch (id) {
-        case kRoot: text("children-display", "submenu"); break;
-        case kOpen: text("label", "Open"); break;
-        case kSep1: case kSep2: text("type", "separator"); break;
-        case kDesktop:
-            text("label", "Desktop controls");
-            text("toggle-type", "checkmark");
-            number("toggle-state", desktopControls_ ? 1 : 0);
-            break;
-        case kQuit: text("label", "Quit"); break;
-        default: break;
+    auto flag = [&](const char* key, bool value) {
+        a.message_open_container(r, 'e', "sv");
+        a.message_append(r, "s", key);
+        a.message_append(r, "v", "b", value ? 1 : 0);
+        a.message_close_container(r);
+    };
+    const HotasState& h = hotas_;
+    const int profileCount = static_cast<int>(std::min<size_t>(h.profiles.size(), kMaxProfiles));
+    if (id >= kHotasOff && id < kHotasOff + 4) {
+        const int choice = id - kHotasOff;
+        text("label", kHotasNames[choice]);
+        text("toggle-type", "radio");
+        number("toggle-state", h.choice == choice ? 1 : 0);
+        // MSFS only while it runs, the desktop's choices only while it does not
+        if ((choice == 1 && !h.simRunning) || ((choice == 2 || choice == 3) && h.simRunning)) flag("enabled", false);
+    } else if (id >= kProfileFirst && id < kProfileFirst + profileCount) {
+        const std::string& name = h.profiles[static_cast<size_t>(id - kProfileFirst)];
+        text("label", name.c_str());
+        text("toggle-type", "radio");
+        number("toggle-state", name == h.activeProfile ? 1 : 0);
+    } else {
+        switch (id) {
+            case kRoot: text("children-display", "submenu"); break;
+            case kOpen: text("label", "Open"); break;
+            case kSep1: case kSep2: text("type", "separator"); break;
+            case kHotasTitle: text("label", "HOTAS"); flag("enabled", false); break;
+            case kProfiles:
+                text("label", "Gamepad profile");
+                text("children-display", "submenu");
+                if (h.simRunning || profileCount == 0) flag("enabled", false);
+                break;
+            case kQuit: text("label", "Quit"); break;
+            default: break;
+        }
     }
     a.message_close_container(r);
 }
@@ -302,12 +329,15 @@ void Tray::appendMenuItem(sdbus::Message* r, int id) {
     a.message_append(r, "i", id);
     appendMenuProps(r, id);
     a.message_open_container(r, 'a', "v");
-    if (id == kRoot)
-        for (int child : kMenuItems) {
-            a.message_open_container(r, 'v', "(ia{sv}av)");
-            appendMenuItem(r, child);
-            a.message_close_container(r);
-        }
+    std::vector<int> children;
+    if (id == kRoot) children.assign(std::begin(kMenuItems), std::end(kMenuItems));
+    if (id == kProfiles)
+        for (int i = 0; i < static_cast<int>(std::min<size_t>(hotas_.profiles.size(), kMaxProfiles)); ++i) children.push_back(kProfileFirst + i);
+    for (int child : children) {
+        a.message_open_container(r, 'v', "(ia{sv}av)");
+        appendMenuItem(r, child);
+        a.message_close_container(r);
+    }
     a.message_close_container(r);
     a.message_close_container(r);
 }
@@ -315,7 +345,9 @@ void Tray::appendMenuItem(sdbus::Message* r, int id) {
 void Tray::menuClicked(int id) {
     if (id == kOpen && cb_.open) cb_.open();
     else if (id == kQuit && cb_.quit) cb_.quit();
-    else if (id == kDesktop && cb_.desktopControls) cb_.desktopControls(!desktopControls_);
+    else if (id >= kHotasOff && id < kHotasOff + 4 && cb_.hotas) cb_.hotas(id - kHotasOff);
+    else if (id >= kProfileFirst && id < kProfileFirst + static_cast<int>(std::min<size_t>(hotas_.profiles.size(), kMaxProfiles)) && cb_.gamepadProfile)
+        cb_.gamepadProfile(std::string(hotas_.profiles[static_cast<size_t>(id - kProfileFirst)]));  // a copy: the callback may change the list
 }
 
 int Tray::onMenu(sdbus::Message* m, void* self, sdbus::Error*) {
@@ -445,9 +477,9 @@ void Tray::signalLayout() {
     api_->message_unref(s);
 }
 
-void Tray::setDesktopControls(bool on) {
-    if (on == desktopControls_) return;
-    desktopControls_ = on;
+void Tray::setHotas(const HotasState& state) {
+    if (state == hotas_) return;
+    hotas_ = state;
     signalLayout();
 }
 

@@ -15,8 +15,18 @@ class Tray {
 public:
     struct Callbacks {
         std::function<void()> open, quit;
-        std::function<void(bool)> desktopControls;
+        std::function<void(int)> hotas;  // the HOTAS choice clicked: 0 Off, 1 MSFS, 2 Desktop, 3 Gamepad
+        std::function<void(const std::string&)> gamepadProfile;
     };
+    // What the HOTAS section of the menu shows.
+    struct HotasState {
+        bool simRunning = false;
+        int choice = 0;  // as in Callbacks::hotas
+        std::vector<std::string> profiles;  // the Gamepad profiles (the first kMaxProfiles)
+        std::string activeProfile;
+        bool operator==(const HotasState&) const = default;
+    };
+    static constexpr int kMaxProfiles = 30;
 
     Tray() = default;
     ~Tray();
@@ -30,7 +40,7 @@ public:
     int timeoutMs() const;  // how long the bus can wait, -1: no limit
     void process();         // handles what arrived
 
-    void setDesktopControls(bool on);
+    void setHotas(const HotasState& state);
     void setStatus(const std::string& text);
     void setIcon(TrayIcon icon);  // shown at once
 
@@ -57,7 +67,7 @@ private:
     std::vector<Pixmap> pixmaps_;  // the icon as ARGB: for hosts that cannot find it by name, and the only icon in one colour
     TrayIcon icon_ = TrayIcon::Colour;
     bool registered_ = false;
-    bool desktopControls_ = false;
+    HotasState hotas_;
     unsigned revision_ = 1;
 };
 

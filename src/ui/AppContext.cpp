@@ -388,6 +388,42 @@ void AppContext::pushHapticsConfig() {
 void AppContext::pushDesktopConfig() {
     if (desktop) desktop->configure(settings.desktop, settings.mcdu, settings.fcu);
     if (desktop) desktop->configureApi(settings.api);
+    if (desktop) {
+        desktop::GamepadConfig pad = gamepadPreview ? *gamepadPreview : settings.gamepad;
+        pad.enabled = settings.gamepad.enabled;  // on / off and the profile in use are never part of the page's edits
+        pad.active = settings.gamepad.active;
+        desktop->configureGamepad(pad);
+    }
+}
+
+bool AppContext::simRunning() const {
+    return desktop ? desktop->status().simRunning : bridge.status().state == sim::ConnState::Connected;
+}
+
+AppContext::Hotas AppContext::hotas() const {
+    if (simRunning()) return engine.enabled() ? Hotas::Msfs : Hotas::Off;
+    return settings.gamepad.enabled ? Hotas::Gamepad : settings.desktop.enabled ? Hotas::Desktop : Hotas::Off;
+}
+
+void AppContext::setHotas(Hotas h) {
+    if (simRunning()) {
+        if (h == Hotas::Off || h == Hotas::Msfs) engine.setEnabled(h == Hotas::Msfs);
+        return;
+    }
+    if (h == Hotas::Msfs) return;
+    const bool desk = h == Hotas::Desktop, pad = h == Hotas::Gamepad;
+    if (settings.desktop.enabled == desk && settings.gamepad.enabled == pad) return;
+    settings.desktop.enabled = desk;
+    settings.gamepad.enabled = pad;
+    pushDesktopConfig();
+    markDirty();
+}
+
+void AppContext::useGamepadProfile(const std::string& name) {
+    if (settings.gamepad.active == name) return;
+    settings.gamepad.active = name;
+    pushDesktopConfig();
+    markDirty();
 }
 
 void AppContext::markDirty() {

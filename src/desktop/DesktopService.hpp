@@ -12,6 +12,7 @@
 
 #include "desktop/DesktopEngine.hpp"
 #include "desktop/DesktopTypes.hpp"
+#include "desktop/Gamepad.hpp"
 #include "desktop/Uinput.hpp"
 #include "fcu/FcuService.hpp"
 #include "mcdu/McduService.hpp"
@@ -25,6 +26,8 @@ namespace lr::desktop {
 struct ServiceStatus {
     bool simRunning = false;      // MSFS is running: the desktop controls wait
     bool controlsActive = false;  // joystick input goes to the desktop right now
+    bool gamepadActive = false;   // the virtual Xbox pad is there and follows the HOTAS
+    std::string gamepadError;
     std::string error;
 };
 
@@ -33,16 +36,19 @@ public:
     DesktopService(sim::SimBridge& bridge, app::Engine& engine, haptics::WinwingHidManager& winwing);
     ~DesktopService();
 
-    void setAxisProbe(DesktopEngine::AxisProbe probe) { engine_.setAxisProbe(std::move(probe)); }
+    void setAxisProbe(DesktopEngine::AxisProbe probe) { engine_.setAxisProbe(probe); gamepad_.setAxisProbe(std::move(probe)); }
     // Where the FCU's presses go while the aircraft has it (the input manager, for the profile's bindings). Set once, before poll().
     void setFcuInput(std::function<void(fcu::Button, bool)> fn) { fcuInput_ = std::move(fn); }
     // Which aircraft's MCDU keys are known: aircraft id and the prefix of its H events (data/*_keypads.json).
     void setKeypads(std::vector<std::pair<std::string, std::string>> prefixes);
     void configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu);
     void configureApi(const api::ApiConfig& cfg) { api_.configure(cfg); }
+    // The Gamepad mode: on or off, and the profile it runs (the Gamepad page's unsaved edits while it is open).
+    void configureGamepad(const GamepadConfig& cfg);
+    PadState gamepadState() const { return gamepad_.state(); }
     void stop();
 
-    void onInput(const input::InputEvent& ev) { engine_.onInput(ev); }  // input thread
+    void onInput(const input::InputEvent& ev) { engine_.onInput(ev); gamepad_.onInput(ev); }  // input thread
     int tick() { return engine_.tick(); }                               // input thread
 
     void poll();
@@ -61,13 +67,15 @@ private:
     std::function<void(fcu::Button, bool)> fcuInput_;
     UinputSink sink_;
     DesktopEngine engine_{sink_};
+    UinputPad pad_;
+    GamepadEngine gamepad_{pad_};
     mcdu::McduService mcdu_;
     api::GameApi api_;  // after mcdu_: gone before it (stop() stops the MCDU's thread first)
     fcu::FcuService fcu_;  // after mcdu_: its hooks press the MCDU's keys (stop() stops the FCU first)
     std::atomic<int> mcduScreen_{-1}, mcduKeys_{-1}, mcduLeds_{-1};  // the MCDU's light levels for the FCU's "Follow MCDU" (-1: no unit)
 
     mutable std::mutex m_;
-    bool enabled_ = false;
+    bool enabled_ = false, gamepadEnabled_ = false;
     std::vector<std::pair<std::string, std::string>> prefixes_;
     bool simUp_ = false, processRunning_ = false, stopped_ = false;
     std::string iniCheckedFor_;  // the aircraft whose L: variables were looked at for the iniBuilds MCDU keys

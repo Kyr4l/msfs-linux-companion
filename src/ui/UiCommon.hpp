@@ -282,7 +282,8 @@ inline bool percentField(const char* id, int* pct, float sliderWidth, bool unkno
 }
 
 // THE control for 2 to 4 choices: the names side by side in one frame, the picked one raised. True when the pick changed.
-inline bool segmented(const char* id, const char* const* names, size_t count, int& current) {
+// `greyed` (count entries, may be null): choices that cannot be picked now, drawn dim.
+inline bool segmented(const char* id, const char* const* names, size_t count, int& current, const bool* greyed = nullptr) {
     ImGui::PushID(id);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImGuiStyle& st = ImGui::GetStyle();
@@ -299,14 +300,16 @@ inline bool segmented(const char* id, const char* const* names, size_t count, in
         const float w = ts.x + st.FramePadding.x * 2.4f;
         ImGui::SetCursorScreenPos(ImVec2(x, start.y));
         ImGui::PushID(i);
-        if (ImGui::InvisibleButton("seg", ImVec2(w, h)) && current != i) current = i, changed = true;
+        const bool grey = greyed && greyed[k];
+        if (ImGui::InvisibleButton("seg", ImVec2(w, h)) && current != i && !grey) current = i, changed = true;
         ImGui::PopID();
-        const bool picked = current == i, hovered = ImGui::IsItemHovered();
+        const bool picked = current == i, hovered = ImGui::IsItemHovered() && !grey;
         const ImVec4 bg = picked ? raised : hovered ? ImGui::GetStyleColorVec4(ImGuiCol_FrameBgHovered) : glass;
         const ImDrawFlags corners = i == 0 ? ImDrawFlags_RoundCornersLeft : static_cast<size_t>(i) + 1 == count ? ImDrawFlags_RoundCornersRight : ImDrawFlags_RoundCornersNone;
         dl->AddRectFilled(ImVec2(x, start.y), ImVec2(x + w, start.y + h), ImGui::GetColorU32(bg), st.FrameRounding, corners);
         if (picked) dl->AddRectFilled(ImVec2(x + w * 0.2f, start.y + h - 2), ImVec2(x + w * 0.8f, start.y + h), ImGui::GetColorU32(kAccent), 1.0f);
-        dl->AddText(ImVec2(x + (w - ts.x) * 0.5f, start.y + (h - ts.y) * 0.5f), ImGui::GetColorU32(picked ? ImGuiCol_Text : ImGuiCol_TextDisabled), name, std::strstr(name, "##"));
+        const ImU32 tc = grey ? ImGui::GetColorU32(ImGuiCol_TextDisabled, 0.45f) : ImGui::GetColorU32(picked ? ImGuiCol_Text : ImGuiCol_TextDisabled);
+        dl->AddText(ImVec2(x + (w - ts.x) * 0.5f, start.y + (h - ts.y) * 0.5f), tc, name, std::strstr(name, "##"));
         x += w;
         if (static_cast<size_t>(i) + 1 < count) dl->AddLine(ImVec2(x, start.y + h * 0.2f), ImVec2(x, start.y + h * 0.8f), ImGui::GetColorU32(ImGuiCol_Border));
         ++i;
@@ -316,6 +319,13 @@ inline bool segmented(const char* id, const char* const* names, size_t count, in
     ImGui::Dummy(ImVec2(x - start.x, h));  // the whole control is the last item (markChanged, tooltips)
     ImGui::PopID();
     return changed;
+}
+
+// The width segmented() takes for these names.
+inline float segmentedWidth(const char* const* names, size_t count) {
+    float w = 0;
+    for (size_t k = 0; k < count; ++k) w += ImGui::CalcTextSize(names[k], nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.4f;
+    return w;
 }
 
 inline bool segmented(const char* id, std::initializer_list<const char*> names, int& current) {

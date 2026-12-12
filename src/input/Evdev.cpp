@@ -311,9 +311,9 @@ static bool sysfsLooksLikeJoystick(const std::string& eventName) {
     return false;
 }
 
-// The name the kernel gives an input device (/sys/class/input/eventN/device/name), or "".
-static std::string sysfsDeviceName(const char* eventName) {
-    std::string path = std::string("/sys/class/input/") + eventName + "/device/name";
+// A line the kernel gives about an input device (/sys/class/input/eventN/device/<what>: name, phys), or "".
+static std::string sysfsDeviceLine(const char* eventName, const char* what) {
+    std::string path = std::string("/sys/class/input/") + eventName + "/device/" + what;
     FILE* f = fopen(path.c_str(), "r");
     if (!f) return {};
     char buf[256] = {0};
@@ -335,7 +335,8 @@ void InputManager::scanDevices() {
     std::vector<std::string> paths;
     while (dirent* e = readdir(dir)) {
         if (strncmp(e->d_name, "event", 5) != 0 || !sysfsLooksLikeJoystick(e->d_name)) continue;
-        if (testDevice && sysfsDeviceName(e->d_name) != testDevice) continue;
+        if (testDevice && sysfsDeviceLine(e->d_name, "name") != testDevice) continue;
+        if (sysfsDeviceLine(e->d_name, "phys") == kOwnPadPhys) continue;  // our own virtual pad: its buttons are ours already
         paths.push_back(std::string("/dev/input/") + e->d_name);
     }
     closedir(dir);

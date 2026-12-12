@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 #include <imgui.h>
 
@@ -63,6 +64,18 @@ void drawIcon(ImDrawList* dl, const char* page, ImVec2 p, float s, ImU32 c) {
         dl->AddRect(P(0.1f, 0.18f), P(0.9f, 0.7f), c, s * 0.06f, 0, t);
         dl->AddLine(P(0.5f, 0.7f), P(0.5f, 0.86f), c, t);
         dl->AddLine(P(0.3f, 0.86f), P(0.7f, 0.86f), c, t);
+    } else if (n == "Gamepad") {  // a pad: the body, a cross on the left, two buttons on the right
+        dl->PathLineTo(P(0.3f, 0.3f));
+        dl->PathLineTo(P(0.7f, 0.3f));
+        dl->PathBezierCubicCurveTo(P(0.92f, 0.3f), P(1.0f, 0.78f), P(0.84f, 0.8f));
+        dl->PathBezierCubicCurveTo(P(0.72f, 0.82f), P(0.68f, 0.64f), P(0.5f, 0.64f));
+        dl->PathBezierCubicCurveTo(P(0.32f, 0.64f), P(0.28f, 0.82f), P(0.16f, 0.8f));
+        dl->PathBezierCubicCurveTo(P(0.0f, 0.78f), P(0.08f, 0.3f), P(0.3f, 0.3f));
+        dl->PathStroke(c, ImDrawFlags_Closed, t);
+        dl->AddLine(P(0.22f, 0.47f), P(0.38f, 0.47f), c, t);
+        dl->AddLine(P(0.3f, 0.39f), P(0.3f, 0.55f), c, t);
+        dl->AddCircleFilled(P(0.64f, 0.44f), t * 0.9f, c);
+        dl->AddCircleFilled(P(0.74f, 0.52f), t * 0.9f, c);
     } else if (n == "EFIS") {  // a screen above a keypad (the MCDU)
         dl->AddRect(P(0.2f, 0.08f), P(0.8f, 0.92f), c, s * 0.06f, 0, t);
         dl->AddRect(P(0.3f, 0.18f), P(0.7f, 0.48f), c, 0.0f, 0, t);
@@ -114,7 +127,10 @@ void Ui::drawRail() {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 0.35f, fs * 0.6f));
     ImGui::BeginChild("##rail", ImVec2(fs * 4.6f, 0), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NoScrollbar);
     ImGui::PopStyleVar();
+    const std::vector<std::string>& hidden = ctx_.settings.hiddenTabs;
     auto item = [&](const char* name, const char* label, const std::string& plugin) {
+        const bool fixed = plugin.empty() && (std::strcmp(name, "Home") == 0 || std::strcmp(name, "Settings") == 0);  // never hidden: nothing gets lost
+        if (!fixed && std::find(hidden.begin(), hidden.end(), name) != hidden.end()) return;
         const bool selected = page_ == name && pagePlugin_ == plugin;
         ImGui::PushID(name);
         ImGui::PushID(plugin.c_str());
@@ -123,6 +139,13 @@ void Ui::drawRail() {
         if (ImGui::InvisibleButton("page", ImVec2(w, h))) { page_ = name; pagePlugin_ = plugin; }
         const bool hovered = ImGui::IsItemHovered();
         if (hovered && std::string(label) != name) ImGui::SetTooltip("%s", name);
+        if (!fixed && ImGui::BeginPopupContextItem("tab_menu")) {
+            if (ImGui::MenuItem("Hide from sidebar")) {
+                ctx_.settings.hiddenTabs.push_back(name);
+                ctx_.markDirty();
+            }
+            ImGui::EndPopup();
+        }
         ImDrawList* dl = ImGui::GetWindowDrawList();
         if (selected || hovered) dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), col(selected ? ui::palette::kAccentSoft : ImGui::GetStyleColorVec4(ImGuiCol_FrameBg)), fs * 0.45f);
         const ImU32 c = col(selected ? kAccent : hovered ? ui::palette::kText : ui::palette::kTextDim);
@@ -144,6 +167,7 @@ void Ui::drawRail() {
     item("Vibration", "Vibrate", "");
     item("Lights", "Lights", "");
     item("Desktop", "Desktop", "");
+    item("Gamepad", "Gamepad", "");
     item("EFIS", "EFIS", "");
     if (ctx_.plugins)
         for (const auto& h : ctx_.plugins->tabs()) {

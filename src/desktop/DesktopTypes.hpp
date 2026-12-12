@@ -55,6 +55,73 @@ struct Config {
     bool isDefault() const { return !enabled && importedFrom.empty() && bindings.empty(); }
 };
 
+// ---- Gamepad: the HOTAS as a virtual Xbox Series X|S pad, for games that only know gamepads (desktop/Gamepad.hpp)
+
+// The pad's controls. A stick is two controls (X and Y), the D-pad four.
+enum class PadControl { A, B, X, Y, LB, RB, View, Menu, Guide, Share, L3, R3, DpadUp, DpadRight, DpadDown, DpadLeft, LeftX, LeftY, RightX, RightY, LT, RT, Count };
+inline constexpr int kPadControls = static_cast<int>(PadControl::Count);
+inline constexpr size_t kMaxPadProfiles = 30;
+// Each control's id in the config file and its name, in the order of PadControl.
+inline constexpr std::pair<const char*, const char*> kPadControlNames[kPadControls] = {
+    {"a", "A"}, {"b", "B"}, {"x", "X"}, {"y", "Y"}, {"lb", "LB"}, {"rb", "RB"}, {"view", "View"}, {"menu", "Menu"}, {"guide", "Guide"}, {"share", "Share"},
+    {"l3", "L3"}, {"r3", "R3"}, {"dpad_up", "D-pad up"}, {"dpad_right", "D-pad right"}, {"dpad_down", "D-pad down"}, {"dpad_left", "D-pad left"},
+    {"left_x", "Left stick X"}, {"left_y", "Left stick Y"}, {"right_x", "Right stick X"}, {"right_y", "Right stick Y"}, {"lt", "LT"}, {"rt", "RT"},
+};
+inline const char* padControlId(PadControl c) { const int i = static_cast<int>(c); return i >= 0 && i < kPadControls ? kPadControlNames[i].first : ""; }
+inline const char* padControlName(PadControl c) { const int i = static_cast<int>(c); return i >= 0 && i < kPadControls ? kPadControlNames[i].second : ""; }
+inline bool padControlFromId(const std::string& id, PadControl& out) {
+    for (int i = 0; i < kPadControls; ++i)
+        if (id == kPadControlNames[i].first) { out = static_cast<PadControl>(i); return true; }
+    return false;
+}
+inline bool padIsStick(PadControl c) { return c >= PadControl::LeftX && c <= PadControl::RightY; }
+inline bool padIsTrigger(PadControl c) { return c == PadControl::LT || c == PadControl::RT; }
+
+// What drives one control of the pad. An empty device: nothing (the settings are kept).
+struct PadBinding {
+    PadControl control = PadControl::A;
+    input::InputId input;
+    bool invert = false;
+    double deadZone = 0.05;          // a stick: of its half travel
+    double start = 0.0, end = 1.0;   // a trigger driven by an axis: the part of the axis travel from released to fully pressed
+    double pressAt = 0.9;            // a button driven by an axis: where along the travel it is pressed
+    bool operator==(const PadBinding& o) const {
+        return control == o.control && input == o.input && invert == o.invert && deadZone == o.deadZone && start == o.start && end == o.end && pressAt == o.pressAt;
+    }
+};
+
+struct GamepadProfile {
+    std::string name;
+    std::vector<PadBinding> bindings;  // at most one per control
+    bool operator==(const GamepadProfile&) const = default;
+    const PadBinding* find(PadControl c) const {
+        for (const auto& b : bindings)
+            if (b.control == c) return &b;
+        return nullptr;
+    }
+    PadBinding& at(PadControl c) {  // made when missing
+        for (auto& b : bindings)
+            if (b.control == c) return b;
+        PadBinding b;
+        b.control = c;
+        bindings.push_back(b);
+        return bindings.back();
+    }
+};
+
+struct GamepadConfig {
+    bool enabled = false;  // the HOTAS drives the pad while MSFS is not running (never together with the desktop controls)
+    std::string active;    // the profile in use, by name
+    std::vector<GamepadProfile> profiles;
+    bool operator==(const GamepadConfig&) const = default;
+    bool isDefault() const { return !enabled && active.empty() && profiles.empty(); }
+    const GamepadProfile* activeProfile() const {
+        for (const auto& p : profiles)
+            if (p.name == active) return &p;
+        return profiles.empty() ? nullptr : &profiles.front();
+    }
+};
+
 struct Shortcut {
     std::string label;
     std::vector<int> keys;  // pressed together, in order (KEY_LEFTCTRL, KEY_C)
