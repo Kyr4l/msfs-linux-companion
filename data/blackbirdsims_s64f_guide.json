@@ -1,0 +1,647 @@
+{
+ "aircraft": "blackbirdsims_s64f",
+ "title": "Erickson S-64F Air-Crane",
+ "notice": "Start and shutdown as they worked on the S-64F in MSFS 2024 (checked live on 2026-12-13), in the words of the sim's own checklist where it has one. The checklist's items have no order in the sim's files: the order is the one that worked. The N1 levers are left alone (not needed in the sim). The retardant tank topic follows the aircraft's tank page; dropping is done in the cockpit.",
+ "sources": [
+  "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+  "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.* and COCKPIT.TOOLTIPS.SF64F.*",
+  "S-64F tank page script (microsoft-aircraft-aircrane, html_ui.fsarchive, blackbirdsims-s64f/ems/ems.js)"
+ ],
+ "topics": [
+  {
+   "id": "engine_start",
+   "title": "Start the engines",
+   "summary": "Power, APP, left engine, right engine, generators, APP off.",
+   "start": "ss_ground"
+  },
+  {
+   "id": "shutdown",
+   "title": "Shut down",
+   "summary": "Fuel shut-off, switches off, rotor brake below 30 %.",
+   "start": "sd_ground"
+  },
+  {
+   "id": "firefighting",
+   "title": "Retardant tank",
+   "summary": "Drop quantity, coverage, arm the doors.",
+   "start": "ff_steps"
+  }
+ ],
+ "nodes": {
+  "ss_ground": {
+   "type": "question",
+   "title": "Where is the aircraft?",
+   "text": "Is the aircraft on the ground?",
+   "help": "The answer is filled in from the simulator when it can tell.",
+   "auto": {
+    "code": "(A:SIM ON GROUND, Bool)",
+    "rules": [
+     {
+      "op": "==",
+      "value": 1,
+      "choice": "yes"
+     },
+     {
+      "op": "==",
+      "value": 0,
+      "choice": "no"
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "yes",
+     "label": "Yes, on the ground",
+     "next": "ss_power"
+    },
+    {
+     "id": "no",
+     "label": "No, it is flying",
+     "next": "ss_air"
+    }
+   ]
+  },
+  "ss_power": {
+   "type": "steps",
+   "title": "Power and APP",
+   "next": "ss_eng1",
+   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "steps": [
+    {
+     "text": "Lower the collective all the way down.",
+     "check": {
+      "code": "(A:COLLECTIVE POSITION, percent)",
+      "op": "<=",
+      "value": 2
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    },
+    {
+     "text": "Remove the chocks and the covers.",
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.CHOCKS_COVERS_OFF"
+    },
+    {
+     "text": "Release the rotor brake.",
+     "controls": [
+      {
+       "api": "(A:ROTOR BRAKE ACTIVE, Bool) if{ 0 (>K:ROTOR_BRAKE_TOGGLE) }"
+      }
+     ],
+     "check": {
+      "code": "(A:ROTOR BRAKE ACTIVE, Bool)",
+      "op": "==",
+      "value": 0
+     },
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.ROTOR_BRAKE_OFF"
+    },
+    {
+     "text": "Both fuel shut-off levers OPEN.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_FUEL_LEVER_CUTOFF_1"
+      },
+      {
+       "api": "BB_IE_BASE_FUEL_LEVER_CUTOFF_2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.FUEL_SHUTOFF_VALVE_OPEN"
+    },
+    {
+     "text": "Battery ON.",
+     "controls": [
+      {
+       "api": "ELECTRICAL_BATTERY_1"
+      }
+     ],
+     "check": {
+      "code": "(A:ELECTRICAL MASTER BATTERY, Bool)",
+      "op": "==",
+      "value": 1
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    },
+    {
+     "text": "Inverter ON.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_INVERTER"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.INVERTER_ON"
+    },
+    {
+     "text": "Avionics master ON.",
+     "controls": [
+      {
+       "api": "ELECTRICAL_AVIONICS_MASTER"
+      }
+     ],
+     "check": {
+      "code": "(A:AVIONICS MASTER SWITCH, Bool)",
+      "op": "==",
+      "value": 1
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    },
+    {
+     "text": "APP master ON.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_APUMASTER"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.APP_MASTER_ON"
+    },
+    {
+     "text": "APP start hold ON.",
+     "why": "It drops back to OFF by itself once the APP has started.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_APUSTARTHOLD"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.APP_START_HOLD_ON"
+    },
+    {
+     "text": "APP fuel switch to 1 (the position the sim's autostart uses).",
+     "why": "The sim's checklist says START, then MAIN at 40 %; which of the two positions is 1 was not told apart.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_APUSTARTFUEL"
+      }
+     ],
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    },
+    {
+     "text": "Start the APP and wait for 100 %.",
+     "why": "The APP start button did not react to the companion; the sim's APU start event works.",
+     "controls": [
+      {
+       "api": "APU_STARTER"
+      }
+     ],
+     "check": {
+      "code": "(A:APU PCT RPM, percent)",
+      "op": ">=",
+      "value": 95
+     },
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.APP_START_PRESS"
+    }
+   ]
+  },
+  "ss_eng1": {
+   "type": "steps",
+   "title": "Left engine",
+   "next": "ss_eng2",
+   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "steps": [
+    {
+     "text": "Left ignition NORM.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_IGNITION_1"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.LEFT_IGNITION_ON"
+    },
+    {
+     "text": "Both forward fuel pumps ON.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_ENG1_PUMP1"
+      },
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_ENG1_PUMP2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.FWD_FUEL_PMP_ON"
+    },
+    {
+     "text": "Start the left engine.",
+     "why": "The starter lets go by itself at about 35 % N1.",
+     "controls": [
+      {
+       "api": "STARTER1_SET"
+      }
+     ],
+     "check": {
+      "code": "(A:GENERAL ENG COMBUSTION:1, Bool)",
+      "op": "==",
+      "value": 1
+     },
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.LEFT_ENGINE_START_PRESS"
+    },
+    {
+     "text": "Wait until the left engine is stable (about 78 % N1).",
+     "check": {
+      "code": "(A:TURB ENG N1:1, percent)",
+      "op": ">=",
+      "value": 70
+     },
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.LEFT_ENGINE_CONFIRM_START"
+    }
+   ]
+  },
+  "ss_eng2": {
+   "type": "steps",
+   "title": "Right engine",
+   "next": "ss_after",
+   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "steps": [
+    {
+     "text": "Right ignition NORM.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_IGNITION_2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.RIGHT_IGNITION_ON"
+    },
+    {
+     "text": "Both aft fuel pumps ON.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_ENG2_PUMP1"
+      },
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_ENG2_PUMP2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.AFT_FUEL_PMP_ON"
+    },
+    {
+     "text": "Start the right engine.",
+     "controls": [
+      {
+       "api": "STARTER2_SET"
+      }
+     ],
+     "check": {
+      "code": "(A:GENERAL ENG COMBUSTION:2, Bool)",
+      "op": "==",
+      "value": 1
+     },
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.RIGHT_ENGINE_START_PRESS"
+    },
+    {
+     "text": "Wait until the right engine is stable (about 78 % N1).",
+     "check": {
+      "code": "(A:TURB ENG N1:2, percent)",
+      "op": ">=",
+      "value": 70
+     },
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.RIGHT_ENGINE_CONFIRM_START"
+    }
+   ]
+  },
+  "ss_after": {
+   "type": "steps",
+   "title": "After start",
+   "next": "ss_done",
+   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "steps": [
+    {
+     "text": "Both generators ON.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_GENERATOR_1"
+      },
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_GENERATOR_2"
+      }
+     ],
+     "check": {
+      "code": "(A:GENERAL ENG MASTER ALTERNATOR:1, Bool)",
+      "op": "==",
+      "value": 1
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    },
+    {
+     "text": "Both rectifiers ON.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_RECTIFIER_1"
+      },
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_RECTIFIER_2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.RECTIFIER_ON"
+    },
+    {
+     "text": "APP master OFF.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_APUMASTER"
+      }
+     ],
+     "check": {
+      "code": "(A:APU PCT RPM, percent)",
+      "op": "<",
+      "value": 90
+     },
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.APP_MASTER_OFF"
+    },
+    {
+     "text": "Pitot heat ON.",
+     "controls": [
+      {
+       "api": "DEICE_PITOT_1"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.PITOT_HEAT_ON"
+    },
+    {
+     "text": "Aux pumps only if the aux tank holds fuel.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_AUXPUMP_1"
+      },
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_AUXPUMP_2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.AUX_FUEL_PUMP_AS_REQUIRED"
+    },
+    {
+     "text": "Wait for the rotor to reach 100 %.",
+     "why": "About two minutes after the first engine. The N1 levers of the sim's checklist (GRD IDLE, then FULL OPEN) were not needed: the start worked without touching them, and the companion cannot move them.",
+     "check": {
+      "code": "(A:ROTOR RPM PCT:1, percent)",
+      "op": ">=",
+      "value": 98
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    },
+    {
+     "text": "Lights as needed.",
+     "controls": [
+      {
+       "api": "LIGHTING_NAV_1"
+      },
+      {
+       "api": "LIGHTING_STROBE_1"
+      },
+      {
+       "api": "LIGHTING_LANDING_1"
+      }
+     ],
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    }
+   ]
+  },
+  "ss_done": {
+   "type": "end",
+   "title": "Running",
+   "text": "Both engines run, the generators are on line and the rotor turns at 100 %."
+  },
+  "ss_air": {
+   "type": "info",
+   "title": "Flying",
+   "text": "Do not start the engines in flight.",
+   "next": ""
+  },
+  "sd_ground": {
+   "type": "question",
+   "title": "Where is the aircraft?",
+   "text": "Is the aircraft on the ground?",
+   "help": "The answer is filled in from the simulator when it can tell.",
+   "auto": {
+    "code": "(A:SIM ON GROUND, Bool)",
+    "rules": [
+     {
+      "op": "==",
+      "value": 1,
+      "choice": "yes"
+     },
+     {
+      "op": "==",
+      "value": 0,
+      "choice": "no"
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "yes",
+     "label": "Yes, on the ground",
+     "next": "sd_steps"
+    },
+    {
+     "id": "no",
+     "label": "No, it is flying",
+     "next": "sd_air"
+    }
+   ]
+  },
+  "sd_steps": {
+   "type": "steps",
+   "title": "Shut down",
+   "next": "sd_done",
+   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "steps": [
+    {
+     "text": "Lower the collective all the way down.",
+     "check": {
+      "code": "(A:COLLECTIVE POSITION, percent)",
+      "op": "<=",
+      "value": 2
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    },
+    {
+     "text": "Both fuel shut-off levers SHUT. The engines stop.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_FUEL_LEVER_CUTOFF_1"
+      },
+      {
+       "api": "BB_IE_BASE_FUEL_LEVER_CUTOFF_2"
+      }
+     ],
+     "check": {
+      "code": "(A:GENERAL ENG COMBUSTION:1, Bool) (A:GENERAL ENG COMBUSTION:2, Bool) +",
+      "op": "==",
+      "value": 0
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    },
+    {
+     "text": "Ignition OFF.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_IGNITION_1"
+      },
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_IGNITION_2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.IGNITION_OFF"
+    },
+    {
+     "text": "All fuel pumps OFF.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_ENG1_PUMP1"
+      },
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_ENG1_PUMP2"
+      },
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_ENG2_PUMP1"
+      },
+      {
+       "api": "BB_IE_BASE_FUEL_SWITCH_ENG2_PUMP2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.FUEL_PMP_OFF"
+    },
+    {
+     "text": "Generators and rectifiers OFF.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_GENERATOR_1"
+      },
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_GENERATOR_2"
+      },
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_RECTIFIER_1"
+      },
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_RECTIFIER_2"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.RECTIFIER_OFF"
+    },
+    {
+     "text": "Below 30 % rotor speed, apply the rotor brake.",
+     "why": "Applied at 30 %, it stopped the rotor in about 6 s.",
+     "controls": [
+      {
+       "api": "(A:ROTOR BRAKE ACTIVE, Bool) ! if{ 0 (>K:ROTOR_BRAKE_TOGGLE) }"
+      }
+     ],
+     "check": {
+      "code": "(A:ROTOR BRAKE ACTIVE, Bool)",
+      "op": "==",
+      "value": 1
+     },
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.ROTOR_BRAKE_AS_REQUIRED"
+    },
+    {
+     "text": "Nav and strobe lights OFF.",
+     "controls": [
+      {
+       "api": "LIGHTING_NAV_1"
+      },
+      {
+       "api": "LIGHTING_STROBE_1"
+      }
+     ],
+     "source": "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.NAV_STROBE_LIGHT_OFF"
+    },
+    {
+     "text": "Pitot heat, avionics, inverter and battery OFF.",
+     "controls": [
+      {
+       "api": "DEICE_PITOT_1"
+      },
+      {
+       "api": "ELECTRICAL_AVIONICS_MASTER"
+      },
+      {
+       "api": "BB_IE_BASE_ELECTRICAL_SWITCH_INVERTER"
+      },
+      {
+       "api": "ELECTRICAL_BATTERY_1"
+      }
+     ],
+     "check": {
+      "code": "(A:ELECTRICAL MASTER BATTERY, Bool)",
+      "op": "==",
+      "value": 0
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    }
+   ]
+  },
+  "sd_done": {
+   "type": "end",
+   "title": "Shut down",
+   "text": "Both engines are stopped and the rotor braked."
+  },
+  "sd_air": {
+   "type": "info",
+   "title": "Flying",
+   "text": "Land first.",
+   "next": ""
+  },
+  "ff_steps": {
+   "type": "steps",
+   "title": "Retardant tank",
+   "next": "ff_done",
+   "source": "S-64F tank page script (microsoft-aircraft-aircrane, html_ui.fsarchive, blackbirdsims-s64f/ems/ems.js)",
+   "steps": [
+    {
+     "text": "Choose the drop quantity: 1 to 4 = 25, 50, 75, 100 % of the tank.",
+     "controls": [
+      {
+       "api": "S64F_Mission_TankQty"
+      }
+     ],
+     "source": "S-64F tank page script (microsoft-aircraft-aircrane, html_ui.fsarchive, blackbirdsims-s64f/ems/ems.js)"
+    },
+    {
+     "text": "Choose the coverage level: 0 to 7 = 100 to 800 gallons per 100 square feet, 8 = FULL (salvo).",
+     "controls": [
+      {
+       "api": "S64F_Mission_Salvo"
+      }
+     ],
+     "source": "S-64F tank page script (microsoft-aircraft-aircrane, html_ui.fsarchive, blackbirdsims-s64f/ems/ems.js)"
+    },
+    {
+     "text": "Arm the drop doors. The tank page shows GO with more than 100 gallons in the tank.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_MISSION_SWITCH_RETTANKDROP"
+      }
+     ],
+     "check": {
+      "code": "(L:S64F_Mission_TankArm, Bool)",
+      "op": "==",
+      "value": 1
+     },
+     "source": "S-64F language file (en-us.locpak): COCKPIT.TOOLTIPS.SF64F.CENTER_PEDESTAL.WATERTANK.ARM_SWITCH"
+    },
+    {
+     "text": "Drop with the tank's drop button in the cockpit.",
+     "why": "The drop button has no event the companion can send: press it with the mouse or with the sim's own binding.",
+     "source": "S-64F language file (en-us.locpak): COCKPIT.TOOLTIPS.SF64F.CENTER_PEDESTAL.WATERTANK.DROP_BTN"
+    },
+    {
+     "text": "Leave the hydraulic snorkel switch at ARMED.",
+     "why": "Its other position releases the pond snorkel.",
+     "controls": [
+      {
+       "api": "BB_IE_BASE_S64_RIGHT_HYD_SNORKEL_ARM_REL_SAFE_SWITCH"
+      }
+     ],
+     "check": {
+      "code": "(L:S64F_Mission_PondSnorkel_Released, Bool)",
+      "op": "==",
+      "value": 0
+     },
+     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+    }
+   ]
+  },
+  "ff_done": {
+   "type": "end",
+   "title": "Ready",
+   "text": "The tank is set and armed."
+  }
+ }
+}

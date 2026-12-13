@@ -417,7 +417,7 @@ std::string bindingFingerprint(const Binding& b) { return toJson(b).dump(); }
 
 LevelLights defaultLevelLights() {
     LevelLights l;
-    l.rules = {{true, "Stall warning", "(A:STALL WARNING, Bool)", "stall_airbus", 100},
+    l.rules = {{true, "Stall warning", kStallWarningCode, "stall_airbus", 100},
                {true, "Overspeed", "(A:OVERSPEED WARNING, Bool)", "warning_airbus", 100},
                {true, "Strobes", "(A:LIGHT STROBE, Bool)", "strobe_single", 100},
                {true, "Landing lights", "(A:LIGHT LANDING, Bool)", "steady", 100}};
@@ -479,6 +479,7 @@ static std::map<std::string, LevelLights> levelLightsFromJson(const json& j) {
             rule.on = r.value("on", true);
             rule.name = r.value("name", "");
             rule.variable = r.value("variable", "");
+            if (rule.variable == kStallWarningOld) rule.variable = kStallWarningCode;
             rule.pattern = r.value("pattern", "steady");
             static const char* const known[] = {"steady", "breathing", "strobe", "strobe_single", "beacon", "fast_flash", "stall_airbus", "warning_airbus"};
             if (std::none_of(std::begin(known), std::end(known), [&](const char* k) { return rule.pattern == k; })) rule.pattern = "steady";

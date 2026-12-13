@@ -449,10 +449,11 @@ int main(int argc, char** argv) {
         CHECK(heli == 4);
     }
 
-    // ---- the H125 and the UH-1H (MSFS 2024 helicopters): every event of the sim's list has an entry; the engine, rotor and power controls
+    // ---- the H125, the UH-1H and the S-64F Air-Crane (MSFS 2024 helicopters): every event of the sim's list has an entry; the engine, rotor and power controls
     // checked live on 2026-11-26 are verified, the rest is labelled from the names and says so
     for (const auto& [file, events, id, count] : std::vector<std::tuple<std::string, std::string, std::string, size_t>>{
-             {"asobo_h125_catalog.json", "asobo_h125_events.json", "Asobo_H125", 207}, {"microsoft_uh1h_catalog.json", "microsoft_uh1h_events.json", "Microsoft_UH1H", 83}}) {
+             {"asobo_h125_catalog.json", "asobo_h125_events.json", "Asobo_H125", 207}, {"microsoft_uh1h_catalog.json", "microsoft_uh1h_events.json", "Microsoft_UH1H", 83},
+             {"blackbirdsims_s64f_catalog.json", "blackbirdsims_s64f_events.json", "blackbirdsims_s64f", 472}}) {
         Catalog c;
         if (!c.load(root + "/data/" + file, err)) { std::printf("cannot load %s: %s\n", file.c_str(), err.c_str()); return 1; }
         CHECK(c.aircraft == id && c.curated && c.axisControls);

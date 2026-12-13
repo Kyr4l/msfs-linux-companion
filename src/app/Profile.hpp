@@ -129,6 +129,10 @@ struct LevelLights {
     int strobeRate = 45;            // strobe flashes (cycles) a minute: 40 to 100, as anticollision lights (14 CFR 25.1401(c))
     bool operator==(const LevelLights&) const = default;
 };
+// The stall warning as a light condition: only in the air. The sim sets (A:STALL WARNING) on the ground too (a helicopter such as the
+// S-64F with its rotor stopped or spooling up); the plain variable, saved by older versions, is read as this code.
+inline constexpr const char* kStallWarningCode = "(A:STALL WARNING, Bool) (A:SIM ON GROUND, Bool) ! and";
+inline constexpr const char* kStallWarningOld = "(A:STALL WARNING, Bool)";
 LevelLights defaultLevelLights();  // stall and overspeed warnings flash, strobes strobe, landing lights steady
 
 struct Binding {

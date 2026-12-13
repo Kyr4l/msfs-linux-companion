@@ -135,7 +135,8 @@ void HapticsEngine::evaluate(const sim::Telemetry& t, float& left, float& right,
         LOG_INFO("Touchdown detected (%.0f fpm) -> vibration pulse %.0f%%", sink, level * 100);
     }
 
-    if (t.stallWarning > 0.5) add("stall", std::fmod(phase * 5.0, 1.0) < 0.5 ? 0.9 : 0.3);
+    // not on the ground: the sim sets the stall warning there too (the S-64F helicopter with its rotor stopped)
+    if (t.stallWarning > 0.5 && !onGround) add("stall", std::fmod(phase * 5.0, 1.0) < 0.5 ? 0.9 : 0.3);
     if (t.overspeedWarning > 0.5) add("overspeed", 0.55);
 
     const bool gearTransit = t.gearPct > 0.02 && t.gearPct < 0.98;

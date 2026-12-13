@@ -1310,7 +1310,7 @@ const char* const kPatternNames[] = {"Steady", "Breathing", "Strobe (single)", "
 constexpr int kPatterns = 8;
 // Conditions to add: the sim's standard ones, then some aircraft's own (their variables read 0 in other aircraft)
 const LevelLightRule kLevelPresets[] = {
-    {true, "Stall warning", "(A:STALL WARNING, Bool)", "stall_airbus", 100},
+    {true, "Stall warning", kStallWarningCode, "stall_airbus", 100},
     {true, "Overspeed", "(A:OVERSPEED WARNING, Bool)", "warning_airbus", 100},
     {true, "Strobes", "(A:LIGHT STROBE, Bool)", "strobe_single", 100},
     {true, "Beacon", "(A:LIGHT BEACON, Bool)", "beacon", 100},

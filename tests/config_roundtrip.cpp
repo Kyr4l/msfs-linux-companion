@@ -286,6 +286,19 @@ int main(int argc, char** argv) {
         Settings t;
         CHECK(loadSettings(f.string(), t, err));
         CHECK(t.levelLights["4098:bc2a"] == all && t.ensureActive().levelLights["4098:bc2a"] == own);
+        CHECK(all.rules[0].variable == kStallWarningCode);
+    }
+    {  // a stall warning rule saved by an older version (the plain variable, lit on the ground too) is read as the in-the-air code
+        std::string err;
+        const fs::path f = tmp / "stall.json";
+        Settings s;
+        LevelLights old = defaultLevelLights();
+        old.rules[0].variable = kStallWarningOld;
+        s.levelLights["4098:bc2a"] = old;
+        CHECK(saveSettings(f.string(), s, err));
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err));
+        CHECK(t.levelLights["4098:bc2a"].rules[0].variable == kStallWarningCode);
     }
     {  // the FCU's readings of a profile, and the idle frame rate: read back the same; nonsense left out
         std::string err;

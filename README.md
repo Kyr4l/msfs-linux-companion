@@ -108,7 +108,7 @@ automatic catalog built from what the sim reports.
 | F/A-18E Super Hornet | 2020 | ✓ | ✓ |
 | Cirrus Vision Jet SF50, Cessna Corvalis TT | 2024 | ✓ | ✓ |
 | Spirit of St. Louis | 2020 | ✓ | ✓ |
-| Cabri G2, Airbus H125, Bell UH-1H | 2024 | ✓ | ✓ |
+| Cabri G2, Airbus H125, Bell UH-1H, Erickson S-64F Air-Crane | 2024 | ✓ | ✓ |
 
 Many catalog entries and guide steps have not been tried in the aircraft yet; [docs/TESTED.md](docs/TESTED.md) says which.
 
