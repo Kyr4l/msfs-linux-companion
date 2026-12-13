@@ -32,7 +32,18 @@ mkdir -p "$mod/Client" "$mod/Server" "$mod/Items" "$mod/Texts"
 put() { cp "$1" "$2.new" && mv -f "$2.new" "$2"; }
 for f in McduCompanionClient.dll McduCompanionClient.pdb; do put "$out/client/$f" "$mod/Client/$f"; done
 for f in McduCompanionServer.dll McduCompanionServer.pdb; do put "$out/server/$f" "$mod/Server/$f"; done
-for f in filelist.xml PluginInfo.xml Items/Links.xml Items/links.png Texts/English.xml; do put "$here/Content/$f" "$mod/$f"; done
+for f in PluginInfo.xml Items/Links.xml Items/links.png Texts/English.xml; do put "$here/Content/$f" "$mod/$f"; done
+# Publishing to the Steam Workshop writes the item's id into the installed filelist.xml (steamworkshopid): kept, so the game's
+# Publish tab offers to UPDATE that item, not to publish a new one.
+wsid=""
+[[ -f "$mod/filelist.xml" ]] && wsid="$(sed -n 's/.*steamworkshopid="\([0-9]*\)".*/\1/p' "$mod/filelist.xml" | head -n1)"
+if [[ -n "$wsid" ]]; then
+  sed "s/<contentpackage /<contentpackage steamworkshopid=\"$wsid\" /" "$here/Content/filelist.xml" > "$mod/filelist.xml.new"
+  mv -f "$mod/filelist.xml.new" "$mod/filelist.xml"
+  echo "Workshop item $wsid kept: Mods > Publish > MCDU Companion updates it"
+else
+  put "$here/Content/filelist.xml" "$mod/filelist.xml"
+fi
 # 0.1 kept its client in Linux/Client: no longer listed, taken away
 rm -rf "$mod/Linux"
 echo "Installed: $mod"

@@ -24,6 +24,9 @@ server (or in your game in single player).
 
 To pair again, delete `~/.local/share/Daedalic Entertainment GmbH/Barotrauma/ModData/McduCompanion/config.json`.
 
+**Steam Workshop:** publish from the game (**Mods › Publish › MCDU Companion**). The game writes the item's id into the installed
+`filelist.xml`; `build.sh` keeps it, so after the next build the same place offers to update that item.
+
 ### Settings
 
 **Settings › Mod Settings › MCDU Companion**:
