@@ -25,12 +25,22 @@ echo "Barotrauma: $game"
 out="$here/bin"
 nice -n 19 ionice -c3 dotnet build "$here/McduCompanion.csproj" -c Release -nologo -v q -m:1 -p:BarotraumaDir="$game" -o "$out/client"
 nice -n 19 ionice -c3 dotnet build "$here/server/McduCompanionServer.csproj" -c Release -nologo -v q -m:1 -p:BarotraumaDir="$game" -o "$out/server"
+# The client refers to the game's graphics library, named for each OS: the Windows and Mac copies have that reference renamed
+# (the game refuses a client DLL that names another OS's library, before the mod's code ever runs).
+nice -n 19 ionice -c3 dotnet build "$here/tools/retarget/Retarget.csproj" -c Release -nologo -v q -m:1 -p:BarotraumaDir="$game" -o "$out/retarget"
+mkdir -p "$out/client-windows" "$out/client-mac"
+for os in Windows:windows MacOS:mac; do
+  nice -n 19 dotnet "$out/retarget/Retarget.dll" "$out/client/McduCompanionClient.dll" "$out/client-${os#*:}/McduCompanionClient.dll" \
+    MonoGame.Framework.Linux.NetStandard "MonoGame.Framework.${os%%:*}.NetStandard"
+done
 
 mod="$game/LocalMods/McduCompanion"
-mkdir -p "$mod/Client" "$mod/Server" "$mod/Items" "$mod/Texts"
+mkdir -p "$mod/Client/Linux" "$mod/Client/Windows" "$mod/Client/Mac" "$mod/Server" "$mod/Items" "$mod/Texts"
 # a new file put in place, never written over: a running game keeps the copy it loaded (and is not disturbed)
 put() { cp "$1" "$2.new" && mv -f "$2.new" "$2"; }
-for f in McduCompanionClient.dll McduCompanionClient.pdb; do put "$out/client/$f" "$mod/Client/$f"; done
+for f in McduCompanionClient.dll McduCompanionClient.pdb; do put "$out/client/$f" "$mod/Client/Linux/$f"; done
+put "$out/client-windows/McduCompanionClient.dll" "$mod/Client/Windows/McduCompanionClient.dll"
+put "$out/client-mac/McduCompanionClient.dll" "$mod/Client/Mac/McduCompanionClient.dll"
 for f in McduCompanionServer.dll McduCompanionServer.pdb; do put "$out/server/$f" "$mod/Server/$f"; done
 for f in PluginInfo.xml Items/Links.xml Items/links.png Texts/English.xml; do put "$here/Content/$f" "$mod/$f"; done
 # Publishing to the Steam Workshop writes the item's id into the installed filelist.xml (steamworkshopid): kept, so the game's
@@ -44,7 +54,8 @@ if [[ -n "$wsid" ]]; then
 else
   put "$here/Content/filelist.xml" "$mod/filelist.xml"
 fi
-# 0.1 kept its client in Linux/Client: no longer listed, taken away
+# 0.1 kept its client in Linux/Client, up to 0.2.10 in Client: no longer listed, taken away
 rm -rf "$mod/Linux"
+rm -f "$mod/Client/McduCompanionClient.dll" "$mod/Client/McduCompanionClient.pdb"
 echo "Installed: $mod"
 echo "Enable \"MCDU Companion\" in the game's Mods menu (the game asks you to confirm a mod with code the first time)."

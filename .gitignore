@@ -25,3 +25,5 @@ game-mods/*/bin/
 game-mods/*/obj/
 game-mods/*/server/bin/
 game-mods/*/server/obj/
+game-mods/*/tools/*/bin/
+game-mods/*/tools/*/obj/

@@ -4,7 +4,7 @@ Shows crew health, the sub, sonar and missions on the MCDU. The keys give orders
 FCU Link, TCAS unit) and a Link remote let you fly the sub with the MCDU and FCU: a heading / speed / depth autopilot and a
 flight plan of objectives with pathfinding and docking.
 
-Barotrauma 1.15 or later. The companion connection works on Linux only. Without it (any OS, no hardware), the Link remote shows
+Barotrauma 1.15 or later, on Linux, Windows and Mac. The companion connection works on Linux only. Without it (any OS, no hardware), the Link remote shows
 an in-game MCDU, FCU and TCAS panel instead.
 
 The mod adds items, so everyone on a server needs it. The server sends it like any item mod, and the flight logic runs on the

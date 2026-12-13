@@ -4,8 +4,6 @@
 // companion's Game API (docs/GAME_API.md), turns the MCDU's keys into orders and chat, and flies the sub through the Link devices
 // (src/Links, with the server part). On any OS it draws the Link devices and their windows; in single player it also runs the
 // server part (the Link autopilot).
-using System.Reflection;
-using System.Runtime.Loader;
 using Barotrauma;
 using Barotrauma.Plugins;
 using McduCompanion.Links;
@@ -33,9 +31,6 @@ public sealed class Plugin : IBarotraumaPlugin
 
     public void Init()
     {
-        // one DLL for every OS: the game's graphics library has another name on Windows and Mac
-        AssemblyLoadContext.Default.Resolving += ResolveMonoGame;
-        AssemblyLoadContext.GetLoadContext(typeof(Plugin).Assembly)!.Resolving += ResolveMonoGame;
         Core.Init();
         Hooks.RegisterHook<PluginOnPostUpdateDelegate>(OnUpdate);
         Panels.Patch(HarmonyProvider.GetHarmony());
@@ -83,14 +78,6 @@ public sealed class Plugin : IBarotraumaPlugin
         Log("reconnecting to the companion");
     }
 
-    private static readonly string[] MonoGameNames = { "MonoGame.Framework.Linux.NetStandard", "MonoGame.Framework.Windows.NetStandard", "MonoGame.Framework.MacOS.NetStandard" };
-
-    private static Assembly ResolveMonoGame(AssemblyLoadContext context, AssemblyName name)
-    {
-        if (!MonoGameNames.Contains(name.Name)) return null;
-        return AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name is { } n && n.StartsWith("MonoGame.Framework", StringComparison.Ordinal) && n != name.Name);
-    }
-
     public void OnContentLoaded() { }
 
     private void OnUpdate(float deltaTime)
@@ -125,7 +112,6 @@ public sealed class Plugin : IBarotraumaPlugin
 
     public void Dispose()
     {
-        AssemblyLoadContext.Default.Resolving -= ResolveMonoGame;
         Core.Dispose();
         link?.Dispose();
         ChatLog.Clear();
