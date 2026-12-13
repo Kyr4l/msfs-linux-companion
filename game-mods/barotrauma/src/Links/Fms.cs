@@ -83,6 +83,7 @@ public static class Fms
         {
             if (k is "UP") v.Scroll = Math.Max(0, v.Scroll - 1);
             else if (k is "DOWN") v.Scroll++;
+            v.PowerArmed = false;  // a confirm press is for what was shown
             return;
         }
         int n = k[1] - '0';
@@ -393,34 +394,35 @@ public static class Fms
     private static void ReactorKey(View v, Brain b, Character c, bool left, int n)
     {
         if (b == null) { v.Msg = "MCDU LINK NOT AVAIL"; return; }
-        ReactorBase r = b.ReactorDevice;
-        if (r == null) { v.Msg = "NO REACTOR"; return; }
+        ReactorUnit u = ShownReactor(v, b);
+        if (u == null) { v.Msg = "NO REACTOR"; return; }
+        ReactorBase r = u.Device;
         if (!Need(v, b, c)) return;
         switch ((left, n))
         {
             case (true, 5):
-                if (!b.ReactorWired) { v.Msg = "CHECK REACTOR WIRE"; return; }
-                b.Reactor = ReactorControl.Link;
+                if (!u.Wired) { v.Msg = "CHECK REACTOR WIRE"; return; }
+                u.Control = ReactorControl.Link;
                 Vanilla.ReactorAuto(r, false);
                 break;
             case (true, 6):
-                b.Reactor = ReactorControl.Auto;
+                u.Control = ReactorControl.Auto;
                 Vanilla.ReactorAuto(r, true);
                 break;
             case (false, 6):
-                if (!b.ReactorWired) { v.Msg = "CHECK REACTOR WIRE"; return; }
-                b.Reactor = ReactorControl.Manual;
-                b.ManualFission = Reactors.Rate(r);
-                b.ManualTurbine = Reactors.Output(r);
+                if (!u.Wired) { v.Msg = "CHECK REACTOR WIRE"; return; }
+                u.Control = ReactorControl.Manual;
+                u.ManualRate = Reactors.Rate(r);
+                u.ManualOutput = Reactors.Output(r);
                 Vanilla.ReactorAuto(r, false);
                 break;
             case (true, 2):
             case (false, 2):
-                if (b.Reactor != ReactorControl.Manual) { v.Msg = "SELECT MANUAL"; return; }
+                if (u.Control != ReactorControl.Manual) { v.Msg = "SELECT MANUAL"; return; }
                 if (!float.TryParse(v.Scratch.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float pct) || pct < 0 || pct > 100) { v.Msg = "ENTRY OUT OF RANGE"; return; }
                 Take(v);
                 pct = MathF.Round(pct, 1);
-                if (left) b.ManualFission = pct; else b.ManualTurbine = pct;
+                if (left) u.ManualRate = pct; else u.ManualOutput = pct;
                 break;
             case (false, 5):
                 if (r.PowerOn && !v.PowerArmed) { v.PowerArmed = true; v.Msg = "PRESS AGAIN TO CONFIRM"; return; }
@@ -430,39 +432,53 @@ public static class Fms
         }
     }
 
+    // The reactor the page shows: UP / DOWN go through them (a sub can have a nuclear and a singularity reactor).
+    private static ReactorUnit ShownReactor(View v, Brain b)
+    {
+        var units = b.ReactorUnits;
+        if (units.Count == 0) return null;
+        v.Scroll = Math.Clamp(v.Scroll, 0, units.Count - 1);
+        return units[v.Scroll];
+    }
+
     private static Rows.Screen ReactorPage(View v, Brain b)
     {
         var s = new Rows.Screen();
-        s.Centre(0, "REACTOR");
-        ReactorBase rb = b.ReactorDevice;
-        if (rb == null) { s.Centre(6, "NO REACTOR", 'a'); return s; }
+        ReactorUnit u = ShownReactor(v, b);
+        int count = b.ReactorUnits.Count;
+        // one reactor: REACTOR; more: which one, and 1/2 (UP / DOWN)
+        s.Centre(0, count <= 1 ? "REACTOR" : u.Singularity ? "SINGULARITY" : "NUCLEAR");
+        if (count > 1) s.Right(0, $"{v.Scroll + 1}/{count}");
+        if (u == null) { s.Centre(6, "NO REACTOR", 'a'); return s; }
+        ReactorBase rb = u.Device;
         string Kw(float x) => ((int)Math.Round(x)).ToString(CultureInfo.InvariantCulture) + "KW";
         string P(float x) => x.ToString("0.0", CultureInfo.InvariantCulture) + "%";
-        if (Reactors.IsSingularity(rb)) return SingularityPage(s, b, rb, Kw, P);
+        if (u.Singularity) return SingularityPage(s, u, Kw, P);
         if (rb is not Reactor r) { s.Centre(6, "NO REACTOR", 'a'); return s; }
         s.Left(1, " LOAD").Right(1, "OUTPUT ").Small(1);
         s.Left(2, Kw(r.Load), 'g').Right(2, Kw(r.MaxPowerOutput * r.TurbineOutput / 100f), 'g');
         s.Left(3, " FISSION").Right(3, "TURBINE ").Small(3);
-        char mc = b.Reactor == ReactorControl.Manual ? 'c' : 'g';
+        char mc = u.Control == ReactorControl.Manual ? 'c' : 'g';
         s.Left(4, P(r.FissionRate), mc).Right(4, P(r.TurbineOutput), mc);
         s.Left(5, " TEMP").Right(5, "POWER ").Small(5);
         s.Left(6, ((int)Math.Round(r.Temperature * 100f)).ToString(CultureInfo.InvariantCulture), r.TemperatureCritical ? 'r' : 'g');
         s.Right(6, r.PowerOn ? "ON" : "OFF", r.PowerOn ? 'g' : 'a');
         s.Left(7, " CONTROL").Small(7);
-        s.Left(8, b.Reactor switch { ReactorControl.Link => "LINK", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
-        s.Left(10, "<LINK", b.ReactorWired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
-        s.Left(12, "<AUTO").Right(12, "MANUAL>", b.ReactorWired ? 'w' : 'k');
+        s.Left(8, u.Control switch { ReactorControl.Link => "LINK", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
+        s.Left(10, "<LINK", u.Wired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
+        s.Left(12, "<AUTO").Right(12, "MANUAL>", u.Wired ? 'w' : 'k');
         return s;
     }
 
     // The DLC's singularity reactor: feeding and containment where fission and turbine are, the singularity's strength and
     // instability (amber a quarter under the escape limit, red over it), its warnings.
-    private static Rows.Screen SingularityPage(Rows.Screen s, Brain b, ReactorBase r, Func<float, string> Kw, Func<float, string> P)
+    private static Rows.Screen SingularityPage(Rows.Screen s, ReactorUnit u, Func<float, string> Kw, Func<float, string> P)
     {
+        ReactorBase r = u.Device;
         s.Left(1, " LOAD").Right(1, "OUTPUT ").Small(1);
         s.Left(2, Kw(r.Load), 'g').Right(2, Kw(Reactors.PowerOut(r)), 'g');
         s.Left(3, " FEEDING").Right(3, "CONTAINMENT ").Small(3);
-        char mc = b.Reactor == ReactorControl.Manual ? 'c' : 'g';
+        char mc = u.Control == ReactorControl.Manual ? 'c' : 'g';
         s.Left(4, P(Reactors.Rate(r)), mc).Right(4, P(Reactors.Output(r)), mc);
         s.Left(5, " STRENGTH").Right(5, "INSTABILITY ").Small(5);
         float strength = Reactors.Strength(r), dmg = Reactors.DamageStrength(r);
@@ -471,14 +487,14 @@ public static class Fms
         s.Left(6, Whole(strength), strength >= dmg ? 'r' : strength >= dmg - 10f ? 'a' : 'g');
         s.Right(6, Whole(inst) + "%", inst >= limit ? 'r' : inst >= limit * 0.75f ? 'a' : 'g');
         s.Left(7, " CONTROL").Right(7, "POWER ").Small(7);
-        s.Left(8, b.Reactor switch { ReactorControl.Link => "LINK", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
+        s.Left(8, u.Control switch { ReactorControl.Link => "LINK", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
         s.Right(8, r.PowerOn ? "ON" : "OFF", r.PowerOn ? 'g' : 'a');
         float cMax = Reactors.MaxContainment(r);
         if (Reactors.Escaping(r)) s.Centre(9, "SINGULARITY ESCAPING", 'r');
         else if (Reactors.Critical(r)) s.Centre(9, "REACTOR CRITICAL", 'r');
         else if (cMax < 99.5f) s.Left(9, " STABILIZERS MAX " + Whole(cMax) + "%", 'a').Small(9);
-        s.Left(10, "<LINK", b.ReactorWired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
-        s.Left(12, "<AUTO").Right(12, "MANUAL>", b.ReactorWired ? 'w' : 'k');
+        s.Left(10, "<LINK", u.Wired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
+        s.Left(12, "<AUTO").Right(12, "MANUAL>", u.Wired ? 'w' : 'k');
         return s;
     }
 
@@ -515,12 +531,7 @@ public static class Fms
             case "APPR": Say(v, Dock(b)); break;
             case "LOC": Say(v, Vanilla.ToggleSonar(b.Sub)); break;
             case "ATHR":
-                if (b.ReactorDevice is { } r)
-                {
-                    bool auto = !(r.AutoTemp || b.Reactor == ReactorControl.Link);
-                    b.Reactor = ReactorControl.Auto;
-                    Vanilla.ReactorAuto(r, auto);
-                }
+                if (b.ReactorUnits.Count > 0) b.ToggleAthr();
                 else v.Msg = "NO REACTOR";
                 break;
             case "EXPED": b.ToggleExped(); break;

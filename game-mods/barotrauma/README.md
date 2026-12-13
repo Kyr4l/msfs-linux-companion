@@ -73,7 +73,7 @@ Built at a fabricator or bought at outposts. Attach them to a wall with a wrench
 
 | Device | Power | Wiring |
 |---|---|---|
-| MCDU Link | 40 kW | `helm_out` → nav terminal `velocity_in` · `dock_out` → a docking port's `toggle` (else the nav terminal docks) · `fission_out` → reactor `set_fissionrate` · `turbine_out` → reactor `set_turbineoutput` · `fcu_in`, `tcas_in` |
+| MCDU Link | 40 kW | `helm_out` → nav terminal `velocity_in` · `dock_out` → a docking port's `toggle` (else the nav terminal docks) · `fission_out` → reactor `set_fissionrate` · `turbine_out` → reactor `set_turbineoutput` · `feeding_out` → singularity reactor `set_feedingrate` · `containment_out` → singularity reactor `set_containmentrate` · `fcu_in`, `tcas_in` |
 | FCU Link | 20 kW | `data_out` → MCDU Link `fcu_in` |
 | TCAS unit | 20 kW | `data_out` → MCDU Link `tcas_in` |
 
@@ -124,11 +124,12 @@ Steering by hand or with the game's own autopilot also disengages the Link autop
   - Speed with a hostile CLOSING (60 %) or NOT CLOSING (50 %).
   - Reverse on / off.
   - Only passive sonar and sight reveal hostiles; active sonar does not. Avoidance passes on the side of the sub's guns.
-- **REACTOR:** L5 LINK (the autopilot sets the reactor), L6 AUTO (the reactor's own automatic control), R6 MANUAL (L2 / R2 set
+- **REACTOR:** with two reactors aboard (nuclear and singularity) the page shows one at a time, **1/2** at the top: UP / DOWN
+  switch. Each has its own wires and its own LINK / AUTO / MANUAL; A/THR on the FCU switches all of them. L5 LINK (the autopilot sets the reactor), L6 AUTO (the reactor's own automatic control), R6 MANUAL (L2 / R2 set
   fission and turbine). R5 is power, pressed twice to turn the reactor off.
   - **Singularity reactor** (Home & Harbor DLC): the same page with feeding and containment in place of fission and turbine,
-    the singularity's strength and instability, and SINGULARITY ESCAPING / REACTOR CRITICAL. Wire `fission_out` → `set_feedingrate`
-    and `turbine_out` → `set_containmentrate`. LINK keeps the instability a quarter under the escape limit with the least
+    the singularity's strength and instability, and SINGULARITY ESCAPING / REACTOR CRITICAL. Wire `feeding_out` → `set_feedingrate`
+    and `containment_out` → `set_containmentrate` (`fission_out` / `turbine_out` work too when it is the only reactor). LINK keeps the instability a quarter under the escape limit with the least
     feeding (fuel) that powers the load, and below the strength that damages the reactor.
 
 Edits need the pilot's remote, or being at one of the Link's devices. Anyone with the mod can look at the pages.

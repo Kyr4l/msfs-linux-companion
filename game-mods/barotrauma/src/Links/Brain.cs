@@ -47,9 +47,6 @@ public sealed class Brain : IDisposable
     public int SpdClosing = 60, SpdNotClosing = 50;
     public bool Reverse = true;
 
-    // ---- reactor
-    public ReactorControl Reactor = ReactorControl.Auto;
-    public float ManualFission = 50, ManualTurbine = 50;
 
     public readonly FlightPlan Plan;
     public readonly Sensors Sensors;
@@ -67,17 +64,11 @@ public sealed class Brain : IDisposable
 
     public Submarine Sub => Link.Sub;
     public Steering Steering { get; private set; }
-    public ReactorBase ReactorDevice { get; private set; }  // the game's reactor or the DLC's singularity reactor (Reactors.cs)
     public LinkRemote Pilot => LinkRemote.AllOn.FirstOrDefault(r => r.Bound == Link.Item.ID && r.Linked);
     public Character PilotCharacter => Pilot?.Holder;
 
     public bool HelmWired => Link.Item.Connections != null &&
         LinkDevice.WiredTo(Link.Item, "helm_out", c => c.Name == "velocity_in" && c.Item.GetComponent<Steering>() != null);
-    // fission_out to the reactor's power rate (set_fissionrate, or set_feedingrate on a singularity reactor), turbine_out to its
-    // output control (set_turbineoutput, or set_containmentrate)
-    public bool ReactorWired => ReactorDevice is { } rd &&
-        LinkDevice.WiredTo(Link.Item, "fission_out", c => c.Name == Reactors.RateInput(rd)) &&
-        LinkDevice.WiredTo(Link.Item, "turbine_out", c => c.Name == Reactors.OutputInput(rd));
     public bool FcuAvail => Link.Fcu is { Working: true };
     public TcasUnit Tcas => Link.Tcas is { Working: true } t ? t : null;
 
@@ -120,8 +111,7 @@ public sealed class Brain : IDisposable
         sonar = Vanilla.SonarOf(Sub);
         Steering = LinkDevice.Wired<Steering>(Link.Item, "helm_out").FirstOrDefault()
             ?? Sub.GetItems(false).Select(i => i.GetComponent<Steering>()).FirstOrDefault(s => s != null);
-        ReactorDevice = LinkDevice.Wired<ReactorBase>(Link.Item, "fission_out").FirstOrDefault()
-            ?? Sub.GetItems(false).Select(i => i.GetComponent<ReactorBase>()).FirstOrDefault(r => r != null);
+        FindReactors();
     }
 
     public void PowerChanged(PowerState was, PowerState now)
@@ -381,39 +371,63 @@ public sealed class Brain : IDisposable
 
     // ---------------------------------------------------------------- reactor
 
+    // The sub's reactors (a nuclear one and a singularity one can be aboard together), each with its own control and wires; the
+    // ones wired to the MCDU Link first, then nuclear before singularity. Kept across the 5 s search, so a reactor keeps its mode.
+    public const int MaxReactors = 4;
+    public static readonly string[] RateOuts = { "fission_out", "feeding_out" }, OutputOuts = { "turbine_out", "containment_out" };
+    public List<ReactorUnit> ReactorUnits { get; private set; } = new();
+
+    private void FindReactors()
+    {
+        var found = new List<ReactorBase>();
+        foreach (string o in RateOuts.Concat(OutputOuts))
+            foreach (ReactorBase r in LinkDevice.Wired<ReactorBase>(Link.Item, o))
+                if (!found.Contains(r)) found.Add(r);
+        foreach (ReactorBase r in Sub.GetItems(false).Select(i => i.GetComponent<ReactorBase>()).Where(r => r != null)
+                     .OrderBy(r => Reactors.IsSingularity(r) ? 1 : 0).ThenBy(r => r.Item.ID))
+            if (!found.Contains(r)) found.Add(r);
+        var units = new List<ReactorUnit>();
+        foreach (ReactorBase r in found.Where(r => !r.Item.Removed).Take(MaxReactors))
+        {
+            ReactorUnit u = ReactorUnits.FirstOrDefault(x => x.Device == r) ?? new ReactorUnit(r);
+            u.RateOut = RateOuts.FirstOrDefault(o => LinkDevice.WiredTo(Link.Item, o, c => c.Item == r.Item && c.Name == Reactors.RateInput(r)));
+            u.OutputOut = OutputOuts.FirstOrDefault(o => LinkDevice.WiredTo(Link.Item, o, c => c.Item == r.Item && c.Name == Reactors.OutputInput(r)));
+            units.Add(u);
+        }
+        ReactorUnits = units;
+    }
+
     private void ReactorLink(float dt)
     {
-        ReactorBase rb = ReactorDevice;
-        if (rb == null || !Link.Working) return;
-        ReactorWarnings(rb);
-        if (Reactor == ReactorControl.Auto) return;
-        if (Reactors.IsSingularity(rb))
+        if (!Link.Working) return;
+        foreach (ReactorUnit u in ReactorUnits)
         {
-            if (Reactor == ReactorControl.Link && !ReactorWired) { Reactor = ReactorControl.Auto; Say("CHECK REACTOR WIRE"); return; }
-            float feed, contain;
-            if (Reactor == ReactorControl.Manual) { feed = ManualFission; contain = ManualTurbine; }
-            else SingularityLink(rb, dt, out feed, out contain);
-            SendReactor(feed, contain);
-            return;
+            ReactorBase rb = u.Device;
+            if (rb == null || rb.Item.Removed) continue;
+            ReactorWarnings(u);
+            if (u.Control == ReactorControl.Auto) continue;
+            if (!u.Wired) { u.Control = ReactorControl.Auto; Say("CHECK REACTOR WIRE"); continue; }
+            float rate, output;
+            if (u.Control == ReactorControl.Manual) { rate = u.ManualRate; output = u.ManualOutput; }
+            else if (Reactors.IsSingularity(rb)) SingularityLink(u, dt, out rate, out output);
+            else if (rb is Reactor r) NuclearLink(r, out rate, out output);
+            else continue;
+            SendReactor(u, rate, output);
         }
-        if (rb is not Reactor r) return;
-        if (Reactor == ReactorControl.Link && !ReactorWired) { Reactor = ReactorControl.Auto; Say("CHECK REACTOR WIRE"); return; }
-        float fission, turbine;
-        if (Reactor == ReactorControl.Manual) { fission = ManualFission; turbine = ManualTurbine; }
-        else
-        {
-            // The steady point, worked out from the game's reactor: the turbine at the output the load needs (the game's own
-            // CorrectTurbineOutput), and the fission rate that holds the temperature there. The temperature settles at
-            // heat - turbine, heat = 2 x fission x fuel / 100. Aiming at 45 (the optimal band is 40-60) takes less fission, so less
-            // fuel, than the game's automatic control, which keeps fission mid-range.
-            const float Aim = 45f;
-            turbine = MathHelper.Clamp(r.CorrectTurbineOutput, 0f, 100f);
-            float fuel = Vanilla.ReactorFuel(r);
-            fission = fuel < 1f ? 0f : (Aim + turbine) * 50f / fuel;
-            fission += MathHelper.Clamp((Aim - r.Temperature) * 0.3f, -8f, 8f);  // a small pull back to the aim
-            fission = MathHelper.Clamp(fission, 0f, 100f);
-        }
-        SendReactor(fission, turbine);
+    }
+
+    // The steady point, worked out from the game's reactor: the turbine at the output the load needs (the game's own
+    // CorrectTurbineOutput), and the fission rate that holds the temperature there. The temperature settles at heat - turbine,
+    // heat = 2 x fission x fuel / 100. Aiming at 45 (the optimal band is 40-60) takes less fission, so less fuel, than the game's
+    // automatic control, which keeps fission mid-range.
+    private static void NuclearLink(Reactor r, out float fission, out float turbine)
+    {
+        const float Aim = 45f;
+        turbine = MathHelper.Clamp(r.CorrectTurbineOutput, 0f, 100f);
+        float fuel = Vanilla.ReactorFuel(r);
+        fission = fuel < 1f ? 0f : (Aim + turbine) * 50f / fuel;
+        fission += MathHelper.Clamp((Aim - r.Temperature) * 0.3f, -8f, 8f);  // a small pull back to the aim
+        fission = MathHelper.Clamp(fission, 0f, 100f);
     }
 
     // The singularity's steady point. For each containment from 20 %: the strength the load needs (8 % over, the singularity
@@ -423,10 +437,9 @@ public sealed class Brain : IDisposable
     // (a player's work at the reactor, or the DLC's AUTO): measured from what the reactor shows. The feeding is trimmed on the
     // strength it gives. Near the limit, or the escape timer running: full containment and less feeding, as the DLC's AUTO does.
     // Checked against the DLC's formulas in a simulation: no escape from 15 to 90 % load, match error 0.05 to 0.8.
-    private float singTrim;
-    private bool wasEscaping, wasCritical;
-    private void SingularityLink(ReactorBase r, float dt, out float feed, out float contain)
+    private static void SingularityLink(ReactorUnit u, float dt, out float feed, out float contain)
     {
+        ReactorBase r = u.Device;
         float max = Math.Max(1f, r.MaxPowerOutput);
         float strength = Reactors.Strength(r);
         float inst = Reactors.Instability(r) / 100f, limit = Reactors.EscapeLimit(r) / 100f;
@@ -446,13 +459,13 @@ public sealed class Brain : IDisposable
             if (power > bestPower + 0.0001f || enough) { bestPower = power; contain = c; want = sc; }
             if (enough) break;
         }
-        singTrim = strength < 1f ? 0f : Math.Clamp(singTrim + (want - strength) / Reactors.StrengthGain(contain) * 0.05f * dt, -15f, 15f);
-        feed = want / Reactors.StrengthGain(contain) + singTrim;
+        u.Trim = strength < 1f ? 0f : Math.Clamp(u.Trim + (want - strength) / Reactors.StrengthGain(contain) * 0.05f * dt, -15f, 15f);
+        feed = want / Reactors.StrengthGain(contain) + u.Trim;
         if (inst > limit * 0.9f || timer > 0.5f || Reactors.Escaping(r))
         {
             contain = cMax;
             feed = Math.Min(feed, Reactors.Rate(r) - 10f);
-            singTrim = Math.Min(singTrim, 0f);
+            u.Trim = Math.Min(u.Trim, 0f);
         }
         if (strength > sMax + 5f) feed = Math.Min(feed, Reactors.Rate(r) - 5f);
         feed = Math.Clamp(feed, 0f, 100f);
@@ -460,32 +473,45 @@ public sealed class Brain : IDisposable
     }
 
     // The singularity reactor's warnings, in any control mode: once each time they come on.
-    private void ReactorWarnings(ReactorBase r)
+    private void ReactorWarnings(ReactorUnit u)
     {
-        if (!Reactors.IsSingularity(r)) return;
-        bool escaping = Reactors.Escaping(r), critical = Reactors.Critical(r);
-        if (escaping && !wasEscaping) Say("SINGULARITY ESCAPING");
-        else if (critical && !wasCritical) Say("REACTOR CRITICAL");
-        wasEscaping = escaping;
-        wasCritical = critical;
+        if (!Reactors.IsSingularity(u.Device)) return;
+        bool escaping = Reactors.Escaping(u.Device), critical = Reactors.Critical(u.Device);
+        if (escaping && !u.WasEscaping) Say("SINGULARITY ESCAPING");
+        else if (critical && !u.WasCritical) Say("REACTOR CRITICAL");
+        u.WasEscaping = escaping;
+        u.WasCritical = critical;
     }
 
-    // Reactor signals hold for 1 s: sent again on each steering tick too.
-    public void SendReactor(float fission, float turbine)
+    // Reactor signals hold for 1 s: sent again on each steering tick too. Each reactor on the outputs wired to it.
+    public void SendReactor(ReactorUnit u, float rate, float output)
     {
-        Link.Item.SendSignal(Sig.Of(fission.ToString("0.0", CultureInfo.InvariantCulture)), "fission_out");
-        Link.Item.SendSignal(Sig.Of(turbine.ToString("0.0", CultureInfo.InvariantCulture)), "turbine_out");
-        lastFission = fission;
-        lastTurbine = turbine;
+        if (u.RateOut != null) Link.Item.SendSignal(Sig.Of(rate.ToString("0.0", CultureInfo.InvariantCulture)), u.RateOut);
+        if (u.OutputOut != null) Link.Item.SendSignal(Sig.Of(output.ToString("0.0", CultureInfo.InvariantCulture)), u.OutputOut);
+        u.LastRate = rate;
+        u.LastOutput = output;
+        u.Sent = true;
     }
-    private float lastFission, lastTurbine;
+
+    // A/THR: the reactors' own automatic control on all of them, or off on all.
+    public void ToggleAthr()
+    {
+        bool auto = !ReactorUnits.Any(u => u.Device.AutoTemp || u.Control == ReactorControl.Link);
+        foreach (ReactorUnit u in ReactorUnits)
+        {
+            u.Control = ReactorControl.Auto;
+            Vanilla.ReactorAuto(u.Device, auto);
+        }
+    }
 
     // ---------------------------------------------------------------- what everyone sees
 
     private void Publish()
     {
         // between two reactor ticks the signals must not lapse (they hold 1 s)
-        if (Reactor != ReactorControl.Auto && Link.Working && ReactorDevice != null) SendReactor(lastFission, lastTurbine);
+        if (Link.Working)
+            foreach (ReactorUnit u in ReactorUnits)
+                if (u.Control != ReactorControl.Auto && u.Wired && u.Sent) SendReactor(u, u.LastRate, u.LastOutput);
         bool linked = PilotCharacter != null || Ap || HasOperator;  // someone flies it, or the AP does
         var lamp = !Link.Working || !linked ? McduLink.LampState.Dark : Ap ? McduLink.LampState.Engaged : McduLink.LampState.Linked;
         string[] lines;
@@ -565,7 +591,7 @@ public sealed class Brain : IDisposable
         byte lamps = 0, flash = 0;
         if (Ap) lamps |= FcuLamp.Ap1;
         if (Steering is { AutoPilot: true, MaintainPos: true }) lamps |= FcuLamp.Ap2;
-        if (ReactorDevice is { } r && r.PowerOn && (r.AutoTemp || Reactor == ReactorControl.Link)) lamps |= FcuLamp.Athr;
+        if (ReactorUnits.Any(u => u.Device.PowerOn && (u.Device.AutoTemp || u.Control == ReactorControl.Link))) lamps |= FcuLamp.Athr;
         if (Vanilla.SonarActive(sonar)) lamps |= FcuLamp.Loc;
         if (Exped) lamps |= FcuLamp.Exped;
         if (Sub.DockedTo.Any()) lamps |= FcuLamp.Appr;

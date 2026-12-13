@@ -14,5 +14,7 @@
   <connection.links.dockout>dock_out</connection.links.dockout>
   <connection.links.fissionout>fission_out</connection.links.fissionout>
   <connection.links.turbineout>turbine_out</connection.links.turbineout>
+  <connection.links.feedingout>feeding_out</connection.links.feedingout>
+  <connection.links.containmentout>containment_out</connection.links.containmentout>
   <connection.links.dataout>data_out</connection.links.dataout>
 </infotexts>

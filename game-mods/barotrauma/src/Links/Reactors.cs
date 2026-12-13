@@ -83,3 +83,20 @@ public static class Reactors
         catch (Exception) { return null; }
     }
 }
+
+// One of the sub's reactors as the MCDU Link controls it: LINK, AUTO or MANUAL, and the Link's outputs wired to it
+// (fission_out / turbine_out, or feeding_out / containment_out for a singularity reactor).
+public sealed class ReactorUnit
+{
+    public readonly ReactorBase Device;
+    public ReactorControl Control = ReactorControl.Auto;
+    public float ManualRate = 50, ManualOutput = 50;
+    public float LastRate, LastOutput, Trim;
+    public bool Sent, WasEscaping, WasCritical;
+    public string RateOut, OutputOut;  // null: not wired
+
+    public ReactorUnit(ReactorBase device) => Device = device;
+
+    public bool Wired => RateOut != null && OutputOut != null;
+    public bool Singularity => Reactors.IsSingularity(Device);
+}
