@@ -132,11 +132,19 @@ public sealed class Brain : IDisposable
         else if (now == PowerState.Low) Say("LINK POWER LOW");
     }
 
-    public void PilotGone(string why)
+    // The remote's pilot gone (remote off, out of range): the AP flies on, as the nav terminal's own does when its user walks away.
+    public void PilotGone(string why) => Say(why);
+
+    // Players at one of the Link's devices (the MCDU Link, its FCU Link or TCAS unit selected): they work it as the pilot does.
+    public bool IsOperator(Character c)
     {
-        if (Ap) Disengage(why, stop: true);
-        else Say(why);
+        if (c == null || c.IsDead) return false;
+        Item a = c.SelectedItem, s = c.SelectedSecondaryItem;
+        bool At(Item i) => i != null && (a == i || s == i);
+        return At(Link.Item) || At(Link.Fcu?.Item) || At(Link.Tcas?.Item);
     }
+
+    public bool HasOperator => Character.CharacterList.Any(IsOperator);
 
     // ---------------------------------------------------------------- engage / disengage
 
@@ -262,7 +270,7 @@ public sealed class Brain : IDisposable
             Link.Item.SendSignal(Sig.Of("0,0"), "helm_out");
         }
         if (!Ap) return;
-        if (!Link.Working || PilotCharacter == null) { Disengage(Link.Working ? "AP OFF" : "MCDU LINK NO POWER", stop: true); return; }
+        if (!Link.Working) { Disengage("MCDU LINK NO POWER", stop: true); return; }
         if (!HelmWired || Steering == null) { Disengage("CHECK HELM WIRE", stop: false); return; }
         // a hand on the terminal, or the game's autopilot: the Link AP lets go at once (silently, as a takeover)
         if (heldByGame)
@@ -411,7 +419,7 @@ public sealed class Brain : IDisposable
     {
         // between two reactor ticks the signals must not lapse (they hold 1 s)
         if (Reactor != ReactorControl.Auto && Link.Working && ReactorDevice != null) SendReactor(lastFission, lastTurbine);
-        bool linked = PilotCharacter != null;
+        bool linked = PilotCharacter != null || Ap || HasOperator;  // someone flies it, or the AP does
         var lamp = !Link.Working || !linked ? McduLink.LampState.Dark : Ap ? McduLink.LampState.Engaged : McduLink.LampState.Linked;
         string[] lines;
         FcuView strip;

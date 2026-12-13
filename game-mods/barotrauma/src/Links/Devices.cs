@@ -165,7 +165,7 @@ public sealed partial class McduLink : LinkDevice
     {
         if (!Installed)  // taken off the wall: its autopilot stops
         {
-            if (Brain != null) { Brain.PilotGone("AP OFF"); Brain.Dispose(); Brain = null; }
+            if (Brain != null) { Brain.Disengage("AP OFF", stop: true); Brain.Dispose(); Brain = null; }
             return;
         }
         Brain ??= new Brain(this);

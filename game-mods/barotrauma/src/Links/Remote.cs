@@ -107,7 +107,7 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
         Status = why;
         Bound = 0;
         DrawUnits = 0;
-        m?.Brain?.PilotGone("AP OFF");
+        m?.Brain?.PilotGone(why == RemoteStatus.Off ? "REMOTE OFF" : "");
         Sync();
     }
 

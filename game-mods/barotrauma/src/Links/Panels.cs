@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kyr4l
-// The in-game MCDU, FCU and TCAS panels, for players without the hardware: shown while you hold a Link remote that is on, the FCU and
-// TCAS panels only when an FCU Link or TCAS unit is wired to the MCDU Link. They show the same pages and send the same keys as the
+// The in-game MCDU, FCU and TCAS panels, for players without the hardware: all of them while you hold a Link remote that is on (the
+// FCU and TCAS panels only when an FCU Link or TCAS unit is wired to the MCDU Link), or the one of the device you are at (a click on
+// the MCDU Link opens the MCDU, on the FCU Link the FCU, on the TCAS unit the TCAS). They show the same pages and send the same keys as the
 // real MCDU and FCU (the server part makes the pages). With the companion connected they stay hidden, unless the mod setting
 // "Panels with companion" shows them anyway; then the MCDU keys go through the companion's pages, so both show the same page.
 #if CLIENT
@@ -30,13 +31,15 @@ internal static class Panels
     private static Point builtFor;
     private static float u = 1f;
 
-    private static LinkRemote remote;
-    private static double shownAt = -10, rowsAt = -100, askedAt = -100;
+    private static McduLink link;        // the Link the panels show (null: an FCU Link or TCAS unit wired to none)
+    private static TcasUnit tcasUnit;
+    private static double mcduAt = -10, fcuAt = -10, tcasAt = -10, rowsAt = -100, askedAt = -100;
+    private static double mcduAdded = -1, fcuAdded = -1, tcasAdded = -1;  // a panel joins the GUI once a frame
     private static bool driving;          // the panel picks the page the server sends (no companion)
     private static string page = "fpln", rows = "";
     private static Submarine roundSub;
     private static bool step1000 = true;  // the ALT switch as the panel last set it
-    private static bool fcuShown, tcasShown;
+    private static bool Recent(double at) => Timing.TotalTime - at < 0.2;
 
     static Panels() => Rows.OnReceived += OnRows;
 
@@ -49,23 +52,53 @@ internal static class Panels
 
     private static bool Hidden => ApiActive() && !ShowWithApi();
 
-    // From the remote, each frame it is held: the panels join the GUI.
+    // From the remote, each frame it is held: all the panels join the GUI.
     public static void Add(LinkRemote r, int order)
     {
-        if (Hidden || !r.On || r.Mcdu is not { } link) return;
-        remote = r;
-        shownAt = Timing.TotalTime;
+        if (Hidden || !r.On || r.Mcdu is not { } m) return;
+        Show(m, true, m.Fcu != null, m.Tcas, order);
+    }
+
+    // From a Link device, each frame a player is at it: its own panel.
+    public static void Add(LinkDevice d, int order)
+    {
+        if (Hidden || !d.Installed) return;
+        switch (d)
+        {
+            case McduLink m: Show(m, true, false, null, order); break;
+            case FcuLink f: Show(LinkOf(f), false, true, null, order); break;
+            case TcasUnit t: Show(LinkOf(t), false, false, t, order); break;
+        }
+    }
+
+    // The MCDU Link an FCU Link or TCAS unit is wired to (looked up again every 2 s: the item list is long).
+    private static LinkDevice cachedFor;
+    private static McduLink cachedLink;
+    private static double cachedAt = -10;
+    private static McduLink LinkOf(LinkDevice d)
+    {
+        if (d != cachedFor || Timing.TotalTime - cachedAt > 2)
+        {
+            cachedFor = d;
+            cachedAt = Timing.TotalTime;
+            cachedLink = McduLink.All.FirstOrDefault(m => m.Installed && (m.Fcu == d || m.Tcas == d));
+        }
+        return cachedLink;
+    }
+
+    private static void Show(McduLink m, bool showMcdu, bool showFcu, TcasUnit t, int order)
+    {
+        double now = Timing.TotalTime;
         var screen = new Point(GameMain.GraphicsWidth, GameMain.GraphicsHeight);
         if (mcdu == null || screen != builtFor) Build(screen);
-        bool hasFcu = link.Fcu != null, hasTcas = link.Tcas != null;
-        fcuShown = hasFcu;
-        tcasShown = hasTcas;
-        if (hasFcu) RefreshFcu(link);
-        if (hasTcas) RefreshTcas(link.Tcas);
-        tcas.RectTransform.AbsoluteOffset = new Point(0, (int)((hasFcu ? 168 : 10) * u));
-        mcdu.AddToGUIUpdateList(order: order);
-        if (hasFcu) fcu.AddToGUIUpdateList(order: order);
-        if (hasTcas) tcas.AddToGUIUpdateList(order: order);
+        link = m;
+        if (showMcdu) mcduAt = now;
+        if (showFcu) { fcuAt = now; RefreshFcu(); }
+        if (t != null) { tcasUnit = t; tcasAt = now; RefreshTcas(t); }
+        tcas.RectTransform.AbsoluteOffset = new Point(0, (int)((Recent(fcuAt) ? 168 : 10) * u));
+        if (showMcdu && mcduAdded != now) { mcduAdded = now; mcdu.AddToGUIUpdateList(order: order); }
+        if (showFcu && fcuAdded != now) { fcuAdded = now; fcu.AddToGUIUpdateList(order: order); }
+        if (t != null && tcasAdded != now) { tcasAdded = now; tcas.AddToGUIUpdateList(order: order); }
     }
 
     // Each frame (the plugin's update): tells the server which page to send while the panel shows, and stops it afterwards.
@@ -73,7 +106,7 @@ internal static class Panels
     {
         double now = Timing.TotalTime;
         if (Submarine.MainSub != roundSub) { roundSub = Submarine.MainSub; driving = false; rows = ""; }  // a new round: ask again
-        bool want = now - shownAt < 0.5 && !ApiActive() && GameMain.GameSession?.IsRunning == true;
+        bool want = now - mcduAt < 0.5 && !ApiActive() && GameMain.GameSession?.IsRunning == true;
         if (want && !driving) { driving = true; Ask(); }
         else if (!want && driving)
         {
@@ -89,7 +122,7 @@ internal static class Panels
         Net.View(page);
     }
 
-    // A click on a panel must not also use the held remote (that would switch it off): the game blocks item use only over the
+    // A click on a panel must not also use the held remote (that would switch it off), nor the device: the game blocks item use only over the
     // inventory. Cleared right after the game reads the local player's keys, so neither this game nor the server sees it.
     public static void Patch(Harmony harmony)
     {
@@ -99,9 +132,9 @@ internal static class Panels
 
     private static void AfterControl(Character __instance)
     {
-        if (Timing.TotalTime - shownAt > 0.2 || mcdu == null) return;
+        if (mcdu == null) return;
         Point m = PlayerInput.MousePosition.ToPoint();
-        bool on = mcdu.Rect.Contains(m) || (fcuShown && fcu.Rect.Contains(m)) || (tcasShown && tcas.Rect.Contains(m));
+        bool on = (Recent(mcduAt) && mcdu.Rect.Contains(m)) || (Recent(fcuAt) && fcu.Rect.Contains(m)) || (Recent(tcasAt) && tcas.Rect.Contains(m));
         if (!on) return;
         __instance.ClearInput(InputType.Use);
         __instance.ClearInput(InputType.Shoot);
@@ -210,19 +243,18 @@ internal static class Panels
             var m = modes[i];
             tcasModes[i] = Key(tcas, 156 + i * 56, 22, 52, 30, TcasUnit.ModeName(m), () =>
             {
-                if (remote?.Mcdu?.Tcas is { } t) Net.Device(t.Item, DeviceField.TcasMode, (int)m);
+                if (tcasUnit is { } t) Net.Device(t.Item, DeviceField.TcasMode, (int)m);
             });
         }
     }
 
     // ---------------------------------------------------------------- live state
 
-    private static FcuView Strip(McduLink link) =>
-        remote is { Linked: true } && link.Working && link.Fcu is { Working: true } ? link.Strip : FcuView.Dashes;
+    private static FcuView Strip() => link is { Working: true, Fcu: { Working: true } } ? link.Strip : FcuView.Dashes;
 
-    private static void RefreshFcu(McduLink link)
+    private static void RefreshFcu()
     {
-        FcuView v = Strip(link);
+        FcuView v = Strip();
         bool blink = Timing.TotalTime % 1.0 < 0.5;
         byte[] bits = { FcuLamp.Ap1, FcuLamp.Ap2, FcuLamp.Athr, FcuLamp.Loc, FcuLamp.Exped, FcuLamp.Appr };
         for (int i = 0; i < bits.Length; i++)
@@ -291,8 +323,8 @@ internal static class Panels
     {
         GUI.DrawRectangle(sb, rect, Back, isFilled: true);
         GUIFont font = Mono;
-        if (font?.Value == null || remote?.Mcdu is not { } link) return;
-        FcuView v = Strip(link);
+        if (font?.Value == null) return;
+        FcuView v = Strip();
         string value = idx switch { 0 => v.Spd, 1 => v.Hdg, 2 => v.Alt, _ => (v.Sign ?? "") + v.Vs };
         GUIStyle.SmallFont.DrawString(sb, name, new Vector2(rect.X + 4, rect.Y + 2), Grey);
         float scale = rect.Height * 0.62f / Math.Max(font.LineHeight, 1);
@@ -302,7 +334,7 @@ internal static class Panels
 
     private static void DrawKnob(SpriteBatch sb, Rectangle rect, int idx)
     {
-        if (remote?.Mcdu is not { } link || !remote.Linked || !link.Working || link.Fcu is not { Working: true }) return;
+        if (link is not { Working: true, Fcu: { Working: true } }) return;
         string text = new Fma(link.Fma).Knob(idx);
         if (text == "") return;
         GUIFont font = GUIStyle.SmallFont;
@@ -314,7 +346,7 @@ internal static class Panels
     private static void DrawTcas(SpriteBatch sb, Rectangle rect)
     {
         GUI.DrawRectangle(sb, rect, Back, isFilled: true);
-        if (remote?.Mcdu?.Tcas is not { } t) return;
+        if (tcasUnit is not { } t) return;
         GUIFont font = GUIStyle.SmallFont;
         bool on = t.Working;
         font.DrawString(sb, "TCAS", new Vector2(rect.X + 6 * u, rect.Y + 4 * u), Grey);
@@ -322,6 +354,16 @@ internal static class Panels
         font.DrawString(sb, state, new Vector2(rect.X + 56 * u, rect.Y + 4 * u), colour);
         string info = !on ? "--" : t.Contacts == 0 ? "NO TFC" : t.NearestM >= 0 ? $"TFC {t.Contacts} · {t.NearestM} M" : $"TFC {t.Contacts}";
         font.DrawString(sb, info, new Vector2(rect.X + 6 * u, rect.Bottom - font.LineHeight - 4 * u), on ? Paint.White : Grey);
+    }
+}
+
+public abstract partial class LinkDevice
+{
+    // Open at the device (its window shows): its in-game panel too.
+    public override void AddToGUIUpdateList(int order = 0)
+    {
+        base.AddToGUIUpdateList(order);
+        if (Character.Controlled is { } c && (c.SelectedItem == item || c.SelectedSecondaryItem == item)) Panels.Add(this, order);
     }
 }
 

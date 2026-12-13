@@ -81,14 +81,17 @@ Built at a fabricator or bought at outposts. Attach them to a wall with a wrench
   stays off.
 - **Device windows:** anyone aboard can open them. The MCDU Link and FCU Link windows have Power OFF / ON. The TCAS unit
   window has its mode: OFF, TA or TA/RA.
-- **MCDU Link lamp:** dark means nobody is linked. White means linked with the autopilot off. Green means the autopilot is
+- **At the device, no remote needed:** clicking the MCDU Link also opens the MCDU panel, the FCU Link the FCU panel, the TCAS
+  unit the TCAS panel. While you are at one of them you work the Link as the remote's pilot does. The autopilot keeps flying
+  when you walk away (as the nav terminal's own does), until someone turns it off.
+- **MCDU Link lamp:** dark means nobody flies it. White means a pilot or a player at a device, autopilot off. Green means the autopilot is
   engaged.
 
 ### Link remote
 
 - **Use** turns the remote on or off. It needs a battery cell; a fulgurium cell lasts twice as long.
-- **Pilot:** while it's on, you are the sub's pilot and your MCDU and FCU drive the MCDU Link. One pilot per sub; a second
-  remote shows LINK NOT ALLOWED.
+- **Pilot:** while it's on, you are the sub's pilot and your MCDU and FCU drive the MCDU Link from anywhere in range. One pilot
+  per sub; a second remote shows LINK NOT ALLOWED. Turning it off or losing the link leaves the autopilot flying.
 - **In-game panels:** while you hold it switched on, an MCDU panel (left), plus FCU and TCAS panels (top) when an FCU Link or
   TCAS unit is wired to the MCDU Link. Click the keys: they do what the real ones do. In-game, DATA opens SURV, and pressing it
   again opens WAYPOINTS. With the companion connected the panels stay hidden (setting: **Panels with companion**).
@@ -122,7 +125,7 @@ Steering by hand or with the game's own autopilot also disengages the Link autop
 - **REACTOR:** L5 LINK (the autopilot sets the reactor), L6 AUTO (the reactor's own automatic control), R6 MANUAL (L2 / R2 set
   fission and turbine). R5 is power, pressed twice to turn the reactor off.
 
-Edits need the pilot's remote. Anyone with the mod can look at the pages.
+Edits need the pilot's remote, or being at one of the Link's devices. Anyone with the mod can look at the pages.
 
 ## FCU
 

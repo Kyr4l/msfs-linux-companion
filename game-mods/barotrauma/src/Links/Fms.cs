@@ -52,22 +52,23 @@ public static class Fms
         return v;
     }
 
-    // The brain this player's MCDU talks to: the sub their remote flies, or the one they are aboard.
+    // The brain this player's MCDU talks to: the Link whose device they are at, the sub their remote flies, or the one they are aboard.
     private static Brain BrainOf(Character c)
     {
         if (c == null) return null;
+        foreach (McduLink m in McduLink.All) if (m.Brain is { } at && at.IsOperator(c)) return at;
         if (LinkRemote.Of(c) is { Linked: true } r && r.Mcdu?.Brain is { } b) return b;
         return McduLink.Of(c.Submarine)?.Brain;
     }
 
-    private static bool IsPilot(Character c, Brain b) => c != null && b != null && b.PilotCharacter == c;
+    private static bool IsPilot(Character c, Brain b) => c != null && b != null && (b.PilotCharacter == c || b.IsOperator(c));
 
     // Why this player can't change anything, or null.
     private static string NotPilot(Character c, Brain b)
     {
         if (b == null) return "MCDU LINK NOT AVAIL";
         if (IsPilot(c, b)) return b.Link.Working ? null : "MCDU LINK NO POWER";
-        return b.PilotCharacter != null ? "LINK NOT ALLOWED" : "REMOTE OFF";
+        return b.PilotCharacter != null ? "LINK NOT ALLOWED" : "NOT AT LINK";
     }
 
     public static void OnKey(Sender s, string k)
