@@ -334,12 +334,12 @@ public static class Fms
             case (true, 2): b.WrecksDock = !b.WrecksDock; break;
             case (false, 2): b.DockPort = Ports[(Array.IndexOf(Ports, b.DockPort) + 1) % Ports.Length]; break;
             case (true, 3):
-            case (false, 3):
+            case (true, 4):
                 if (!int.TryParse(v.Scratch.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pct) || pct < 10 || pct > 100) { v.Msg = "ENTRY OUT OF RANGE"; return; }
                 Take(v);
-                if (left) b.SpdClosing = pct; else b.SpdNotClosing = pct;
+                if (n == 3) b.SpdClosing = pct; else b.SpdNotClosing = pct;
                 break;
-            case (true, 4): b.Reverse = !b.Reverse; if (!b.Reverse && b.SpdT < 0) b.SpdT = 0; break;
+            case (false, 3): b.Reverse = !b.Reverse; if (!b.Reverse && b.SpdT < 0) b.SpdT = 0; break;
         }
     }
 
@@ -352,10 +352,10 @@ public static class Fms
         s.Right(2, (b.HostileMode switch { Hostiles.Avoid => "AVOID", Hostiles.WarnOnly => "WARN ONLY", _ => "OFF" }) + ">", 'g');
         s.Left(3, " WRECKS").Right(3, "DOCK PORT ").Small(3);
         s.Left(4, b.WrecksDock ? "<DOCK" : "<STANDOFF", 'g').Right(4, b.DockPort + ">", 'g');
-        s.Left(5, " SPD CLOSING").Right(5, "NOT CLOSING ").Small(5);
-        s.Left(6, $"[{b.SpdClosing}]%", 'c').Right(6, $"[{b.SpdNotClosing}]%", 'c');
-        s.Left(7, " REVERSE SPD").Small(7);
-        s.Left(8, b.Reverse ? "<ON" : "<OFF", 'g');
+        s.Left(5, " SPD CLOSING").Right(5, "REVERSE ").Small(5);
+        s.Left(6, $"[{b.SpdClosing}]%", 'c').Right(6, b.Reverse ? "ON>" : "OFF>", 'g');
+        s.Left(7, " SPD NOT CLOSING").Small(7);
+        s.Left(8, $"[{b.SpdNotClosing}]%", 'c');
         if (b.Exped) s.Centre(10, "EXPED: WARN ONLY", 'a');
         return s;
     }

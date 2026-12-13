@@ -76,10 +76,18 @@ public static class Docking
 
     public enum Side { Top, Bottom, Left, Right }
 
+    // The side a port faces: the game's own direction (away from the hull its hatch opens into, or as forced in the editor); the
+    // place against the sub's centre only when the game has none (on a large station a port can sit on the far side of the centre).
     public static Side SideOf(DockingPort p, Submarine s)
     {
-        Vector2 d = p.Item.WorldPosition - s.WorldPosition;
-        return p.IsHorizontal ? (d.X >= 0 ? Side.Right : Side.Left) : (d.Y >= 0 ? Side.Top : Side.Bottom);
+        int dir = 0;
+        try { dir = p.GetDir(); } catch (Exception) { }
+        if (dir == 0)
+        {
+            Vector2 d = p.Item.WorldPosition - s.WorldPosition;
+            dir = p.IsHorizontal ? (d.X >= 0 ? 1 : -1) : (d.Y >= 0 ? 1 : -1);
+        }
+        return p.IsHorizontal ? (dir > 0 ? Side.Right : Side.Left) : (dir > 0 ? Side.Top : Side.Bottom);
     }
 
     public static string SideName(DockingPort p, Submarine s) => SideOf(p, s).ToString().ToUpperInvariant();
@@ -133,6 +141,7 @@ public sealed class FlightPlan : IDisposable
     private List<Vector2> path = new();
     private int pathIdx;
     private Vector2 stopPoint, holdPoint;
+    private double dockSentAt = -100;
     private Vector2? finalSpot;
     private (DockingPort ours, DockingPort theirs)? dockPair;
     private Vector2 wreckPosAtPlan;
@@ -215,6 +224,7 @@ public sealed class FlightPlan : IDisposable
         if (leg == null) { phase = Phase.Holding; holdPoint = b.Pos; return; }
         finalSpot = null;
         dockPair = null;
+        dockSentAt = -100;
         stopPoint = StopFor(leg);
         if (leg.Wpt.Target != null) wreckPosAtPlan = leg.Wpt.Target.WorldPosition;
         var ignore = leg.Wpt.Target != null && finalSpot.HasValue ? new[] { leg.Wpt.Target } : null;
@@ -331,9 +341,14 @@ public sealed class FlightPlan : IDisposable
         bool inRange = b.Steering is { DockingModeEnabled: true } || (pair?.ours.AnotherPortInProximity ?? false);
         if (inRange)
         {
-            // a wreck: docked at once; an outpost or a beacon: APPR blinks, the pilot presses it
-            if (To?.Wpt.Kind == WptKind.Wreck) { Fms.Dock(b); }
-            else if (b.Message != "DOCK PORT IN RANGE") b.Say("DOCK PORT IN RANGE");
+            // docked at once (wreck, outpost, beacon): one toggle, then again only if nothing happened (a second toggle while the
+            // ports pull together would undock)
+            if (Timing.TotalTime - dockSentAt > 6)
+            {
+                dockSentAt = Timing.TotalTime;
+                string why = Fms.Dock(b);
+                b.Say(why ?? "DOCKING");
+            }
             return Hold(spot);
         }
         Vector2 d = (spot - b.Pos) / Brain.U;

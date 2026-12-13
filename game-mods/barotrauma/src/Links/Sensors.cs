@@ -68,6 +68,7 @@ public sealed class Sensors
         {
             if (s == null || ours.Contains(s) || s.Info == null) continue;
             if (s.Info.Type is not (SubmarineType.Player or SubmarineType.AIControlled)) continue;
+            if (Moored(s)) continue;  // docked to an outpost, a beacon or a wreck: part of it, not traffic
             float dist = Vector2.Distance(s.WorldPosition, centre);
             if (dist > 3000f * Brain.U) continue;
             bool known = s.TeamID == sub.TeamID || Heard(s.SubBody?.Body != null ? AiTargetOf(s) : null, centre, dist) || Seen(s.WorldPosition, dist);
@@ -170,6 +171,10 @@ public sealed class Sensors
     }
 
     // ---- TCAS
+
+    private static bool Moored(Submarine s) =>
+        s.DockedTo.Any() && s.GetConnectedSubs().Any(x => x.Info?.Type is SubmarineType.Outpost or SubmarineType.OutpostModule
+            or SubmarineType.BeaconStation or SubmarineType.Wreck or SubmarineType.Ruin);
 
     private void Tcas(Submarine sub, HashSet<Submarine> ours)
     {
