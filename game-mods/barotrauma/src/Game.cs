@@ -21,7 +21,7 @@ internal static class Game
     private static DateTime cachedAt;
     private static readonly List<Item> items = new();
     public static Steering Steering { get; private set; }
-    public static Reactor Reactor { get; private set; }
+    public static ReactorBase Reactor { get; private set; }  // the game's reactor or the DLC's singularity reactor
     // The game's Sonar class is internal: its component is found by name and read through reflection (twice a second, cached members).
     // The nav terminal's sonar first: a sub can also have a sonar monitor, which nobody may be using.
     public static ItemComponent Sonar { get; private set; }
@@ -99,7 +99,7 @@ internal static class Game
         foreach (Item item in items)
         {
             Steering ??= item.GetComponent<Steering>();
-            Reactor ??= item.GetComponent<Reactor>();
+            Reactor ??= item.GetComponent<ReactorBase>();
             ItemComponent sonar = item.Components.FirstOrDefault(c => c.GetType().Name == "Sonar");
             if (sonar != null)
             {

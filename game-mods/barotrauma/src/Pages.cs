@@ -326,7 +326,7 @@ internal sealed class Pages
         Order order;
         if (id == "operatereactor")
         {
-            Reactor r = Game.Reactor;
+            ReactorBase r = Game.Reactor;
             if (r == null) return false;
             order = new Order(prefab, "powerup".ToIdentifier(), r.Item, r, giver);
         }
@@ -344,6 +344,12 @@ internal sealed class Pages
         if (GameMain.Client != null) GameMain.Client.SendChatMessage(text);
         else GameMain.GameSession?.CrewManager?.AddSinglePlayerChatMessage(Character.Controlled?.Name ?? "", text, Barotrauma.Networking.ChatMessageType.Default, Character.Controlled);
     }
+
+    private static readonly string[] OtherAmmo =
+    {
+        "chaingunammo", "flakcannonammo", "pulselaserammo",
+        "swarmlauncherammo", "torpedolauncherammo", "thalescannonammo", "cuttinglaserammo",
+    };
 
     // ---------------------------------------------------------------- templates
 
@@ -420,7 +426,7 @@ internal sealed class Pages
             .Labels(3, "WELDING", "EXTINGUISHERS").LeftRight(4, "weld", "ext", "g", "g")
             .Labels(5, "COILGUN AMMO", "RAILGUN").LeftRight(6, "coil", "rail", "g", "g")
             .Labels(7, "CHARGES", "DIVING SUITS").LeftRight(8, "depth", "suits", "g", "g")
-            .Labels(9, "BATTERY").Add(Seg(10, f: "batt")).Done());
+            .Labels(9, "BATTERY", "OTHER AMMO").LeftRight(10, "batt", "other").Done());
 
         var security = new Tpl().Title("SECURITY")
             .Labels(1, "FIRES", "LEAKS").LeftRight(2, "fire", "leak")
@@ -528,8 +534,9 @@ internal sealed class Pages
                 f["breach"] = HoleValue();
                 float o2 = Game.OxygenPercent;
                 f["o2"] = V(Pct(o2), Hp(o2));
-                Reactor r = Game.Reactor;
-                f["reactor"] = r == null ? V("NONE", "grey") : !r.PowerOn ? V("OFF", "a") : V(Pct(r.FissionRate), "g");
+                ReactorBase r = Game.Reactor;
+                f["reactor"] = r == null ? V("NONE", "grey") : !r.PowerOn ? V("OFF", "a") :
+                    Reactors.IsSingularity(r) && (Reactors.Escaping(r) || Reactors.Critical(r)) ? V("WARNING", "r") : V(Pct(Reactors.Rate(r)), "g");
                 float batt = Game.BatteryPercent;
                 f["batt"] = batt < 0 ? V("NONE", "grey") : V(Pct(batt), Hp(batt));
                 var flood = Game.Flooded(1);
@@ -568,13 +575,16 @@ internal sealed class Pages
             {
                 if (!round) break;
                 JsonNode N(int n, int low) => V(n.ToString(CultureInfo.InvariantCulture), n <= low ? "a" : "g");
-                f["rods"] = N(Game.Count(i => Game.Is(i, "fuelrod")), 1);
+                f["rods"] = N(Game.Count(i => Game.Is(i, "fuelrod") || Game.Tagged(i, "reactorfuel")), 1);
                 f["o2"] = N(Game.Count(i => Game.Is(i, "oxygentank") || Game.Is(i, "oxygenitetank")), 2);
                 f["weld"] = N(Game.Count(i => Game.Is(i, "weldingfueltank")), 1);
                 f["ext"] = N(Game.Count(i => Game.Is(i, "extinguisher")), 1);
                 f["coil"] = N(Game.Count(i => Game.Tagged(i, "coilgunammo")), 1);
                 f["rail"] = N(Game.Count(i => Game.Tagged(i, "railgunammo")), 1);
                 f["depth"] = N(Game.Count(i => Game.Is(i, "depthcharge")), 0);
+                // the other turrets' ammo: chaingun, flak cannon, pulse laser, and the Home & Harbor DLC's swarm launcher, torpedo
+                // launcher, Thales cannon and cutting laser
+                f["other"] = N(Game.Count(i => OtherAmmo.Any(t => Game.Tagged(i, t))), 0);
                 f["suits"] = N(Game.Count(i => Game.Tagged(i, "deepdiving")), 1);
                 float batt = Game.BatteryPercent;
                 f["batt"] = batt < 0 ? V("NONE", "grey") : V(Pct(batt), Hp(batt));

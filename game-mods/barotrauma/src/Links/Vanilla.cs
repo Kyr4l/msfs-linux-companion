@@ -74,13 +74,13 @@ public static class Vanilla
         return null;
     }
 
-    public static void ReactorAuto(Reactor r, bool auto)
+    public static void ReactorAuto(ReactorBase r, bool auto)
     {
         r.AutoTemp = auto;
         Changed(r);
     }
 
-    public static void ReactorPower(Reactor r, bool on)
+    public static void ReactorPower(ReactorBase r, bool on)
     {
         r.PowerOn = on;
         if (!on) r.AutoTemp = false;

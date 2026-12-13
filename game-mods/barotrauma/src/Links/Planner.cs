@@ -63,6 +63,12 @@ public sealed class Planner : IDisposable
 
     public Grid LastGrid { get; private set; }
     public (int dx, int dy)[] LastFootprint { get; private set; }
+    private SpaceCache lastSpace;
+    // Kept for the next search on the same grid (the dashed path's planner, which plans again every few seconds): A*'s arrays and
+    // what the grid already knows of the hull's room.
+    public bool KeepBuffers { get; init; }
+    private float[] costBuf;
+    private int[] fromBuf;
 
     // Starts a plan from the sub to the goal. Returns false while another one runs.
     public bool Start(Submarine sub, Vector2 goal, IEnumerable<Submarine> ignore = null)
@@ -127,6 +133,18 @@ public sealed class Planner : IDisposable
         return true;
     }
 
+    // Plans again on the last grid (the rock as it was then): only the search runs. False while another job runs or with no grid yet.
+    public bool StartOnLastGrid(Vector2 start, Vector2 goal)
+    {
+        Grid grid = LastGrid;
+        SpaceCache space = lastSpace;
+        if (Busy || grid == null || space == null) return false;
+        cancel = new CancellationTokenSource();
+        var token = cancel.Token;
+        job = Task.Run(() => Search(grid, space, start, goal, token), token);
+        return true;
+    }
+
     public bool TryTake(out Result result)
     {
         result = null;
@@ -140,6 +158,11 @@ public sealed class Planner : IDisposable
     {
         try { cancel?.Cancel(); } catch { }
         job = null;
+        LastGrid = null;
+        LastFootprint = null;
+        lastSpace = null;
+        costBuf = null;
+        fromBuf = null;
     }
 
     // ---------------------------------------------------------------- background thread
@@ -178,10 +201,17 @@ public sealed class Planner : IDisposable
         grid.Dist = Chamfer(grid);
         grid.Outline = Outline(ownHull, grid.C);
         var foot = Footprint(ownHull, grid.C, Margin);
+        var space = new SpaceCache(grid, foot);
         LastGrid = grid;
         LastFootprint = foot;
+        lastSpace = space;
+        costBuf = null;
+        fromBuf = null;
+        return Search(grid, space, start, goal, token);
+    }
 
-        var space = new SpaceCache(grid, foot);
+    private Result Search(Grid grid, SpaceCache space, Vector2 start, Vector2 goal, CancellationToken token)
+    {
         var s = grid.CellOf(start);
         var g = grid.CellOf(goal);
         var result = new Result();
@@ -199,6 +229,7 @@ public sealed class Planner : IDisposable
             else g = near.Value;
         }
         var cells = AStar(space, s, g, token, out bool found);
+        if (!KeepBuffers) { costBuf = null; fromBuf = null; }
         if (!found) reached = false;
         if (cells.Count == 0) return new Result { Problem = "WPT NOT REACHABLE" };
         // straighten: a straight line replaces a stretch of A*'s cells when it passes no closer to the rock than they do (at most
@@ -286,13 +317,14 @@ public sealed class Planner : IDisposable
         }
     }
 
-    private static List<(int x, int y)> AStar(SpaceCache space, (int x, int y) s, (int x, int y) g, CancellationToken token, out bool found)
+    private List<(int x, int y)> AStar(SpaceCache space, (int x, int y) s, (int x, int y) g, CancellationToken token, out bool found)
     {
         found = false;
         int w = space.W, total = space.W * space.H;
         var open = new PriorityQueue<(int x, int y), float>();
-        var cost = new float[total];
-        var from = new int[total];
+        if (costBuf == null || costBuf.Length != total) { costBuf = new float[total]; fromBuf = new int[total]; }
+        float[] cost = costBuf;
+        int[] from = fromBuf;
         Array.Fill(cost, float.MaxValue);
         Array.Fill(from, -1);
         cost[s.y * w + s.x] = 0;

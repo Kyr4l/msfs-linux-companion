@@ -178,16 +178,19 @@ public sealed partial class McduLink : LinkDevice
     }
 
     // Set by the brain once a second.
-    // The F-PLN for the nav terminal's display: the path left (empty unless NAV flies it) and the active waypoint.
+    // The F-PLN for the nav terminal's display: the path (what is left of the one NAV flies, or the dashed one NAV would fly from
+    // here: RouteFlown false) and the active waypoint.
     public List<Vector2> Route { get; private set; } = new();
+    public bool RouteFlown { get; private set; }
     public Vector2? Target { get; private set; }
     // The modes, Airbus FMA style: "speed|vertical|lateral|armed|AP" (Brain.Fma); empty while the link is down.
     public string Fma { get; private set; } = "";
 
-    public void Show(string[] lines, LampState lamp, FcuView strip, ushort pilot, List<Vector2> route, Vector2? target, string fma)
+    public void Show(string[] lines, LampState lamp, FcuView strip, ushort pilot, List<Vector2> route, Vector2? target, string fma, bool flown)
     {
         Fma = fma ?? "";
         Route = route ?? new List<Vector2>();
+        RouteFlown = flown;
         Target = target;
         for (int i = 0; i < Lines; i++) Screen[i] = i < lines.Length ? Text.Fit(lines[i] ?? "", LineWidth) : "";
         Lamp = lamp;
@@ -197,7 +200,7 @@ public sealed partial class McduLink : LinkDevice
 
     protected override string StateKey() =>
         string.Join("|", Screen) + "|" + (int)Lamp + "|" + Strip.Key + "|" + PilotId + "|" +
-        string.Join(";", Route.Select(p => $"{(int)p.X}:{(int)p.Y}")) + "|" + (Target is { } t ? $"{(int)t.X}:{(int)t.Y}" : "") + "|" + Fma;
+        (RouteFlown ? "F" : "D") + string.Join(";", Route.Select(p => $"{(int)p.X}:{(int)p.Y}")) + "|" + (Target is { } t ? $"{(int)t.X}:{(int)t.Y}" : "") + "|" + Fma;
 
     protected override void WriteState(IWriteMessage msg)
     {
@@ -207,6 +210,7 @@ public sealed partial class McduLink : LinkDevice
         Strip.Write(msg);
         msg.WriteByte((byte)Math.Min(Route.Count, 255));
         foreach (Vector2 p in Route.Take(255)) { msg.WriteInt32((int)p.X); msg.WriteInt32((int)p.Y); }
+        msg.WriteBoolean(RouteFlown);
         msg.WriteBoolean(Target.HasValue);
         if (Target is { } t) { msg.WriteInt32((int)t.X); msg.WriteInt32((int)t.Y); }
         msg.WriteString(Fma);
@@ -222,6 +226,7 @@ public sealed partial class McduLink : LinkDevice
         var route = new List<Vector2>(n);
         for (int i = 0; i < n; i++) route.Add(new Vector2(msg.ReadInt32(), msg.ReadInt32()));
         Route = route;
+        RouteFlown = msg.ReadBoolean();
         Target = msg.ReadBoolean() ? new Vector2(msg.ReadInt32(), msg.ReadInt32()) : null;
         Fma = msg.ReadString();
     }

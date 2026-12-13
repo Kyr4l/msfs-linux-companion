@@ -38,6 +38,7 @@ To pair again, delete `~/.local/share/Daedalic Entertainment GmbH/Barotrauma/Mod
 | Retry every (s) | 30 (10–300) | time between tries |
 | Reconnect now | | tries again at once (unticks itself); console: `mcdu_reconnect` |
 | Panels with companion | off | shows the in-game panels while the companion is connected too (to debug) |
+| Dashed path grey | off | the nav terminal's dashed F-PLN path in grey instead of green (your game only) |
 | Remote range (m) | 100 (100–1000) | how far from the MCDU Link a Link remote keeps its link; the server's value, changed by players allowed to manage its settings |
 
 When the tries run out, the MCDU shows **off · Reconnect now in settings**.
@@ -54,7 +55,7 @@ When the tries run out, the MCDU shows **off · Reconnect now in settings**.
 | DATA       | INDEX     | Every page and its key. L6: SURV. Press DATA again: WAYPOINTS           |
 | F-PLN      | F-PLN     | Link: the flight plan                                                   |
 | RAD NAV    | SONAR     | Map of walls and contacts. Press again: CONTACTS list. L6 active / passive, R6 range |
-| FUEL PRED  | SUPPLIES  | Fuel rods, oxygen, welding fuel, extinguishers, ammo, diving suits      |
+| FUEL PRED  | SUPPLIES  | Fuel rods, oxygen, welding fuel, extinguishers, ammo (other turrets and DLC too), diving suits |
 | SEC F-PLN  | SECURITY  | Fires, leaks, intruders, flooded rooms                                  |
 | ATC COMM   | COMMS     | Chat and orders. Type with the letter keys, R6 sends                    |
 | AIRPORT    | OUTPOST   | Next outpost, faction, reputation                                       |
@@ -89,7 +90,8 @@ Built at a fabricator or bought at outposts. Attach them to a wall with a wrench
 
 ### Link remote
 
-- **Use** turns the remote on or off. It needs a battery cell; a fulgurium cell lasts twice as long.
+- **Use** turns the remote on or off. It needs a battery cell; a fulgurium cell lasts twice as long. Left on, it stays on
+  from one round to the next: it links again as soon as you are aboard.
 - **Pilot:** while it's on, you are the sub's pilot and your MCDU and FCU drive the MCDU Link from anywhere in range. One pilot
   per sub; a second remote shows LINK NOT ALLOWED. Turning it off or losing the link leaves the autopilot flying.
 - **In-game panels:** while you hold it switched on, an MCDU panel (left), plus FCU and TCAS panels (top) when an FCU Link or
@@ -124,6 +126,10 @@ Steering by hand or with the game's own autopilot also disengages the Link autop
   - Only passive sonar and sight reveal hostiles; active sonar does not. Avoidance passes on the side of the sub's guns.
 - **REACTOR:** L5 LINK (the autopilot sets the reactor), L6 AUTO (the reactor's own automatic control), R6 MANUAL (L2 / R2 set
   fission and turbine). R5 is power, pressed twice to turn the reactor off.
+  - **Singularity reactor** (Home & Harbor DLC): the same page with feeding and containment in place of fission and turbine,
+    the singularity's strength and instability, and SINGULARITY ESCAPING / REACTOR CRITICAL. Wire `fission_out` → `set_feedingrate`
+    and `turbine_out` → `set_containmentrate`. LINK keeps the instability a quarter under the escape limit with the least
+    feeding (fuel) that powers the load, and below the strength that damages the reactor.
 
 Edits need the pilot's remote, or being at one of the Link's devices. Anyone with the mod can look at the pages.
 
@@ -150,6 +156,10 @@ depth or V/S leaves NAV for HDG on the current track.
 **Modes on the nav terminal** (top of its display, Airbus FMA style): speed (SPD SEL / SPD MAN), vertical (ALT, OP CLB, OP DES,
 V/S, PATH, EXPED), lateral (HDG, NAV, HOLD, APPR, TCAS) and AP1 / AP2, green; armed modes cyan below (NAV while the path is
 planned or the AP is off, ALT, APPR on a leg that ends at a port); grey while the AP is off.
+
+**F-PLN path on the nav terminal:** solid green while NAV flies it. While it does not (AP off, HDG or TCAS), the path NAV would
+fly from where the sub is to the TO waypoint is dashed, as on an Airbus ND: green, or grey with the setting **Dashed path grey**.
+It is planned again after the sub moves 10 m (at most every 4 s), and not while docked to a station.
 
 | Button | Press | Lamp |
 |---|---|---|

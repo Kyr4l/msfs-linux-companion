@@ -393,7 +393,7 @@ public static class Fms
     private static void ReactorKey(View v, Brain b, Character c, bool left, int n)
     {
         if (b == null) { v.Msg = "MCDU LINK NOT AVAIL"; return; }
-        Reactor r = b.ReactorDevice;
+        ReactorBase r = b.ReactorDevice;
         if (r == null) { v.Msg = "NO REACTOR"; return; }
         if (!Need(v, b, c)) return;
         switch ((left, n))
@@ -410,8 +410,8 @@ public static class Fms
             case (false, 6):
                 if (!b.ReactorWired) { v.Msg = "CHECK REACTOR WIRE"; return; }
                 b.Reactor = ReactorControl.Manual;
-                b.ManualFission = r.FissionRate;
-                b.ManualTurbine = r.TurbineOutput;
+                b.ManualFission = Reactors.Rate(r);
+                b.ManualTurbine = Reactors.Output(r);
                 Vanilla.ReactorAuto(r, false);
                 break;
             case (true, 2):
@@ -434,10 +434,12 @@ public static class Fms
     {
         var s = new Rows.Screen();
         s.Centre(0, "REACTOR");
-        Reactor r = b.ReactorDevice;
-        if (r == null) { s.Centre(6, "NO REACTOR", 'a'); return s; }
+        ReactorBase rb = b.ReactorDevice;
+        if (rb == null) { s.Centre(6, "NO REACTOR", 'a'); return s; }
         string Kw(float x) => ((int)Math.Round(x)).ToString(CultureInfo.InvariantCulture) + "KW";
         string P(float x) => x.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+        if (Reactors.IsSingularity(rb)) return SingularityPage(s, b, rb, Kw, P);
+        if (rb is not Reactor r) { s.Centre(6, "NO REACTOR", 'a'); return s; }
         s.Left(1, " LOAD").Right(1, "OUTPUT ").Small(1);
         s.Left(2, Kw(r.Load), 'g').Right(2, Kw(r.MaxPowerOutput * r.TurbineOutput / 100f), 'g');
         s.Left(3, " FISSION").Right(3, "TURBINE ").Small(3);
@@ -448,6 +450,33 @@ public static class Fms
         s.Right(6, r.PowerOn ? "ON" : "OFF", r.PowerOn ? 'g' : 'a');
         s.Left(7, " CONTROL").Small(7);
         s.Left(8, b.Reactor switch { ReactorControl.Link => "LINK", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
+        s.Left(10, "<LINK", b.ReactorWired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
+        s.Left(12, "<AUTO").Right(12, "MANUAL>", b.ReactorWired ? 'w' : 'k');
+        return s;
+    }
+
+    // The DLC's singularity reactor: feeding and containment where fission and turbine are, the singularity's strength and
+    // instability (amber a quarter under the escape limit, red over it), its warnings.
+    private static Rows.Screen SingularityPage(Rows.Screen s, Brain b, ReactorBase r, Func<float, string> Kw, Func<float, string> P)
+    {
+        s.Left(1, " LOAD").Right(1, "OUTPUT ").Small(1);
+        s.Left(2, Kw(r.Load), 'g').Right(2, Kw(Reactors.PowerOut(r)), 'g');
+        s.Left(3, " FEEDING").Right(3, "CONTAINMENT ").Small(3);
+        char mc = b.Reactor == ReactorControl.Manual ? 'c' : 'g';
+        s.Left(4, P(Reactors.Rate(r)), mc).Right(4, P(Reactors.Output(r)), mc);
+        s.Left(5, " STRENGTH").Right(5, "INSTABILITY ").Small(5);
+        float strength = Reactors.Strength(r), dmg = Reactors.DamageStrength(r);
+        float inst = Reactors.Instability(r), limit = Reactors.EscapeLimit(r);
+        string Whole(float x) => ((int)Math.Round(x)).ToString(CultureInfo.InvariantCulture);
+        s.Left(6, Whole(strength), strength >= dmg ? 'r' : strength >= dmg - 10f ? 'a' : 'g');
+        s.Right(6, Whole(inst) + "%", inst >= limit ? 'r' : inst >= limit * 0.75f ? 'a' : 'g');
+        s.Left(7, " CONTROL").Right(7, "POWER ").Small(7);
+        s.Left(8, b.Reactor switch { ReactorControl.Link => "LINK", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
+        s.Right(8, r.PowerOn ? "ON" : "OFF", r.PowerOn ? 'g' : 'a');
+        float cMax = Reactors.MaxContainment(r);
+        if (Reactors.Escaping(r)) s.Centre(9, "SINGULARITY ESCAPING", 'r');
+        else if (Reactors.Critical(r)) s.Centre(9, "REACTOR CRITICAL", 'r');
+        else if (cMax < 99.5f) s.Left(9, " STABILIZERS MAX " + Whole(cMax) + "%", 'a').Small(9);
         s.Left(10, "<LINK", b.ReactorWired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
         s.Left(12, "<AUTO").Right(12, "MANUAL>", b.ReactorWired ? 'w' : 'k');
         return s;

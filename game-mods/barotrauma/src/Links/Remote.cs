@@ -23,6 +23,10 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
     // Past this the remote loses the link: the mod setting "Remote range (m)", the server's value.
     public static int RangeLimit => Math.Clamp(Core.Range?.Value ?? FreeRange, FreeRange, MaxRange);
 
+    // Switched on by its holder and not switched off since: saved with the item, so the next round links it again.
+    [Serialize(false, IsPropertySaveable.Yes, "Switched on by its holder.")]
+    public bool KeepOn { get; set; }
+
     public bool On { get; private set; }
     public RemoteStatus Status { get; private set; }
     public ushort Bound { get; private set; }  // the MCDU Link's item
@@ -76,28 +80,42 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
 
     private void Toggle(Character c)
     {
-        if (On) { Diag.Log($"remote {item.ID}: off"); SwitchOff(RemoteStatus.Off); return; }
+        if (On) { Diag.Log($"remote {item.ID}: off"); KeepOn = false; SwitchOff(RemoteStatus.Off); return; }
         if (c == null) { Diag.Log($"remote {item.ID}: no user"); return; }
+        KeepOn = true;
+        TryLink(c, quiet: false);
+    }
+
+    // Links to the MCDU Link of the holder's sub; quiet = the automatic try of a remote left on (a new round): no messages until it works.
+    private bool TryLink(Character c, bool quiet)
+    {
         Item battery = Battery;
         if (battery == null || battery.Condition <= 0f)
         {
+            if (quiet) return false;
             Diag.Log($"remote {item.ID}: no battery (contains {string.Join(", ", item.OwnInventory?.AllItems.Select(i => i.Prefab.Identifier.Value) ?? Array.Empty<string>())})");
-            Say(c, "NO BATT"); Status = RemoteStatus.NoBattery; Sync(); return;
+            Say(c, "NO BATT"); Status = RemoteStatus.NoBattery; Sync(); return false;
         }
         McduLink m = McduLink.Of(c.Submarine);
         if (m == null)
         {
+            if (quiet) return false;
             Diag.Log($"remote {item.ID}: no MCDU Link for sub {c.Submarine?.Info?.Name ?? "none"}; MCDU Links: " +
                 string.Join("; ", McduLink.All.Select(x => $"{x.Item.ID} sub {x.Item.Submarine?.Info?.Name ?? "none"} installed {x.Installed} inv {x.Item.ParentInventory != null}")));
-            Say(c, "NO MCDU LINK"); Status = RemoteStatus.NoLink; Sync(); return;
+            Say(c, "NO MCDU LINK"); Status = RemoteStatus.NoLink; Sync(); return false;
         }
-        if (AllOn.Any(r => r != this && r.On && r.Bound == m.Item.ID)) { Say(c, "LINK NOT ALLOWED"); Status = RemoteStatus.NotAllowed; Sync(); return; }
+        if (AllOn.Any(r => r != this && r.On && r.Bound == m.Item.ID))
+        {
+            if (quiet) return false;
+            Say(c, "LINK NOT ALLOWED"); Status = RemoteStatus.NotAllowed; Sync(); return false;
+        }
         On = true;
         Bound = m.Item.ID;
         Status = RemoteStatus.Linked;
-        Diag.Log($"remote {item.ID}: linked to MCDU Link {m.Item.ID}");
-        Say(c, "ON");
+        Diag.Log($"remote {item.ID}: linked to MCDU Link {m.Item.ID}{(quiet ? " (left on)" : "")}");
+        Say(c, quiet ? "LINKED" : "ON");
         Sync();
+        return true;
     }
 
     public void SwitchOff(RemoteStatus why)
@@ -113,7 +131,13 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
 
     private void Check(float dt)
     {
-        if (!On) { DrawUnits = 0; return; }
+        if (!On)
+        {
+            DrawUnits = 0;
+            // Left on (a new round, or put down and picked up again): link again once its holder is aboard a sub with an MCDU Link.
+            if (KeepOn && Holder is { IsDead: false } h) TryLink(h, quiet: true);
+            return;
+        }
         McduLink m = Mcdu;
         Character c = Holder;
         if (m == null || c == null || c.IsDead) { SwitchOff(RemoteStatus.Off); return; }

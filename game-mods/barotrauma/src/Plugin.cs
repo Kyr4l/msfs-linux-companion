@@ -22,7 +22,7 @@ public sealed class Plugin : IBarotraumaPlugin
     private Settings settings;
     private PortSetting port;
     private IntSetting attempts, retryEvery;
-    private BooleanSetting reconnectNow, panelsWithApi;
+    private BooleanSetting reconnectNow, panelsWithApi, dashedGrey;
     private bool inRound;
     private int lastPort;
     private Link link;
@@ -31,6 +31,10 @@ public sealed class Plugin : IBarotraumaPlugin
 
     public void Init()
     {
+        // the nav terminal's dashed F-PLN path (NAV not flying it) in grey instead of green: this player's game only, any OS
+        dashedGrey = new BooleanSetting("nav_path_grey".ToIdentifier(), false, "Dashed path grey") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        SettingsService.RegisterSetting(dashedGrey);
+        Terminal.GreyDashes = () => dashedGrey.Value;
         Core.Init();
         Hooks.RegisterHook<PluginOnPostUpdateDelegate>(OnUpdate);
         Panels.Patch(HarmonyProvider.GetHarmony());

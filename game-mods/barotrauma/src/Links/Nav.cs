@@ -156,13 +156,26 @@ public sealed class FlightPlan : IDisposable
     // Stopped: holding, planning or idle. The terminal's own autopilot holds this point then.
     public bool WantsHold => phase is Phase.Holding or Phase.Planning or Phase.Idle;
 
-    // What is left of the path being flown (world positions), at most max points, for the nav terminal's display.
-    public List<Vector2> Route(int max)
+    // NAV flies the F-PLN now (else the nav terminal shows the dashed path NAV would fly from here).
+    public bool NavFlies => b.Ap && b.Lat == Lateral.Nav;
+
+    // The path for the nav terminal's display (world positions), at most max points: what is left of the path NAV flies (flown), or
+    // the dashed one from the sub to the TO waypoint while NAV does not fly.
+    public List<Vector2> Route(int max, out bool flown)
     {
         var pts = new List<Vector2>();
-        if (phase is Phase.Flying or Phase.Final && path.Count > 0) pts.Add(b.Pos);
-        if (phase is Phase.Flying or Phase.Final)
-            for (int i = Math.Min(pathIdx, path.Count); i < path.Count; i++) pts.Add(path[i]);
+        flown = NavFlies;
+        if (flown)
+        {
+            if (phase is Phase.Flying or Phase.Final && path.Count > 0) pts.Add(b.Pos);
+            if (phase is Phase.Flying or Phase.Final)
+                for (int i = Math.Min(pathIdx, path.Count); i < path.Count; i++) pts.Add(path[i]);
+        }
+        else if (preview.Count > 1)
+        {
+            pts.Add(b.Pos);
+            for (int i = 1; i < preview.Count; i++) pts.Add(preview[i]);
+        }
         while (pts.Count > max)  // every other point, the last kept
         {
             var fewer = new List<Vector2>();
@@ -194,7 +207,8 @@ public sealed class FlightPlan : IDisposable
                 else if (b.Message == "PLEASE WAIT") b.Say("");
             }
         }
-        if (b.Lat != Lateral.Nav || !b.Ap) return;
+        UpdatePreview();
+        if (!NavFlies) return;
         // a wreck being driven away: plan again
         if (To?.Wpt.Kind == WptKind.Wreck && To.Wpt.Target != null && phase is Phase.Flying or Phase.Final &&
             Vector2.Distance(To.Wpt.Target.WorldPosition, wreckPosAtPlan) > 5f * Brain.U)
@@ -239,6 +253,16 @@ public sealed class FlightPlan : IDisposable
     // nearby (a cave's mouth, a ruin: room for divers around the hull).
     private Vector2 StopFor(Leg leg)
     {
+        Vector2 stop = Spot(leg, out var pair, out var final, quiet: false);
+        dockPair = pair;
+        finalSpot = final;
+        return stop;
+    }
+
+    private Vector2 Spot(Leg leg, out (DockingPort ours, DockingPort theirs)? dockAt, out Vector2? final, bool quiet)
+    {
+        dockAt = null;
+        final = null;
         Wpt w = leg.Wpt;
         Submarine t = w.Target;
         bool dockable = t != null && w.Kind is WptKind.Start or WptKind.End or WptKind.Beacon || (w.Kind == WptKind.Wreck && (leg.Dock ?? b.WrecksDock));
@@ -248,11 +272,11 @@ public sealed class FlightPlan : IDisposable
             if (pair != null)
             {
                 var (docked, approach) = Docking.Spots(b.Sub, pair.Value.ours, pair.Value.theirs, 20f * Brain.U);
-                dockPair = pair;
-                finalSpot = docked;
+                dockAt = pair;
+                final = docked;
                 return approach;
             }
-            if (w.Kind == WptKind.Wreck) b.Say("WRECK NO DOCK PORT");
+            if (w.Kind == WptKind.Wreck && !quiet) b.Say("WRECK NO DOCK PORT");
         }
         float off = w.Kind switch { WptKind.Beacon => 30f, WptKind.Cave => 0f, WptKind.Wreck or WptKind.Ruin => 25f, _ => 0f };
         if (t == null || off <= 0) return w.Pos;
@@ -499,7 +523,59 @@ public sealed class FlightPlan : IDisposable
 
     public bool? Fits(Vector2 centre) => planner.Fits(centre);
 
-    public void Dispose() => planner.Dispose();
+    // ---- the dashed path: what NAV would fly from where the sub is, while it does not fly (AP off, HDG, TCAS). Planned again when
+    // the sub has moved 10 m, at most every 4 s, on the grid of the first plan (only the search runs); none while docked to a station
+    // (the station would count as part of our hull).
+    private const float PreviewMoveM = 10f, PreviewEvery = 4f;
+    private readonly Planner previewPlanner = new() { KeepBuffers = true };
+    private List<Vector2> preview = new();
+    private Leg previewLeg, previewPending;
+    private Vector2 previewFrom;
+    private Vector2? previewPendingFinal;
+    private double previewAt = -100;
+    private string previewKey = "";
+
+    private void UpdatePreview()
+    {
+        Leg leg = To;
+        if (previewPlanner.TryTake(out var r))
+        {
+            if (previewPending != null && previewPending == leg)
+            {
+                preview = r.Path;
+                if (previewPendingFinal is { } f && preview.Count > 0) preview.Add(f);
+                previewLeg = leg;
+            }
+            previewPending = null;
+        }
+        if (NavFlies || leg == null || !b.Link.Working || b.Sub == null ||
+            b.Sub.DockedTo.Any(s => s.Info?.Type is not SubmarineType.Player))
+        {
+            preview.Clear();
+            previewLeg = null;
+            return;
+        }
+        if (previewPlanner.Busy || Timing.TotalTime - previewAt < PreviewEvery) return;
+        if (leg == previewLeg && Vector2.Distance(b.Pos, previewFrom) < PreviewMoveM * Brain.U) return;
+        if (leg != previewLeg) preview.Clear();  // another waypoint: the old line goes at once
+        Vector2 stop = Spot(leg, out _, out var final, quiet: true);
+        string key = (Level.Loaded?.Seed ?? "") + "|" + string.Join(",", b.Sub.GetConnectedSubs().Append(b.Sub).Select(s => s.ID).Distinct().OrderBy(i => i));
+        bool started = key == previewKey && previewPlanner.LastGrid != null
+            ? previewPlanner.StartOnLastGrid(b.Pos, stop)
+            : previewPlanner.Start(b.Sub, stop);
+        if (!started) return;
+        previewKey = key;
+        previewPending = leg;
+        previewPendingFinal = final;
+        previewFrom = b.Pos;
+        previewAt = Timing.TotalTime;
+    }
+
+    public void Dispose()
+    {
+        planner.Dispose();
+        previewPlanner.Dispose();
+    }
 
     public string PhaseText => phase switch
     {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kyr4l
-// The Link F-PLN on the nav terminal's display, drawn after the game's own: the path NAV flies (green) and the active waypoint
+// The Link F-PLN on the nav terminal's display, drawn after the game's own: the path NAV flies (green; dashed, as on an Airbus ND,
+// while NAV does not fly it: AP off, HDG or TCAS, green or grey as the mod setting "Dashed path grey" says) and the active waypoint
 // (a white diamond, at the edge when it is further than the display shows). Same scale and place as the game's hold marker. At the
 // top, the Link AP's modes as an Airbus FMA: speed, vertical, lateral, AP; active modes green, armed ones cyan under them, grey
 // while the AP is off (the modes AP1 engages in).
@@ -20,6 +21,10 @@ internal static class Terminal
     private static Steering cachedFor;
     private static McduLink cachedLink;
     private static double cachedAt = -10;
+    private const float Dash = 12f, Gap = 9f;
+
+    // The mod setting: the dashed path in grey instead of green (this player's game only).
+    public static Func<bool> GreyDashes = () => false;
 
     public static void Patch(Harmony harmony)
     {
@@ -54,11 +59,19 @@ internal static class Terminal
             Vector2 sub = link.Sub.WorldPosition;
             Vector2 Map(Vector2 w) { Vector2 v = (w - sub) * scale; v.Y = -v.Y; return v; }
 
+            bool flown = link.RouteFlown;
+            Color colour = flown || !GreyDashes() ? Route : Off;
             Vector2 prev = Vector2.Zero;
+            float along = 0f;  // the dash pattern runs on across the path's corners
             foreach (Vector2 p in link.Route)
             {
                 Vector2 next = Map(p);
-                if (Clip(prev, next, radius, out Vector2 a, out Vector2 b)) GUI.DrawLine(spriteBatch, centre + a, centre + b, Route, 0f, 2f);
+                if (Clip(prev, next, radius, out Vector2 a, out Vector2 b))
+                {
+                    if (flown) GUI.DrawLine(spriteBatch, centre + a, centre + b, colour, 0f, 2f);
+                    else DrawDashed(spriteBatch, centre + a, centre + b, colour, along + Vector2.Distance(prev, a));
+                }
+                along += Vector2.Distance(prev, next);
                 prev = next;
             }
             if (link.Target is { } t)
@@ -73,6 +86,21 @@ internal static class Terminal
             }
         }
         catch (Exception) { /* never break the game's display */ }
+    }
+
+    // A dashed line; phase = how far along the path its start is, so the dashes keep their rhythm from one segment to the next.
+    private static void DrawDashed(SpriteBatch sb, Vector2 a, Vector2 b, Color colour, float phase)
+    {
+        float len = Vector2.Distance(a, b);
+        if (len < 0.5f) return;
+        Vector2 dir = (b - a) / len;
+        float period = Dash + Gap;
+        float t = -(phase % period);
+        for (int n = 0; t < len && n < 400; t += period, n++)
+        {
+            float s0 = Math.Max(t, 0f), s1 = Math.Min(t + Dash, len);
+            if (s1 > s0 + 0.5f) GUI.DrawLine(sb, a + dir * s0, a + dir * s1, colour, 0f, 2f);
+        }
     }
 
     private static void DrawFma(SpriteBatch sb, Rectangle rect, Fma f)
