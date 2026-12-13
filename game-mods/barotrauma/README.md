@@ -123,16 +123,28 @@ Edits need the pilot's remote. Anyone with the mod can look at the pages.
 With a WINCTRL FCU and an FCU Link wired to the MCDU Link, while you are the pilot (a pairing made before this needs **FCU**
 ticked for Barotrauma in **Settings › Game API**). Otherwise the FCU shows dashes.
 
-| | Shows | Knob |
-|---|---|---|
-| SPD | target speed, km/h; negative is backwards (only with reverse on) | ±1 a click; push: 0 |
-| HDG | target heading: 360 up, 090 right, 180 down, 270 left | 5° a click; push: follow the F-PLN; pull: fly the heading |
-| ALT | target depth, m (negative under water) | 10 m a click with the switch on 100, 100 m on 1000; push or pull: hold it |
-| V/S | target climb (+) or dive (−), km/h | ±1 a click; pull: fly the V/S; push: level off |
+Airbus style: **PULL** flies the value in the window (selected), **PUSH** hands it to the F-PLN (managed). Turning a knob
+changes the target at once when its mode flies; otherwise the window shows the new value for 3 s, and a PULL then takes it.
+With the autopilot off the knobs choose the modes AP1 engages in. The in-game FCU panel says under each knob what PUSH and PULL
+do now.
+
+| | Shows | Turn | Push | Pull |
+|---|---|---|---|---|
+| SPD | target speed, km/h (negative is backwards, only with reverse on); dashes when managed | ±1 | managed: cruise speed | the selected speed (in NAV: at most this) |
+| HDG | target heading: 360 up, 090 right, 180 down, 270 left; dashes in NAV | 5° | NAV: fly the F-PLN | fly the heading (no value turned: the current track) |
+| ALT | target depth, m (negative under water) | 10 m on 100, 100 m on 1000 | go to the depth (in NAV: the F-PLN's path) | go to the depth (leaves NAV for HDG) |
+| V/S | target climb (+) or dive (−), km/h | ±1 | level off (V/S 0) | fly the V/S (no value turned: the current one) |
+
+With V/S toward the ALT window, ALT is armed and caught there. NAV follows a path that keeps clear of the rock, so a selected
+depth or V/S leaves NAV for HDG on the current track.
+
+**Modes on the nav terminal** (top of its display, Airbus FMA style): speed (SPD SEL / SPD MAN), vertical (ALT, OP CLB, OP DES,
+V/S, PATH, EXPED), lateral (HDG, NAV, HOLD, APPR, TCAS) and AP1 / AP2, green; armed modes cyan below (NAV while the path is
+planned or the AP is off, ALT, APPR on a leg that ends at a port); grey while the AP is off.
 
 | Button | Press | Lamp |
 |---|---|---|
-| AP1 | Link autopilot on / off (on keeps the current depth and course) | engaged |
+| AP1 | Link autopilot on / off (no knob touched since AP OFF: keeps the current depth and course) | engaged |
 | AP2 | the nav terminal holds position | holding |
 | A/THR | reactor automatic | automatic or Link |
 | LOC | sonar active / passive | active |

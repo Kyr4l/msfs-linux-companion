@@ -34,6 +34,8 @@ public sealed class Brain : IDisposable
     public Vertical Vert { get; private set; } = Vertical.Alt;
     public float HdgT = 90, SpdT, AltT, VsT;  // deg, km/h (signed), m (negative under water), km/h
     public int AltStep = 100;
+    public bool SpdManaged;         // SPD pushed: the cruise speed (0.9 x the top speed); pulled: the selected one
+    public bool Touched;            // an FCU knob was used since the AP was last off
     public bool Exped { get; private set; }
     private Lateral latBeforeTcas = Lateral.Nav;
     private readonly Dictionary<string, double> shownUntil = new();  // FCU window -> show the target until
@@ -160,7 +162,8 @@ public sealed class Brain : IDisposable
     {
         if (!Ap) return;
         Ap = false;
-        Lat = Lat == Lateral.Tcas ? latBeforeTcas : Lat;
+        Touched = false;
+        Lat = Lateral.Hdg;  // AP1 comes back in HDG from what the sub does then (HDG push arms NAV again)
         sending = false;
         if (heldByGame)
         {
@@ -174,10 +177,65 @@ public sealed class Brain : IDisposable
     public void SetLat(Lateral lat)
     {
         Lat = lat;
-        if (lat == Lateral.Nav) Plan.Activate();
+        if (lat == Lateral.Nav && Ap) Plan.Activate();  // AP off: NAV is armed, AP1 starts it
     }
 
-    public void SetVert(Vertical v) { Vert = v; if (Lat == Lateral.Nav) Lat = Lateral.Hdg; }
+    // A selected vertical mode: the path of NAV is two-dimensional (it keeps clear of the rock), so NAV reverts to HDG on the
+    // current track, as an Airbus reverts to HDG when NAV is lost.
+    public void SetVert(Vertical v)
+    {
+        Vert = v;
+        if (Lat == Lateral.Nav) { HdgT = MathF.Round(TrackDeg / 5f) * 5f % 360f; Lat = Lateral.Hdg; }
+    }
+
+    public float TrackDeg => Vel.Length() < 0.3f ? HdgT : (MathHelper.ToDegrees(MathF.Atan2(Vel.X, Vel.Y)) + 360f) % 360f;
+
+    // AP1 with no knob touched since the AP was last off: the targets start from what the sub does now.
+    public void SyncTargets()
+    {
+        if (Touched) return;
+        Vector2 vel = Vel;
+        HdgT = vel.X < 0 ? 270 : 90;
+        SpdT = MathF.Round(Math.Abs(vel.X) * 3.6f);
+        SpdManaged = false;
+        AltT = MathF.Round(AltM / 10f) * 10f;
+        Vert = Vertical.Alt;
+        Exped = false;
+        Lat = Lateral.Hdg;
+    }
+
+    public float ManagedKmh => Plan.SpeedMs * 3.6f;
+
+    // V/S toward the selected depth: ALT is armed, and captures it.
+    public bool AltArmed => Vert == Vertical.Vs && Lat != Lateral.Nav && Math.Abs(VsT) > 0.1f && Math.Sign(AltT - AltM) == Math.Sign(VsT);
+
+    // The modes, Airbus FMA style: speed | vertical | lateral, then the armed ones, then the AP. Sent to the players.
+    public string Fma()
+    {
+        bool nav = Lat == Lateral.Nav;
+        string spd = SpdManaged ? "SPD MAN" : "SPD SEL";
+        string vert = Exped ? "EXPED" : nav ? "PATH" : Vert switch
+        {
+            Vertical.Vs => "V/S",
+            Vertical.Alt => AltT - AltM > 3f ? "OP CLB" : AltT - AltM < -3f ? "OP DES" : "ALT",
+            _ => "FPA",
+        };
+        string lat = Lat switch
+        {
+            Lateral.Tcas => "TCAS",
+            Lateral.Nav when !Ap => "",
+            Lateral.Nav when Plan.Final => "APPR",
+            Lateral.Nav when Plan.WantsHold => "HOLD",
+            Lateral.Nav => "NAV",
+            _ => "HDG",
+        };
+        var armed = new List<string>();
+        if (nav && (Plan.Planning || !Ap)) armed.Add("NAV");
+        if (AltArmed) armed.Add("ALT");
+        if (nav && Plan.DockLeg && !Plan.Final) armed.Add("APPR");
+        string ap = Ap ? "AP1" : Steering is { AutoPilot: true, MaintainPos: true } ? "AP2" : "";
+        return $"{spd}|{vert}|{lat}|{string.Join(" ", armed)}|{ap}";
+    }
 
     public void ToggleExped()
     {
@@ -186,7 +244,7 @@ public sealed class Brain : IDisposable
     }
 
     public void Shown(string window) => shownUntil[window] = Timing.TotalTime + 3.0;
-    private bool IsShown(string window) => shownUntil.TryGetValue(window, out double t) && Timing.TotalTime < t;
+    public bool IsShown(string window) => shownUntil.TryGetValue(window, out double t) && Timing.TotalTime < t;
 
     // ---------------------------------------------------------------- the sub now
 
@@ -223,6 +281,12 @@ public sealed class Brain : IDisposable
             Lateral.Tcas => Sensors.RaEscape(),
             _ => Selected(),
         };
+        if (Lat == Lateral.Nav && !SpdManaged)  // SPD pulled in NAV: no faster than the selected speed
+        {
+            float cap = Math.Abs(SpdT) / 3.6f;
+            if (want.Length() > cap) want = want.LengthSquared() < 1e-4f ? Vector2.Zero : Vector2.Normalize(want) * cap;
+        }
+        if (AltArmed && Math.Abs(AltT - AltM) < 3f) Vert = Vertical.Alt;  // ALT captured
         // a stop on the F-PLN: the terminal's own hold keeps the sub there (steadier than steering it by signal)
         if (Lat == Lateral.Nav && Plan.WantsHold)
         {
@@ -246,7 +310,7 @@ public sealed class Brain : IDisposable
     private Vector2 Selected()
     {
         float h = MathHelper.ToRadians(HdgT);
-        float spd = SpdT / 3.6f;
+        float spd = (SpdManaged ? ManagedKmh : SpdT) / 3.6f;
         if (Vert == Vertical.Fpa) return new Vector2(spd * MathF.Sin(h), spd * MathF.Cos(h));
         float side = MathF.Abs(MathF.Sin(h)) < 0.01f ? 0 : MathF.Sign(MathF.Sin(h));
         float vy;
@@ -355,7 +419,8 @@ public sealed class Brain : IDisposable
         }
         if (Link.Fcu is { } f && f.State == PowerState.Test) strip = new FcuView { Spd = "888", Hdg = "888", Alt = "88888", Vs = "8888", Sign = "+", Lamps = 63 };
         Link.Show(lines, lamp, strip, PilotCharacter?.ID ?? 0,
-            Ap && Lat == Lateral.Nav ? Plan.Route(24) : null, Link.Working && Plan.To != null ? (Vector2?)Plan.To.Wpt.Pos : null);
+            Ap && Lat == Lateral.Nav ? Plan.Route(24) : null, Link.Working && Plan.To != null ? (Vector2?)Plan.To.Wpt.Pos : null,
+            Link.Working && linked ? Fma() : "");
         if (Link.Tcas is { } t) Sensors.PublishTcas(t);
     }
 
@@ -373,7 +438,7 @@ public sealed class Brain : IDisposable
         }
         else
         {
-            l2 = $"HDG {Fmt.Hdg(HdgT)} SPD {(int)SpdT}";
+            l2 = $"HDG {Fmt.Hdg(HdgT)} SPD {(SpdManaged ? "MAN" : ((int)SpdT).ToString(CultureInfo.InvariantCulture))}";
             l3 = Vert switch { Vertical.Alt => $"ALT {Fmt.Alt(AltT)}", Vertical.Vs => $"V/S {Fmt.Vs(VsT)}", _ => "FPA" };
         }
         string l4 = $"SPD {(int)Math.Round(KmhOf(Vel.Length()))} ALT{Fmt.Alt(AltM)}";
@@ -382,24 +447,24 @@ public sealed class Brain : IDisposable
         return new[] { l1, l2, l3, l4, l5, l6 };
     }
 
-    // The FCU: the sub's values, the target for 3 s after a click; NAV shows dashes in HDG.
+    // The FCU, Airbus style: the selected targets; dashes where NAV manages (SPD pushed, HDG in NAV) or V/S is not flown. A target
+    // turned while managed shows for 3 s.
     private FcuView Strip()
     {
-        Vector2 v = Vel;
-        float sp = KmhOf(v.Length());
-        float trav = (MathHelper.ToDegrees(MathF.Atan2(v.X, v.Y)) + 360f) % 360f;
-        float spdA = sp, hdgA = trav;
-        if (Reverse && Ap && Lat == Lateral.Hdg && SpdT < 0 && sp >= 1) { spdA = -sp; hdgA = (trav + 180) % 360; }
+        bool nav = Lat == Lateral.Nav;
         var s = new FcuView
         {
-            Spd = IsShown("spd") ? ((int)SpdT).ToString(CultureInfo.InvariantCulture) : ((int)Math.Round(spdA)).ToString(CultureInfo.InvariantCulture),
-            Hdg = Lat == Lateral.Nav && !IsShown("hdg") ? "---" : IsShown("hdg") ? Fmt.Hdg(HdgT) : sp < 1 ? "---" : Fmt.Hdg(hdgA),
-            Alt = IsShown("alt") ? Fmt.Alt(AltT) : Fmt.Alt(AltM),
+            Spd = SpdManaged && !IsShown("spd") ? "---" : ((int)SpdT).ToString(CultureInfo.InvariantCulture),
+            Hdg = nav && !IsShown("hdg") ? "---" : Fmt.Hdg(HdgT),
+            Alt = Fmt.Alt(AltT),
         };
-        float vs = IsShown("vs") ? VsT : KmhOf(v.Y);
-        int vsr = (int)Math.Round(vs);
-        s.Vs = Math.Abs(vsr).ToString("00", CultureInfo.InvariantCulture);
-        s.Sign = vsr < 0 ? "-" : "+";
+        if (Vert == Vertical.Vs && !nav || IsShown("vs"))
+        {
+            int vsr = (int)Math.Round(VsT);
+            s.Vs = Math.Abs(vsr).ToString("00", CultureInfo.InvariantCulture);
+            s.Sign = vsr < 0 ? "-" : "+";
+        }
+        else { s.Vs = "----"; s.Sign = ""; }
         byte lamps = 0, flash = 0;
         if (Ap) lamps |= FcuLamp.Ap1;
         if (Steering is { AutoPilot: true, MaintainPos: true }) lamps |= FcuLamp.Ap2;

@@ -150,6 +150,9 @@ public sealed class FlightPlan : IDisposable
 
     public bool Planning => phase == Phase.Planning;
     public bool Holding => phase == Phase.Holding;
+    public bool Final => phase == Phase.Final;
+    // the TO leg ends at a port: APPR is armed until the final approach
+    public bool DockLeg => phase == Phase.Flying && dockPair != null;
     // Stopped: holding, planning or idle. The terminal's own autopilot holds this point then.
     public bool WantsHold => phase is Phase.Holding or Phase.Planning or Phase.Idle;
 

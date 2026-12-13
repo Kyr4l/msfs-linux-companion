@@ -181,9 +181,12 @@ public sealed partial class McduLink : LinkDevice
     // The F-PLN for the nav terminal's display: the path left (empty unless NAV flies it) and the active waypoint.
     public List<Vector2> Route { get; private set; } = new();
     public Vector2? Target { get; private set; }
+    // The modes, Airbus FMA style: "speed|vertical|lateral|armed|AP" (Brain.Fma); empty while the link is down.
+    public string Fma { get; private set; } = "";
 
-    public void Show(string[] lines, LampState lamp, FcuView strip, ushort pilot, List<Vector2> route, Vector2? target)
+    public void Show(string[] lines, LampState lamp, FcuView strip, ushort pilot, List<Vector2> route, Vector2? target, string fma)
     {
+        Fma = fma ?? "";
         Route = route ?? new List<Vector2>();
         Target = target;
         for (int i = 0; i < Lines; i++) Screen[i] = i < lines.Length ? Text.Fit(lines[i] ?? "", LineWidth) : "";
@@ -194,7 +197,7 @@ public sealed partial class McduLink : LinkDevice
 
     protected override string StateKey() =>
         string.Join("|", Screen) + "|" + (int)Lamp + "|" + Strip.Key + "|" + PilotId + "|" +
-        string.Join(";", Route.Select(p => $"{(int)p.X}:{(int)p.Y}")) + "|" + (Target is { } t ? $"{(int)t.X}:{(int)t.Y}" : "");
+        string.Join(";", Route.Select(p => $"{(int)p.X}:{(int)p.Y}")) + "|" + (Target is { } t ? $"{(int)t.X}:{(int)t.Y}" : "") + "|" + Fma;
 
     protected override void WriteState(IWriteMessage msg)
     {
@@ -206,6 +209,7 @@ public sealed partial class McduLink : LinkDevice
         foreach (Vector2 p in Route.Take(255)) { msg.WriteInt32((int)p.X); msg.WriteInt32((int)p.Y); }
         msg.WriteBoolean(Target.HasValue);
         if (Target is { } t) { msg.WriteInt32((int)t.X); msg.WriteInt32((int)t.Y); }
+        msg.WriteString(Fma);
     }
 
     protected override void ReadState(IReadMessage msg)
@@ -219,6 +223,7 @@ public sealed partial class McduLink : LinkDevice
         for (int i = 0; i < n; i++) route.Add(new Vector2(msg.ReadInt32(), msg.ReadInt32()));
         Route = route;
         Target = msg.ReadBoolean() ? new Vector2(msg.ReadInt32(), msg.ReadInt32()) : null;
+        Fma = msg.ReadString();
     }
 
     protected override void RemoveComponentSpecific()

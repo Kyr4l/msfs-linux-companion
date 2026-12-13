@@ -62,7 +62,7 @@ internal static class Panels
         tcasShown = hasTcas;
         if (hasFcu) RefreshFcu(link);
         if (hasTcas) RefreshTcas(link.Tcas);
-        tcas.RectTransform.AbsoluteOffset = new Point(0, (int)((hasFcu ? 150 : 10) * u));
+        tcas.RectTransform.AbsoluteOffset = new Point(0, (int)((hasFcu ? 168 : 10) * u));
         mcdu.AddToGUIUpdateList(order: order);
         if (hasFcu) fcu.AddToGUIUpdateList(order: order);
         if (hasTcas) tcas.AddToGUIUpdateList(order: order);
@@ -174,10 +174,10 @@ internal static class Panels
         }
     }
 
-    // 760 x 132 at 1080p: SPD, HDG, ALT, V/S windows with their knobs, then the buttons.
+    // 760 x 150 at 1080p: SPD, HDG, ALT, V/S windows with their knobs, what PUSH and PULL do now, then the buttons.
     private static void BuildFcu()
     {
-        fcu = new GUIFrame(new RectTransform(P(760, 132), GUI.Canvas, Anchor.TopCenter) { AbsoluteOffset = P(0, 10) }, "ItemUI");
+        fcu = new GUIFrame(new RectTransform(P(760, 150), GUI.Canvas, Anchor.TopCenter) { AbsoluteOffset = P(0, 10) }, "ItemUI");
         string[] names = { "SPD", "HDG", "ALT", "V/S" }, keys = { "SPD", "HDG", "ALT", "VS" };
         for (int g = 0; g < 4; g++)
         {
@@ -189,18 +189,19 @@ internal static class Panels
             Key(fcu, x + 42, 56, 38, 28, "+", () => Net.FcuKey(k + "_INC"));
             Key(fcu, x + 84, 56, 40, 28, "PUSH", () => Net.FcuKey(k + "_PUSH"));
             Key(fcu, x + 128, 56, 40, 28, "PULL", () => Net.FcuKey(k + "_PULL"));
+            new GUICustomComponent(new RectTransform(P(168, 16), fcu.RectTransform) { AbsoluteOffset = P(x, 88) }, (sb, c) => DrawKnob(sb, c.Rect, idx));
         }
         string[] bn = { "AP1", "AP2", "A/THR", "LOC", "EXPED", "APPR" }, bk = { "AP1", "AP2", "ATHR", "LOC", "EXPED", "APPR" };
         fcuButtons = new GUIButton[bn.Length];
-        for (int i = 0; i < bn.Length; i++) { string k = bk[i]; fcuButtons[i] = Key(fcu, 14 + i * 96, 94, 88, 30, bn[i], () => Net.FcuKey(k)); }
-        alt100 = Key(fcu, 14 + 6 * 96, 94, 70, 30, "100", () => { step1000 = false; Net.FcuKey("ALT_100"); });
-        alt1000 = Key(fcu, 14 + 6 * 96 + 74, 94, 70, 30, "1000", () => { step1000 = true; Net.FcuKey("ALT_1000"); });
+        for (int i = 0; i < bn.Length; i++) { string k = bk[i]; fcuButtons[i] = Key(fcu, 14 + i * 96, 110, 88, 30, bn[i], () => Net.FcuKey(k)); }
+        alt100 = Key(fcu, 14 + 6 * 96, 110, 70, 30, "100", () => { step1000 = false; Net.FcuKey("ALT_100"); });
+        alt1000 = Key(fcu, 14 + 6 * 96 + 74, 110, 70, 30, "1000", () => { step1000 = true; Net.FcuKey("ALT_1000"); });
     }
 
     // 330 x 74 at 1080p, under the FCU: lamps, mode, contacts.
     private static void BuildTcas()
     {
-        tcas = new GUIFrame(new RectTransform(P(330, 74), GUI.Canvas, Anchor.TopCenter) { AbsoluteOffset = P(0, 150) }, "ItemUI");
+        tcas = new GUIFrame(new RectTransform(P(330, 74), GUI.Canvas, Anchor.TopCenter) { AbsoluteOffset = P(0, 168) }, "ItemUI");
         new GUICustomComponent(new RectTransform(P(140, 58), tcas.RectTransform) { AbsoluteOffset = P(8, 8) }, (sb, c) => DrawTcas(sb, c.Rect));
         var modes = new[] { TcasUnit.TcasMode.Off, TcasUnit.TcasMode.Ta, TcasUnit.TcasMode.TaRa };
         tcasModes = new GUIButton[modes.Length];
@@ -297,6 +298,17 @@ internal static class Panels
         float scale = rect.Height * 0.62f / Math.Max(font.LineHeight, 1);
         Vector2 size = font.MeasureString(value ?? "") * scale;
         font.DrawString(sb, value ?? "", new Vector2(rect.Right - size.X - 6, rect.Bottom - size.Y - 2), Paint.Amber, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+    }
+
+    private static void DrawKnob(SpriteBatch sb, Rectangle rect, int idx)
+    {
+        if (remote?.Mcdu is not { } link || !remote.Linked || !link.Working || link.Fcu is not { Working: true }) return;
+        string text = new Fma(link.Fma).Knob(idx);
+        if (text == "") return;
+        GUIFont font = GUIStyle.SmallFont;
+        Vector2 size = font.MeasureString(text);
+        float scale = Math.Min(1f, rect.Width / Math.Max(size.X, 1));
+        font.DrawString(sb, text, new Vector2(rect.Center.X - size.X * scale / 2, rect.Y), Cyan, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
     }
 
     private static void DrawTcas(SpriteBatch sb, Rectangle rect)

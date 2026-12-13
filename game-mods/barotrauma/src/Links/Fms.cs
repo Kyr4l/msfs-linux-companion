@@ -469,12 +469,8 @@ public static class Fms
                 if (b.Ap) b.Disengage("AP OFF", stop: true);
                 else
                 {
-                    Vector2 vel = b.Vel;
-                    b.HdgT = vel.X < 0 ? 270 : 90;
-                    b.SpdT = MathF.Round(Math.Abs(vel.X) * 3.6f);
-                    b.AltT = MathF.Round(b.AltM / 10f) * 10f;
-                    b.SetVert(Vertical.Alt);
-                    Say(v, b.Engage(Lateral.Hdg));
+                    b.SyncTargets();  // no knob touched since AP OFF: from what the sub does now
+                    Say(v, b.Engage(b.Lat == Lateral.Tcas ? Lateral.Hdg : b.Lat));
                 }
                 break;
             case "AP2":
@@ -500,23 +496,41 @@ public static class Fms
             case "EXPED": b.ToggleExped(); break;
             case "ALT_100": b.AltStep = 10; break;
             case "ALT_1000": b.AltStep = 100; break;
-            case "SPD_INC": b.SpdT = Math.Min(b.SpdT + 1, 99); b.Shown("spd"); break;
-            case "SPD_DEC": b.SpdT = Math.Max(b.SpdT - 1, b.Reverse ? -99 : 0); b.Shown("spd"); break;
-            case "SPD_PUSH": b.SpdT = 0; b.Shown("spd"); break;
-            case "HDG_INC": b.HdgT = (b.HdgT + 5) % 360; b.Shown("hdg"); break;
-            case "HDG_DEC": b.HdgT = (b.HdgT + 355) % 360; b.Shown("hdg"); break;
-            case "HDG_PUSH": Say(v, b.Engage(Lateral.Nav)); break;
-            case "HDG_PULL": b.Shown("hdg"); if (b.Ap) b.SetLat(Lateral.Hdg); else Say(v, b.Engage(Lateral.Hdg)); break;
-            case "ALT_INC": b.AltT = Math.Min(b.AltT + b.AltStep, 0); b.Shown("alt"); break;
-            case "ALT_DEC": b.AltT = Math.Max(b.AltT - b.AltStep, -9999); b.Shown("alt"); break;
-            case "ALT_PUSH":
-            case "ALT_PULL": b.SetVert(Vertical.Alt); b.Shown("alt"); if (!b.Ap) Say(v, b.Engage(Lateral.Hdg)); break;
-            case "VS_INC": b.VsT = Math.Min(b.VsT + 1, 99); b.Shown("vs"); break;
-            case "VS_DEC": b.VsT = Math.Max(b.VsT - 1, -99); b.Shown("vs"); break;
-            case "VS_PULL": b.SetVert(Vertical.Vs); b.Shown("vs"); if (!b.Ap) Say(v, b.Engage(Lateral.Hdg)); break;
-            case "VS_PUSH": b.AltT = MathF.Round(b.AltM / 10f) * 10f; b.SetVert(Vertical.Alt); b.Shown("alt"); break;
+            // Airbus style: PULL flies the selected value, PUSH hands it to NAV (managed). A knob turned while its mode flies
+            // changes the target live; otherwise the window shows the new value for 3 s, and a PULL then takes it. With the AP
+            // off the knobs choose the modes AP1 engages in.
+            case "SPD_INC": Knob(b, "spd"); b.SpdT = Math.Min(b.SpdT + 1, 99); break;
+            case "SPD_DEC": Knob(b, "spd"); b.SpdT = Math.Max(b.SpdT - 1, b.Reverse ? -99 : 0); break;
+            case "SPD_PUSH": b.Touched = true; b.SpdManaged = true; break;
+            case "SPD_PULL":
+                b.Touched = true;
+                if (b.SpdManaged && !b.IsShown("spd")) b.SpdT = MathF.Round(Math.Abs(b.Vel.X) * 3.6f);
+                b.SpdManaged = false;
+                break;
+            case "HDG_INC": Knob(b, "hdg"); b.HdgT = (b.HdgT + 5) % 360; break;
+            case "HDG_DEC": Knob(b, "hdg"); b.HdgT = (b.HdgT + 355) % 360; break;
+            case "HDG_PUSH": b.Touched = true; if (b.Lat != Lateral.Nav) b.SetLat(Lateral.Nav); break;
+            case "HDG_PULL":
+                b.Touched = true;
+                if (b.Lat != Lateral.Hdg && !b.IsShown("hdg")) b.HdgT = MathF.Round(b.TrackDeg / 5f) * 5f % 360f;
+                b.SetLat(Lateral.Hdg);
+                break;
+            case "ALT_INC": Knob(b, "alt"); b.AltT = Math.Min(b.AltT + b.AltStep, 0); break;
+            case "ALT_DEC": Knob(b, "alt"); b.AltT = Math.Max(b.AltT - b.AltStep, -9999); break;
+            case "ALT_PUSH": b.Touched = true; if (b.Lat != Lateral.Nav) b.SetVert(Vertical.Alt); break;  // in NAV: the path
+            case "ALT_PULL": b.Touched = true; b.SetVert(Vertical.Alt); break;
+            case "VS_INC": Knob(b, "vs"); b.VsT = Math.Min(b.VsT + 1, 99); break;
+            case "VS_DEC": Knob(b, "vs"); b.VsT = Math.Max(b.VsT - 1, -99); break;
+            case "VS_PULL":
+                b.Touched = true;
+                if (b.Vert != Vertical.Vs && !b.IsShown("vs")) b.VsT = MathF.Round(b.Vel.Y * 3.6f);
+                b.SetVert(Vertical.Vs);
+                break;
+            case "VS_PUSH": b.Touched = true; b.VsT = 0; b.SetVert(Vertical.Vs); b.Shown("vs"); break;  // level off
         }
     }
+
+    private static void Knob(Brain b, string window) { b.Touched = true; b.Shown(window); }
 
     private static void Say(View v, string msg) { if (!string.IsNullOrEmpty(msg)) v.Msg = msg; }
 
