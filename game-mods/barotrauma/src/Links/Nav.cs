@@ -160,6 +160,7 @@ public sealed class FlightPlan : IDisposable
     public List<Vector2> Route(int max)
     {
         var pts = new List<Vector2>();
+        if (phase is Phase.Flying or Phase.Final && path.Count > 0) pts.Add(b.Pos);
         if (phase is Phase.Flying or Phase.Final)
             for (int i = Math.Min(pathIdx, path.Count); i < path.Count; i++) pts.Add(path[i]);
         while (pts.Count > max)  // every other point, the last kept
@@ -187,7 +188,7 @@ public sealed class FlightPlan : IDisposable
             else
             {
                 path = result.Path;
-                pathIdx = 0;
+                pathIdx = Math.Min(1, path.Count - 1);
                 phase = Phase.Flying;
                 if (!result.Reached) b.Say("WPT NOT REACHABLE");
                 else if (b.Message == "PLEASE WAIT") b.Say("");
@@ -234,7 +235,8 @@ public sealed class FlightPlan : IDisposable
         if (planner.Start(b.Sub, stopPoint, ignore)) { phase = Phase.Planning; waitStart = (float)Timing.TotalTime; holdPoint = b.Pos; b.Say("PLEASE WAIT"); }
     }
 
-    // Where the sub stops for a waypoint (and, when it docks there, the final spot).
+    // Where the sub stops for a waypoint (and, when it docks there, the final spot). The planner then moves the stop to open water
+    // nearby (a cave's mouth, a ruin: room for divers around the hull).
     private Vector2 StopFor(Leg leg)
     {
         Wpt w = leg.Wpt;
@@ -282,23 +284,73 @@ public sealed class FlightPlan : IDisposable
                 return Hold(holdPoint);
         }
         if (phase == Phase.Final) return FinalApproach();
-        // follow the path: the point 20 m ahead on it
-        while (pathIdx < path.Count - 1 && Vector2.Distance(b.Pos, path[pathIdx]) < 15f * Brain.U) pathIdx++;
-        Vector2 target = path[Math.Min(pathIdx, path.Count - 1)];
+        // follow the path: stay on the line (the point 6 m ahead of where the sub is along it), and slow down before each turn so
+        // the sub's weight does not carry it wide into the rock
+        while (pathIdx < path.Count - 1 && Along(pathIdx) >= 1f) pathIdx++;
         Vector2 end = path[^1];
         float distEnd = Remaining();
         if (distEnd < 2f * Brain.U && b.Vel.Length() < 0.5f) { Arrived(); return Hold(holdPoint); }
+        Vector2 target = Ahead(6f * Brain.U);
         Vector2 dir = target - b.Pos;
         if (dir.LengthSquared() < 1) return Hold(end);
         dir.Normalize();
         float top = b.TopSpeed * (b.Exped ? 1f : 0.92f);
-        float slow = MathF.Sqrt(2f * 0.25f * distEnd / Brain.U);  // brake at 0.25 m/s²
-        float v = Math.Min(top, Math.Max(slow, 0.4f));
+        const float Brake = 0.25f;  // m/s²
+        float v = Math.Min(top, Math.Max(MathF.Sqrt(2f * Brake * distEnd / Brain.U), 0.4f));
+        // the turns ahead (within 80 m): 1.5 m/s at 45°, 0.6 m/s at 90° and more
+        float upTo = Vector2.Distance(b.Pos, path[pathIdx]) / Brain.U;
+        for (int i = pathIdx; i < path.Count - 1 && upTo < 80f; i++)
+        {
+            Vector2 inDir = path[i] - (i == pathIdx ? b.Pos : path[i - 1]), outDir = path[i + 1] - path[i];
+            if (inDir.LengthSquared() > 1 && outDir.LengthSquared() > 1)
+            {
+                float cos = Vector2.Dot(Vector2.Normalize(inDir), Vector2.Normalize(outDir));
+                float turn = MathHelper.ToDegrees(MathF.Acos(MathHelper.Clamp(cos, -1f, 1f)));
+                if (turn > 10f)
+                {
+                    float corner = MathHelper.Lerp(top, 0.6f, MathHelper.Clamp((turn - 10f) / 80f, 0f, 1f));
+                    v = Math.Min(v, MathF.Sqrt(corner * corner + 2f * Brake * upTo));
+                }
+            }
+            upTo += Vector2.Distance(path[i], path[i + 1]) / Brain.U;
+        }
+        // close to the rock: slower (the planner's clearance; 1 m/s at 3 m, full speed from 12 m)
+        if (planner.ClearanceAt(b.Pos) is { } clr && clr < 12f) v = Math.Min(v, MathHelper.Lerp(1f, top, MathHelper.Clamp((clr - 3f) / 9f, 0f, 1f)));
+        v = Math.Max(v, 0.3f);
         if (finalSpot != null && distEnd < 20f * Brain.U) v = Math.Min(v, 1.5f);
         Vector2 want = dir * v;
         want = b.Sensors.Avoid(want, v);
         return want;
     }
+
+    // How far along segment i-1 -> i the sub is (0 at its start, 1 at its end).
+    private float Along(int i)
+    {
+        if (i <= 0) return 1f;
+        Vector2 a = path[i - 1], ab = path[i] - a;
+        float len2 = ab.LengthSquared();
+        return len2 < 1 ? 1f : Vector2.Dot(b.Pos - a, ab) / len2;
+    }
+
+    // The point on the path a given distance ahead of the sub's place along it.
+    private Vector2 Ahead(float dist)
+    {
+        int i = pathIdx;
+        if (i <= 0) return path[Math.Min(i, path.Count - 1)];
+        Vector2 a = path[i - 1], ab = path[i] - a;
+        Vector2 at = a + ab * MathHelper.Clamp(Along(i), 0f, 1f);
+        while (i < path.Count)
+        {
+            float left = Vector2.Distance(at, path[i]);
+            if (left >= dist) return at + Vector2.Normalize(path[i] - at) * dist;
+            dist -= left;
+            at = path[i];
+            i++;
+        }
+        return path[^1];
+    }
+
+    public float? Clearance(Vector2 centre) => planner.ClearanceAt(centre);
 
     private float Remaining()
     {
@@ -325,7 +377,7 @@ public sealed class FlightPlan : IDisposable
             phase = Phase.Final;
             return;
         }
-        holdPoint = stopPoint;
+        holdPoint = path.Count > 0 ? path[^1] : stopPoint;  // where the path ends: the planner may have moved the stop to open water
         if (leg != null && NearHostile(stopPoint)) b.Say("HOSTILE NEAR WPT");
         Next(leg);
     }

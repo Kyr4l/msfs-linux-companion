@@ -151,14 +151,15 @@ public sealed class Sensors
         if (push != 0)
         {
             float strength = near.Closing ? 0.6f : 1.2f;  // closing: turn the covered side to it, not run
+            // only where there is room: 8 m from the rock all along the next 3 s
             Vector2 side = v + new Vector2(0, push * strength);
-            Vector2 ahead = b.Sub.WorldPosition + side * 3f * Brain.U;
-            if (b.Plan != null && Fits(ahead)) v = side;
+            bool room = b.Plan != null;
+            for (int t = 1; t <= 3 && room; t++) room = b.Plan.Clearance(b.Sub.WorldPosition + side * t * Brain.U) is { } c && c >= 8f;
+            if (room) v = side;
         }
         return v;
     }
 
-    private bool Fits(Vector2 at) => b.PlannerFits(at) != false;
 
     private void Warn()
     {

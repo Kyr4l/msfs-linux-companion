@@ -103,7 +103,10 @@ Steering by hand or with the game's own autopilot also disengages the Link autop
   - Lnn opens a waypoint's LAT REV: HOLD, NEXT WPT, NEW DEST, and for a wreck DOCK / STOP NEAR.
   - Type a waypoint, then Lnn: insert it there.
   - CLR, then Lnn: delete a waypoint or clear a discontinuity.
-  - The path avoids walls with a 3 m margin, for the sub and anything docked to it.
+  - The path avoids walls with a 3 m margin, for the sub and anything docked to it, and keeps 10 m off the rock where there is
+    room. NAV stays on the line, slows down before turns and near the rock.
+  - Stops (caves, ruins, the end of a leg) are moved to open water nearby, 6 m around the hull, so divers can get out.
+  - **DIVER NEAR:** one of your crew in the water within 12 m of the hull: the autopilot creeps at 0.3 m/s.
   - A wreck is docked with a port that fits; otherwise the MCDU shows DOCK PATH BLOCKED or WRECK NO DOCK PORT.
 - **DIR TO:** pick a waypoint (typed, or from the list), then R6 to fly straight there.
 - **WAYPOINTS:** every known point: START, END, BCN1, CAVEn, WRKn, RUINn, MSNn. Lnn copies a name to the scratchpad.

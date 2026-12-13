@@ -112,7 +112,6 @@ public sealed class Brain : IDisposable
     }
 
     private ItemComponent sonar;
-    public bool? PlannerFits(Vector2 p) => Plan.Fits(p);
 
     private void Find()
     {
@@ -286,6 +285,11 @@ public sealed class Brain : IDisposable
             float cap = Math.Abs(SpdT) / 3.6f;
             if (want.Length() > cap) want = want.LengthSquared() < 1e-4f ? Vector2.Zero : Vector2.Normalize(want) * cap;
         }
+        // a diver of ours close to the hull: creep (a sub moving against the rock crushes whoever is between); not for a TCAS RA
+        bool diver = Lat != Lateral.Tcas && DiverNear();
+        if (diver && want.Length() > DiverSpeed) want = Vector2.Normalize(want) * DiverSpeed;
+        if (diver && !diverSaid) Say("DIVER NEAR");
+        diverSaid = diver;
         if (AltArmed && Math.Abs(AltT - AltM) < 3f) Vert = Vertical.Alt;  // ALT captured
         // a stop on the F-PLN: the terminal's own hold keeps the sub there (steadier than steering it by signal)
         if (Lat == Lateral.Nav && Plan.WantsHold)
@@ -304,6 +308,22 @@ public sealed class Brain : IDisposable
         lastSent = new Vector2(signal.X, -signal.Y);
         sending = true;
         Link.Item.SendSignal(Sig.Of(signal.X.ToString("0.##", CultureInfo.InvariantCulture) + "," + signal.Y.ToString("0.##", CultureInfo.InvariantCulture)), "helm_out");
+    }
+
+    private const float DiverSpeed = 0.3f, DiverM = 12f;  // m/s, m from the hull
+    private bool diverSaid;
+
+    private bool DiverNear()
+    {
+        Vector2[] hull = null;
+        foreach (Character c in Character.CharacterList)
+        {
+            if (c == null || c.IsDead || c.Removed || c.CurrentHull != null || c.TeamID != Sub.TeamID) continue;
+            if (Vector2.Distance(c.WorldPosition, Pos) > 200f * U) continue;
+            hull ??= Planner.WorldHull(Sub);
+            if (Planner.InsideConvex(hull, c.WorldPosition) || Planner.DistanceToPolygon(hull, c.WorldPosition) < DiverM * U) return true;
+        }
+        return false;
     }
 
     // The selected modes: HDG and SPD, with ALT or V/S, or along the heading (FPA).
