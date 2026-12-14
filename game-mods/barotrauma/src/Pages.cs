@@ -20,8 +20,8 @@ internal sealed class Pages
     // the function keys: the page each opens (docs/GAME_API.md has the key names)
     private static readonly Dictionary<string, string> FunctionKeys = new()
     {
-        ["DIR"] = "dirto", ["PROG"] = "ship", ["PERF"] = "reactor", ["INIT"] = "missions", ["DATA"] = "index", ["FPLN"] = "fpln",
-        ["RAD"] = "sonar", ["FUEL"] = "supplies", ["SEC"] = "security", ["ATC"] = "comms", ["AIRPORT"] = "outpost", ["BLANK2"] = "crew",
+        ["DIR"] = "dirto", ["PROG"] = "prog", ["PERF"] = "reactor", ["INIT"] = "missions", ["DATA"] = "index", ["FPLN"] = "fpln",
+        ["RAD"] = "sonar", ["FUEL"] = "supplies", ["SEC"] = "ecam", ["ATC"] = "comms", ["AIRPORT"] = "outpost", ["BLANK2"] = "crew",
     };
 
     private static readonly (string key, string label, string order)[] Orders =
@@ -43,6 +43,13 @@ internal sealed class Pages
     private int crewPage, person, orderTarget, zoom = 1, contactPage;
     private bool powerArmed, warned;
     private bool fcuAllowed;  // the user gave it the companion's "fcu" scope
+    // ECAM: the page shown (0 the alerts, then the system pages), the alerts cleared here when the sub has no ECAM device, and the
+    // newest alert shown in the scratchpad until CLR
+    private static readonly EcamPage[] EcamPages = { EcamPage.Eng, EcamPage.Hull, EcamPage.Elec, EcamPage.Ball, EcamPage.Door, EcamPage.Wpn, EcamPage.Sts };
+    private int ecamPage;
+    private readonly HashSet<string> localCleared = new(), alertsSeen = new();
+    private (string text, string colour)? spAlert;
+    private float alertTimer;
     private string fcuSent = "";
 
     public static Pages Current { get; private set; }
@@ -66,7 +73,14 @@ internal sealed class Pages
         if (page != this.page) this.page = page;  // LAT REV from F-PLN, and back
     }
 
-    private static JsonArray LinkRows(string rows)
+    private JsonArray LinkRows(string rows)
+    {
+        var a = LinkRowsOf(rows);
+        if (spAlert is { } al && !a.Any(n => n is JsonObject o && (int)o["r"] == 13)) a.Add(Seg(13, al.text, c: al.colour));
+        return a;
+    }
+
+    private static JsonArray LinkRowsOf(string rows)
     {
         var a = new JsonArray();
         string[] lines = rows.Split('\n');
@@ -117,9 +131,38 @@ internal sealed class Pages
             string text = fcu.ToJsonString();
             if (text != fcuSent && link.Send(fcu)) fcuSent = text;
         }
+        if ((alertTimer += deltaTime) >= 0.5f) { alertTimer = 0; WatchAlerts(); }
         if ((fieldTimer += deltaTime) < FieldEvery) return;
         fieldTimer = 0;
         SendFields(page);
+    }
+
+    // A new alert of the sub: its title in the scratchpad, on any page (CLR takes it away there; it stays on the ECAM).
+    private void WatchAlerts()
+    {
+        Reading r = Game.InRound ? Ecam.Of(Game.Sub) : null;
+        if (r == null) { alertsSeen.Clear(); localCleared.Clear(); SetAlert(null); return; }
+        Alert newest = null;
+        foreach (Alert a in r.Alerts) if (alertsSeen.Add(a.Key) && (newest == null || a.Level > newest.Level)) newest = a;
+        alertsSeen.RemoveWhere(k => !r.Has(k));
+        localCleared.RemoveWhere(k => !r.Has(k));
+        if (newest != null) SetAlert((Text.Fit(newest.Sys + " " + newest.Title, W), newest.Level == AlertLevel.Warning ? "r" : "a"));
+        else if (spAlert != null && !r.Alerts.Any(a => spAlert.Value.text == Text.Fit(a.Sys + " " + a.Title, W))) SetAlert(null);
+    }
+
+    private void SetAlert((string text, string colour)? alert)
+    {
+        if (spAlert == alert) return;
+        spAlert = alert;
+        fieldTimer = 1f;
+        if (ready && shown && LinkPages.Contains(page) && linkRows != "")
+            link.Send(new JsonObject { ["t"] = "page", ["id"] = "link", ["rows"] = LinkRows(linkRows) });
+    }
+
+    private ICollection<string> EcamCleared(out EcamDevice device)
+    {
+        device = Game.InRound ? EcamDevice.Of(Game.Sub) : null;
+        return device != null ? device.Cleared : localCleared;
     }
 
     private void OnMessage(JsonObject m)
@@ -218,7 +261,8 @@ internal sealed class Pages
     private void SendFields(string id)
     {
         var fields = Fields(id);
-        fields["sp"] = toastLeft > 0 ? toast : id == "comms" ? Tail(typed) : fields.GetValueOrDefault("sp") ?? "";
+        fields["sp"] = toastLeft > 0 ? toast : id == "comms" && typed != "" ? Tail(typed) : spAlert is { } al ? V(al.text, al.colour)
+            : id == "comms" ? "" : fields.GetValueOrDefault("sp") ?? "";
         var changed = new JsonObject();
         foreach (var (name, value) in fields)
         {
@@ -244,6 +288,7 @@ internal sealed class Pages
 
     private void OnKey(string k)
     {
+        if (k == "CLR" && spAlert != null) { SetAlert(null); return; }  // the scratchpad's alert first
         if (FunctionKeys.TryGetValue(k, out string target))
         {
             if (target == "sonar" && page == "sonar") target = "contacts";  // RAD NAV again: the map, then the list
@@ -265,7 +310,7 @@ internal sealed class Pages
                     int i = crewPage * 5 + (k[1] - '1');
                     if (i < crew.Count) { person = i; Show("person"); }
                 }
-                else if (k == "L6") Show("ship");
+                else if (k == "L6") Show("prog");
                 else if (k == "R6") Show("sonar");
                 else if (k == "DOWN" && (crewPage + 1) * 5 < crew.Count) crewPage++;
                 else if (k == "UP" && crewPage > 0) crewPage--;
@@ -276,12 +321,15 @@ internal sealed class Pages
                 else if (count > 0 && k == "RIGHT") person = (person + 1) % count;
                 else if (count > 0 && k == "LEFT") person = (person + count - 1) % count;
                 break;
-            case "ship":
-                if (k == "L6") Show("crew");
-                else if (k == "R6") Show("sonar");
+            case "prog":
+                if (k == "L6") Show("ecam");
+                else if (k == "R6") Show("fpln");
+                break;
+            case "ecam":
+                EcamKey(k);
                 break;
             case "index":
-                string[] left = { "crew", "ship", "reactor", "supplies", "security", "surv" }, right = { "sonar", "dirto", "fpln", "missions", "comms", "outpost" };
+                string[] left = { "crew", "prog", "reactor", "supplies", "ecam", "surv" }, right = { "sonar", "dirto", "fpln", "missions", "comms", "outpost" };
                 if (k.Length == 2 && k[0] == 'L' && k[1] - '1' < left.Length) Show(left[k[1] - '1']);
                 if (k.Length == 2 && k[0] == 'R' && k[1] - '1' < right.Length) Show(right[k[1] - '1']);
                 break;
@@ -293,6 +341,25 @@ internal sealed class Pages
                 else if (k == "UP" && contactPage > 0) contactPage--;
                 break;
             case "comms": CommsKey(k); break;
+        }
+    }
+
+    // ECAM: arrows through the pages, CLR* the first alert, <RCL all of them back (on the sub's ECAM device when it has one)
+    private void EcamKey(string k)
+    {
+        int n = EcamPages.Length + 1;
+        if (k == "RIGHT") ecamPage = (ecamPage + 1) % n;
+        else if (k == "LEFT") ecamPage = (ecamPage + n - 1) % n;
+        else if (ecamPage > 0 && k == "L6") ecamPage = 0;
+        else if (ecamPage == 0 && k is "L6" or "R6")
+        {
+            var cleared = EcamCleared(out EcamDevice device);
+            Reading r = Game.InRound ? Ecam.Of(Game.Sub) : null;
+            bool clr = k == "R6";
+            if (clr && Ecam.Shown(r, cleared).Count == 0) { ecamPage = EcamPages.Length; return; }  // STS>
+            if (device != null) Net.Device(device.Item, DeviceField.EcamKey, clr ? EcamDevice.KeyClr : EcamDevice.KeyRcl);
+            else if (!clr) localCleared.Clear();
+            else if (Ecam.Shown(r, cleared).FirstOrDefault() is { } top) localCleared.Add(top.Key);
         }
     }
 
@@ -398,7 +465,7 @@ internal sealed class Pages
             crew.Add(Seg(2 * i + 1, f: $"n{i}", x: 1, small: true)).Add(Seg(2 * i + 1, f: $"j{i}", x: 22, a: "r", small: true))
                 .Add(Seg(2 * i + 2, f: $"l{i}")).Add(Seg(2 * i + 2, f: $"h{i}", x: 1)).Add(Seg(2 * i + 2, f: $"a{i}", a: "r"));
         }
-        yield return ("crew", crew.Add(Seg(12, "<SHIP")).Add(Seg(12, "SONAR>", a: "r")).Done());
+        yield return ("crew", crew.Add(Seg(12, "<PROG")).Add(Seg(12, "SONAR>", a: "r")).Done());
 
         yield return ("person", new Tpl().Add(Seg(0, f: "title", a: "c"))
             .Labels(1, "VITALITY", "OXYGEN").LeftRight(2, "hp", "o2")
@@ -409,13 +476,13 @@ internal sealed class Pages
             .Add(Seg(11, f: "job", x: 1, small: true, c: "c"))
             .Add(Seg(12, "<RETURN")).Done());
 
-        yield return ("ship", new Tpl().Add(Seg(0, f: "title", a: "c"))
-            .Labels(1, "DEPTH", "SPEED").LeftRight(2, "depth", "speed", "g", "g")
-            .Labels(3, "BREACHES", "OXYGEN").LeftRight(4, "breach", "o2")
-            .Labels(5, "REACTOR", "BATTERY").LeftRight(6, "reactor", "batt")
-            .Labels(7, "FLOODING").Add(Seg(8, f: "flood"))
-            .Labels(9, "FIRES").Add(Seg(10, f: "fire"))
-            .Add(Seg(12, "<CREW")).Add(Seg(12, "SONAR>", a: "r")).Done());
+        yield return ("prog", new Tpl().Add(Seg(0, f: "title", a: "c"))
+            .Labels(1, "DEPTH", "CRUSH").LeftRight(2, "depth", "crush", "g")
+            .Labels(3, "SPEED", "V/S").LeftRight(4, "speed", "vs", "g", "g")
+            .Labels(5, "TO", "DIST   TIME").LeftRight(6, "to", "todist", "g", "g")
+            .Labels(7, "DEST", "DIST").LeftRight(8, "dest", "destdist", null, "g")
+            .Labels(9, "MODE").Add(Seg(10, f: "mode", c: "g"))
+            .Add(Seg(12, "<ECAM")).Add(Seg(12, "F-PLN>", a: "r")).Done());
 
         var missions = new Tpl().Title("MISSIONS").Labels(1, "BALANCE", "REWARD").LeftRight(2, "bal", "rew", "g", "g");
         for (int k = 0; k < 3; k++)
@@ -430,12 +497,11 @@ internal sealed class Pages
             .Labels(7, "CHARGES", "DIVING SUITS").LeftRight(8, "depth", "suits", "g", "g")
             .Labels(9, "BATTERY", "OTHER AMMO").LeftRight(10, "batt", "other").Done());
 
-        var security = new Tpl().Title("SECURITY")
-            .Labels(1, "FIRES", "LEAKS").LeftRight(2, "fire", "leak")
-            .Labels(3, "INTRUDERS", "HOSTILES").LeftRight(4, "intr", "host")
-            .Labels(5, "FLOODING");
-        for (int i = 0; i < 3; i++) security.LeftRight(6 + 2 * i, $"fn{i}", $"fp{i}");
-        yield return ("security", security.Done());
+        // ECAM: 11 rows, each big or small letters, a left and a right part
+        var ecam = new Tpl().Add(Seg(0, f: "title", a: "c")).Add(Seg(0, f: "pg", a: "r"));
+        for (int r = 1; r <= 12; r++)
+            ecam.Add(Seg(r, f: $"l{r}")).Add(Seg(r, f: $"r{r}", a: "r")).Add(Seg(r, f: $"sl{r}", small: true)).Add(Seg(r, f: $"sr{r}", a: "r", small: true));
+        yield return ("ecam", ecam.Done());
 
         var comms = new Tpl().Title("COMMS");
         for (int i = 0; i < 3; i++) comms.Add(Seg(1 + i, f: $"c{i}", small: true));
@@ -450,7 +516,7 @@ internal sealed class Pages
             .Labels(7, "DOCKED").Add(Seg(8, f: "dock")).Done());
 
         var index = new Tpl().Title("DATA INDEX");
-        (string key, string text)[] left = { ("28", "<CREW"), ("PROG", "<SHIP"), ("PERF", "<REACTOR"), ("FUEL PRED", "<SUPPLIES"), ("SEC F-PLN", "<SECURITY"), ("DATA", "<SURV") };
+        (string key, string text)[] left = { ("28", "<CREW"), ("PROG", "<PROG"), ("PERF", "<REACTOR"), ("FUEL PRED", "<SUPPLIES"), ("SEC F-PLN", "<ECAM"), ("DATA", "<SURV") };
         (string key, string text)[] right = { ("RAD NAV", "SONAR>"), ("DIR", "DIR TO>"), ("F-PLN", "F-PLN>"), ("INIT", "MISSIONS>"), ("ATC COMM", "COMMS>"), ("AIRPORT", "OUTPOST>") };
         for (int i = 0; i < left.Length; i++) index.Add(Seg(2 * i + 1, left[i].key, x: 1, small: true)).Add(Seg(2 * i + 2, left[i].text));
         for (int i = 0; i < right.Length; i++) index.Add(Seg(2 * i + 1, right[i].key, x: 22, a: "r", small: true)).Add(Seg(2 * i + 2, right[i].text, a: "r"));
@@ -466,14 +532,6 @@ internal sealed class Pages
     private static string Hp(float v) => v >= 70 ? "g" : v >= 40 ? "a" : "r";
     private static string Pct(float v) => ((int)Math.Round(v)).ToString(CultureInfo.InvariantCulture) + "%";
     private static string Km(float km) => km < 0 ? "--" : km.ToString("0.0", CultureInfo.InvariantCulture) + "KM";
-
-    // breaches (water coming in) in red, else walls that are only damaged in amber
-    private static JsonNode HoleValue()
-    {
-        int breaches = Game.Breaches, damaged = Game.Damaged;
-        if (breaches > 0) return V(breaches.ToString(CultureInfo.InvariantCulture), "r");
-        return damaged > 0 ? V(damaged + " DAMAGED", "a") : V("NONE", "g");
-    }
 
     private static JsonNode AfflictionValue(Affliction a, int width) =>
         a == null ? V("OK", "g") : V(Text.Fit(Game.AfflictionName(a), width - 3) + " " + (int)Math.Round(a.Strength), Game.Severity(a) >= 0.5f ? "r" : "a");
@@ -527,24 +585,31 @@ internal sealed class Pages
                 f["job"] = Game.Job(c);
                 break;
             }
-            case "ship":
+            case "prog":
             {
-                f["title"] = round ? Game.SubName : "NO ROUND";
-                if (!round) break;
+                f["title"] = round ? "PROG " + Game.SubName : "PROG";
+                Submarine sub = Game.Sub;
+                if (!round || sub == null) break;
                 f["depth"] = (int)Game.DepthMeters + "M";
-                f["speed"] = (int)Math.Round(Game.SpeedKmh) + "KMH";
-                f["breach"] = HoleValue();
-                float o2 = Game.OxygenPercent;
-                f["o2"] = V(Pct(o2), Hp(o2));
-                ReactorBase r = Game.Reactor;
-                f["reactor"] = r == null ? V("NONE", "grey") : !r.PowerOn ? V("OFF", "a") :
-                    Reactors.IsSingularity(r) && (Reactors.Escaping(r) || Reactors.Critical(r)) ? V("WARNING", "r") : V(Pct(Reactors.Rate(r)), "g");
-                float batt = Game.BatteryPercent;
-                f["batt"] = batt < 0 ? V("NONE", "grey") : V(Pct(batt), Hp(batt));
-                var flood = Game.Flooded(1);
-                f["flood"] = flood.Count == 0 ? V("NONE", "g") : V(Text.Fit(flood[0].room, 18) + " " + Pct(flood[0].percent), flood[0].percent >= 50 ? "r" : "a");
-                var fires = Game.Fires;
-                f["fire"] = fires.count == 0 ? V("NONE", "g") : V(Text.Fit(fires.count + " " + fires.room, W), "r");
+                float crush = sub.RealWorldCrushDepth;
+                f["crush"] = crush > 0 ? V((int)crush + "M", Game.DepthMeters > crush - 200 ? "r" : null) : "--";
+                float kmh = Game.SpeedKmh;
+                f["speed"] = (int)Math.Round(kmh) + "KMH";
+                f["vs"] = sub.Velocity.Y.ToString("+0.0;-0.0", CultureInfo.InvariantCulture) + "M/S";
+                McduLink mcdu = McduLink.Of(sub);
+                if (mcdu?.Target is { } t)
+                {
+                    float m = Vector2.Distance(t, sub.WorldPosition) * Physics.DisplayToRealWorldRatio;
+                    float ms = kmh / 3.6f;
+                    f["to"] = "NEXT WPT";
+                    f["todist"] = (int)m + "M  " + (ms > 0.3f ? TimeSpan.FromSeconds(Math.Min(m / ms, 359999)).ToString(@"mm\:ss") : "--:--");
+                }
+                else { f["to"] = V("NONE", "grey"); f["todist"] = ""; }
+                f["dest"] = Game.EndName == "" ? "--" : Text.Fit(Game.EndName, 12);
+                f["destdist"] = Km(Game.KmToEnd);
+                string[] fma = (mcdu?.Fma ?? "").Split('|');
+                string mode = string.Join("  ", new[] { fma.ElementAtOrDefault(2), fma.ElementAtOrDefault(4) }.Where(x => !string.IsNullOrEmpty(x)));
+                f["mode"] = mcdu == null ? V("NO MCDU", "grey") : mode == "" ? V("MAN", "a") : mode;
                 break;
             }
             case "missions":
@@ -601,22 +666,41 @@ internal sealed class Pages
                 f["sp"] = Game.SonarActive && !Game.SonarPowered ? V("SONAR: NO POWER", "a") : closing ? V("LARGE CONTACT CLOSING", "a") : "";
                 break;
             }
-            case "security":
+            case "ecam":
             {
-                if (!round) break;
-                var fires = Game.Fires;
-                f["fire"] = fires.count == 0 ? V("NONE", "g") : V(Text.Fit(fires.count + " " + fires.room, 12), "r");
-                f["leak"] = HoleValue();
-                int intr = Game.Intruders;
-                f["intr"] = intr == 0 ? V("NONE", "g") : V(intr.ToString(CultureInfo.InvariantCulture), "r");
-                SonarScan.Update(ViewRadius);
-                int host = SonarScan.Contacts.Count(c => !c.Far && c.Size != SonarScan.Size.Diver);
-                f["host"] = !SonarScan.Scanned ? V("NO SONAR", "grey") : host == 0 ? V("NONE", "g") : V(host + " NEAR", "a");
-                var flooded = Game.Flooded(3);
-                for (int i = 0; i < 3; i++)
+                var cleared = EcamCleared(out _);
+                Reading r = round ? Ecam.Of(Game.Sub) : null;
+                EcamPage? sys = ecamPage == 0 ? null : EcamPages[ecamPage - 1];
+                f["title"] = sys is { } sp ? Ecam.PageTitles[(int)sp] : "ECAM";
+                f["pg"] = $"{ecamPage + 1}/{EcamPages.Length + 1}";
+                var rows = new Ecam.Line[13];
+                if (r != null && sys == null)
                 {
-                    f[$"fn{i}"] = i < flooded.Count ? Text.Fit(flooded[i].room, 18) : i == 0 ? V("NONE", "g") : "";
-                    f[$"fp{i}"] = i < flooded.Count ? V(Pct(flooded[i].percent), flooded[i].percent >= 50 ? "r" : "a") : "";
+                    rows[1] = new Ecam.Line("DEPTH", 'w', "SPEED", 'w', true);
+                    rows[2] = new Ecam.Line((int)r.Depth + "M", r.Crush > 0 && r.Depth > r.Crush - 200 ? 'r' : 'g', (int)Math.Round(r.SpeedKmh) + "KMH", 'g');
+                    rows[3] = new Ecam.Line("REACTOR", 'w', "ENGINE", 'w', true);
+                    rows[4] = new Ecam.Line(!r.HasReactor ? "NONE" : !r.ReactorOn ? "OFF" : (int)r.OutKw + "KW", r.HasReactor && r.ReactorOn ? 'g' : 'k',
+                        r.HasEngine ? (r.Thrust < 0 ? "REV " + (int)-r.Thrust : ((int)r.Thrust).ToString()) + "%" : "NONE", !r.HasEngine ? 'k' : r.EngCondition < 30 ? 'a' : 'g');
+                    var lines = Ecam.Warnings(r, cleared, W, 6);
+                    for (int i = 0; i < lines.Count; i++) rows[6 + i] = lines[i];
+                    bool any = Ecam.Shown(r, cleared).Count > 0;
+                    rows[12] = new Ecam.Line("<RCL", 'w', any ? "CLR*" : "STS>", any ? 'a' : 'w');
+                }
+                else if (r != null && sys is { } page)
+                {
+                    var lines = Ecam.Page(r, page, W, 11);
+                    for (int i = 0; i < lines.Count; i++) rows[1 + i] = lines[i];
+                    rows[12] = new Ecam.Line("<E/WD", 'w');
+                }
+                static string C(char c) => c switch { 'w' => null, 'k' => "grey", _ => c.ToString() };
+                for (int i = 1; i <= 12; i++)
+                {
+                    Ecam.Line l = rows[i];
+                    bool small = l.Small;
+                    f[$"l{i}"] = small || l.Left == null ? "" : V(l.Left, C(l.LeftColour));
+                    f[$"r{i}"] = small || string.IsNullOrEmpty(l.Right) ? "" : V(l.Right, C(l.RightColour));
+                    f[$"sl{i}"] = !small ? "" : V(l.Left ?? "", C(l.LeftColour));
+                    f[$"sr{i}"] = !small || string.IsNullOrEmpty(l.Right) ? "" : V(l.Right, C(l.RightColour));
                 }
                 break;
             }

@@ -35,14 +35,14 @@ for os in Windows:windows MacOS:mac; do
 done
 
 mod="$game/LocalMods/McduCompanion"
-mkdir -p "$mod/Client/Linux" "$mod/Client/Windows" "$mod/Client/Mac" "$mod/Server" "$mod/Items" "$mod/Texts"
+mkdir -p "$mod/Client/Linux" "$mod/Client/Windows" "$mod/Client/Mac" "$mod/Server" "$mod/Items" "$mod/Texts" "$mod/Sounds"
 # a new file put in place, never written over: a running game keeps the copy it loaded (and is not disturbed)
 put() { cp "$1" "$2.new" && mv -f "$2.new" "$2"; }
 for f in McduCompanionClient.dll McduCompanionClient.pdb; do put "$out/client/$f" "$mod/Client/Linux/$f"; done
 put "$out/client-windows/McduCompanionClient.dll" "$mod/Client/Windows/McduCompanionClient.dll"
 put "$out/client-mac/McduCompanionClient.dll" "$mod/Client/Mac/McduCompanionClient.dll"
 for f in McduCompanionServer.dll McduCompanionServer.pdb; do put "$out/server/$f" "$mod/Server/$f"; done
-for f in PluginInfo.xml Items/Links.xml Items/links.png Texts/English.xml; do put "$here/Content/$f" "$mod/$f"; done
+for f in PluginInfo.xml Items/Links.xml Items/links.png Items/ecam.png Texts/English.xml Sounds/ecam_warning.ogg Sounds/ecam_caution.ogg; do put "$here/Content/$f" "$mod/$f"; done
 # Publishing to the Steam Workshop writes the item's id into the installed filelist.xml (steamworkshopid): kept, so the game's
 # Publish tab offers to UPDATE that item, not to publish a new one.
 wsid=""

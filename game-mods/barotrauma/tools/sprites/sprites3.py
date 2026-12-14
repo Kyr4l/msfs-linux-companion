@@ -146,3 +146,29 @@ def tcas(p,mode='{{tMode}}'):
             lamp(p,86,60,4,'taLamp','taGlow')+lamp(p,107,60,4,'raLamp','raGlow')+stamp(86,76,'TA',6.5)+stamp(107,76,'RA',6.5)+
             label(p,74,80,46,9,'TCAS')+
             ''.join(screw(p,x,y) for x,y in [(11,24),(121,24),(11,88),(121,88)])+'</svg>')
+def mbutton(p,x,y,w,h,top,bottom,col):
+    # an unlit square push button with its legend (the game lights it): bezel, dark face, coloured letters
+    return (f'<rect x="{x-1.5}" y="{y-1.5}" width="{w+3}" height="{h+3}" rx="2.4" fill="url(#{p}bezel)"></rect>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.6" fill="#2a2b28"></rect>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.6" fill="url(#{p}lens)" opacity="0.5"></rect>'
+            f'<text x="{x+w/2}" y="{y+h*0.45}" {SANS} font-weight="700" font-size="{h*0.36:.1f}" fill="{col}" opacity="0.75" text-anchor="middle">{top}</text>'
+            f'<text x="{x+w/2}" y="{y+h*0.86}" {SANS} font-weight="700" font-size="{h*0.36:.1f}" fill="{col}" opacity="0.75" text-anchor="middle">{bottom}</text>')
+def ecam(p):
+    # the ECAM (150 x 252): upper screen (E/WD) over the lower one (SD), MASTER WARN / MASTER CAUT by the plate; screens dark
+    body=(cables(58,226,3,30,16)+gland(p,52,222,46)+shell(p,6,6,138,218,6)+hazard(p,10,10,130,8)+
+          label(p,13,24,54,11,'ECAM')+
+          mbutton(p,76,22,30,15,'MASTER','WARN','#ff5a4f')+mbutton(p,110,22,30,15,'MASTER','CAUT','#f5a623')+
+          window(p,16,48,118,76)+glassover(p,16,48,118,76)+
+          window(p,16,134,118,70)+glassover(p,16,134,118,70)+
+          vents(46,210,3,58)+
+          ''.join(screw(p,x,y) for x,y in [(11,42),(139,42),(11,218),(139,218)]))
+    return '<svg viewBox="0 0 150 252">'+defs(p)+body+'</svg>'
+def ecamspeaker(p):
+    # the ECAM speaker (112 x 82): a slotted grille and its VOL knob
+    slots=''.join(f'<rect x="{18+i*7}" y="27" width="3.2" height="30" rx="1.6" fill="#0b0c0b"></rect>' for i in range(10))
+    body=(cables(50,70,2,12,8)+gland(p,45,66,22)+shell(p,6,6,100,62,6)+hazard(p,10,10,92,7)+
+          f'<rect x="13" y="22" width="76" height="40" rx="4" fill="url(#{p}bezel)"></rect><rect x="15" y="24" width="72" height="36" rx="3" fill="#2c2e2b"></rect>'
+          f'<rect x="15" y="24" width="72" height="36" rx="3" fill="#000" filter="url(#{p}grain)" opacity="0.3"></rect>'+slots+
+          knob(p,97,34,5.5)+stamp(97,48,'VOL',5.5)+
+          ''.join(screw(p,x,y) for x,y in [(11,64),(101,64)]))
+    return '<svg viewBox="0 0 112 82">'+defs(p)+body+'</svg>'

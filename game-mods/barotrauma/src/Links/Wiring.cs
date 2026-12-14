@@ -14,7 +14,7 @@ namespace McduCompanion.Links;
 
 public static class Wiring
 {
-    private static readonly HashSet<string> Ours = new(StringComparer.OrdinalIgnoreCase) { "mcdulink", "fculink", "tcasunit", "linkremote" };
+    private static readonly HashSet<string> Ours = new(StringComparer.OrdinalIgnoreCase) { "mcdulink", "fculink", "tcasunit", "linkremote", "ecam", "ecamspeaker" };
 
     public static void Patch(Harmony harmony)
     {

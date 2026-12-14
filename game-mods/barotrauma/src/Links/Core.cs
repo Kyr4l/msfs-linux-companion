@@ -18,7 +18,7 @@ public static class Core
 
     public static void Init()
     {
-        Components.RegisterItemComponents(typeof(McduLink), typeof(FcuLink), typeof(TcasUnit), typeof(LinkRemote));
+        Components.RegisterItemComponents(typeof(McduLink), typeof(FcuLink), typeof(TcasUnit), typeof(LinkRemote), typeof(EcamDevice), typeof(EcamSpeaker));
         Net.Register();
         Wiring.Patch(PluginServiceProvider.GetService<IHarmonyProvider>()?.GetHarmony());
         Range = new IntSetting("link_range".ToIdentifier(), LinkRemote.FreeRange, "Remote range (m)")

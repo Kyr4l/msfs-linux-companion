@@ -16,4 +16,12 @@
   <connection.links.feedingout>feeding_out</connection.links.feedingout>
   <connection.links.containmentout>containment_out</connection.links.containmentout>
   <connection.links.dataout>data_out</connection.links.dataout>
+  <entityname.ecam>ECAM</entityname.ecam>
+  <entitydescription.ecam>The sub's warnings: alerts with what to do, and pages for the engine, reactor, power, ballast, hull, doors and weapons. Wire power_in to the grid. For sound, wire warning_out and caution_out to an ECAM speaker's warning_in and caution_in.</entitydescription.ecam>
+  <entityname.ecamspeaker>ECAM Speaker</entityname.ecamspeaker>
+  <entitydescription.ecamspeaker>Sounds the ECAM's warning and caution chimes. Wire power_in to the grid, and warning_in and caution_in to the ECAM's warning_out and caution_out. Volume in its window.</entitydescription.ecamspeaker>
+  <connection.links.warningout>warning_out</connection.links.warningout>
+  <connection.links.cautionout>caution_out</connection.links.cautionout>
+  <connection.links.warningin>warning_in</connection.links.warningin>
+  <connection.links.cautionin>caution_in</connection.links.cautionin>
 </infotexts>

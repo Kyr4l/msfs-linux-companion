@@ -16,7 +16,11 @@ items = {
   'fculink':  (S.fcu('b', vals=('x','x','x','x')), 260, 128),
   'tcasunit': (S.tcas('c', mode=''), 132, 112),
   'linkremote': (S.remote('d', text=''), 70, 130),
+  'ecam': (S.ecam('e'), 150, 252),
+  'ecamspeaker': (S.ecamspeaker('f'), 112, 82),
 }
+only = set(sys.argv[3:])  # optional: render only these
+if only: items = {k: v for k, v in items.items() if k in only}
 K = 2
 for name, (svg, w, h) in items.items():
     svg = clean(svg).replace('<svg ', f'<svg width="{w*K}" height="{h*K}" ', 1)

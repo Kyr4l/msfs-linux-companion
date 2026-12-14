@@ -361,8 +361,17 @@ public static class Devices
                 t.Mode = (TcasUnit.TcasMode)Math.Clamp(m.Value, 0, 2);
                 t.Sync();
                 break;
+            case DeviceField.EcamKey when item.GetComponent<EcamDevice>() is { } e && InSub(c, item):  // the ECAM's keys, or CLR / RCL from an MCDU in the sub
+                e.Key((byte)Math.Clamp(m.Value, 0, 255));
+                break;
+            case DeviceField.SpeakerVolume when item.GetComponent<EcamSpeaker>() is { } sp && Aboard(c, item):
+                sp.SetVolume(m.Value);
+                break;
         }
     }
+
+    private static bool InSub(Character c, Item item) =>
+        c.Submarine != null && item.Submarine != null && (c.Submarine == item.Submarine || c.Submarine.GetConnectedSubs().Contains(item.Submarine));
 
     // In the same sub as the device (or one docked to it), close enough to use it.
     private static bool Aboard(Character c, Item item) =>

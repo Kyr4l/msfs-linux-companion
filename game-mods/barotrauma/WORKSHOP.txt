@@ -1,11 +1,12 @@
 [h1]Sub Avionics[/h1]
-Airliner-style avionics for your sub: an [b]MCDU[/b] (flight computer), an [b]FCU[/b] (autopilot knobs), a [b]TCAS[/b] (traffic warning) and a [b]Pilot Remote[/b].
+Airliner-style avionics for your sub: an [b]MCDU[/b] (flight computer), an [b]FCU[/b] (autopilot knobs), a [b]TCAS[/b] (traffic warning), a [b]Pilot Remote[/b] and an [b]ECAM[/b] (the sub's warnings, with a speaker).
 
 [list]
 [*]Autopilot: heading, speed and depth, selected or following the flight plan
 [*]Flight plan of your missions, with pathfinding around the rock
 [*]Automatic docking at ports, wrecks and outposts
 [*]Reactor control that matches the load with the least fuel (nuclear and the Home & Harbor singularity reactor)
+[*]ECAM: red and amber alerts with what to do, master warning and caution chimes, system pages, a hull page drawn from your own sub
 [*]Traffic avoidance, hostile avoidance, sonar map, crew health, supplies, missions and chat pages
 [/list]
 
@@ -41,8 +42,19 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 [tr][td]MCDU[/td][td]40 kW[/td][td]in: power_in, fcu_in, tcas_in. Out: helm_out, fission_out, turbine_out, feeding_out, containment_out[/td][/tr]
 [tr][td]FCU[/td][td]20 kW[/td][td]in: power_in. Out: data_out to the MCDU's fcu_in[/td][/tr]
 [tr][td]TCAS[/td][td]20 kW[/td][td]in: power_in. Out: data_out to the MCDU's tcas_in[/td][/tr]
+[tr][td]ECAM[/td][td]20 kW[/td][td]in: power_in. Out: warning_out to the speaker's warning_in, caution_out to its caution_in[/td][/tr]
+[tr][td]ECAM Speaker[/td][td]5 kW[/td][td]in: power_in, warning_in, caution_in. Volume in its window (25 % at first)[/td][/tr]
 [tr][td]Pilot Remote[/td][td]battery cell[/td][td]none: it links to the MCDU of the sub you are aboard (100 m, up to 1000 m in the mod settings)[/td][/tr]
 [/table]
+
+[h2]ECAM[/h2]
+Works on its own (no MCDU needed). Wire its power_in to the grid; for sound, warning_out and caution_out to an ECAM Speaker's warning_in and caution_in. warning_out and caution_out send 1 while MASTER WARN / MASTER CAUT is lit, so the game's own alarms can use them too.
+[list]
+[*][b]Upper screen:[/b] engine and reactor gauges, depth, speed, output, then the alerts (red warnings, amber cautions, the actions in cyan) or the memos.
+[*][b]Lower screen:[/b] ENG, RCT, ELEC, BALL, HULL, DOOR, WPN, STS. HULL is drawn from your sub's own rooms.
+[*][b]Keys:[/b] the pages, ALL, CLR (clear the first alert), RCL (bring them back), EMER CANC, MASTER WARN and MASTER CAUT (stop the light and the chime).
+[/list]
+Alerts: hull breach, depth limit, fire, intruder, engine fault / degraded / no power, reactor overheat, singularity escaping, flooding, low oxygen, oxygen generator fault, low fuel, low output, junction box fault, low battery, pump fault, airlock open while moving, no ammo.
 
 [h2]FCU[/h2]
 PULL a knob: fly the value in its window. PUSH it: follow the flight plan.
@@ -52,7 +64,7 @@ PULL a knob: fly the value in its window. PUSH it: follow the flight plan.
 [/list]
 
 [h2]MCDU pages[/h2]
-F-PLN (flight plan), DIR TO, REACTOR (PERF), SHIP (PROG), MISSIONS (INIT), INDEX (DATA), SONAR (RAD NAV), SUPPLIES (FUEL PRED), SECURITY (SEC F-PLN), COMMS (ATC COMM), OUTPOST (AIRPORT), CREW.
+F-PLN (flight plan), DIR TO, REACTOR (PERF), PROG, MISSIONS (INIT), INDEX (DATA), SONAR (RAD NAV), SUPPLIES (FUEL PRED), ECAM (SEC F-PLN), COMMS (ATC COMM), OUTPOST (AIRPORT), CREW.
 
 On the REACTOR page: MANAGED (the MCDU matches the load with the least fuel), AUTO (the reactor's own control) or MANUAL.
 

@@ -152,4 +152,78 @@
       <Containable items="mobilebattery" />
     </ItemContainer>
   </Item>
+
+  <Item name="" identifier="ecam" category="Electrical" tags="ecam,command" scale="0.17" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+    <Price baseprice="220" minavailable="1">
+      <Price storeidentifier="merchantoutpost" />
+      <Price storeidentifier="merchantcity" />
+      <Price storeidentifier="merchantresearch" />
+      <Price storeidentifier="merchantmilitary" />
+      <Price storeidentifier="merchantengineering" multiplier="0.9" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="25">
+      <RequiredSkill identifier="electrical" level="40" />
+      <RequiredItem identifier="fpgacircuit" />
+      <RequiredItem identifier="copper" amount="2" />
+      <RequiredItem identifier="tin" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="10">
+      <Item identifier="copper" />
+      <Item identifier="tin" />
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Items/ecam.png" sourcerect="304,448,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/ecam.png" sourcerect="0,0,300,504" depth="0.8" origin="0.5,0.5" />
+    <Body width="270" height="470" density="20" />
+    <EcamDevice canbeselected="true" powerconsumption="20" minvoltage="0.5" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.5,0.6" minsize="960,600" anchor="Center" style="ItemUI" />
+    </EcamDevice>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.28" minsize="400,300" maxsize="480,380" anchor="Center" style="ConnectionPanel" />
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <output name="warning_out" displayname="connection.links.warningout" />
+      <output name="caution_out" displayname="connection.links.cautionout" />
+    </ConnectionPanel>
+    <Holdable selectkey="Select" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" PickingTime="10.0" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true" attachedbydefault="true">
+      <RequiredItem items="wrench,deattachtool" excludeditems="multitool" type="Equipped" />
+    </Holdable>
+  </Item>
+
+  <Item name="" identifier="ecamspeaker" category="Electrical" tags="ecamspeaker" scale="0.17" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+    <Price baseprice="60" minavailable="1">
+      <Price storeidentifier="merchantoutpost" />
+      <Price storeidentifier="merchantcity" />
+      <Price storeidentifier="merchantresearch" />
+      <Price storeidentifier="merchantmilitary" />
+      <Price storeidentifier="merchantengineering" multiplier="0.9" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="10">
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem identifier="copper" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="5">
+      <Item identifier="copper" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Items/ecam.png" sourcerect="368,448,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/ecam.png" sourcerect="304,0,224,164" depth="0.8" origin="0.5,0.5" />
+    <Body width="200" height="120" density="20" />
+    <EcamSpeaker canbeselected="true" powerconsumption="5" minvoltage="0.5" msg="ItemMsgInteractSelect" warningsound="%ModDir%/Sounds/ecam_warning.ogg" cautionsound="%ModDir%/Sounds/ecam_caution.ogg">
+      <GuiFrame relativesize="0.13,0.18" minsize="260,200" anchor="Center" style="ItemUI" />
+    </EcamSpeaker>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.28" minsize="400,300" maxsize="480,380" anchor="Center" style="ConnectionPanel" />
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <input name="warning_in" displayname="connection.links.warningin" />
+      <input name="caution_in" displayname="connection.links.cautionin" />
+    </ConnectionPanel>
+    <Holdable selectkey="Select" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" PickingTime="10.0" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true" attachedbydefault="true">
+      <RequiredItem items="wrench,deattachtool" excludeditems="multitool" type="Equipped" />
+    </Holdable>
+  </Item>
 </Items>

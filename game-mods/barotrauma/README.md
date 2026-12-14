@@ -1,7 +1,7 @@
 # Sub Avionics for Barotrauma
 
-Airliner-style avionics for your sub: an **MCDU** (flight computer), an **FCU** (autopilot knobs), a **TCAS** (traffic warning)
-and a **Pilot Remote**. Fly the sub with a heading / speed / depth autopilot and a flight plan of your objectives, with
+Airliner-style avionics for your sub: an **MCDU** (flight computer), an **FCU** (autopilot knobs), a **TCAS** (traffic warning),
+a **Pilot Remote** and an **ECAM** (the sub's warnings, with a speaker). Fly the sub with a heading / speed / depth autopilot and a flight plan of your objectives, with
 pathfinding around the rock, automatic docking at ports, wrecks and outposts, and reactor control.
 
 **No hardware needed.** Everything works with the mouse: the Pilot Remote and the devices themselves open MCDU, FCU and TCAS
@@ -45,6 +45,8 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 | FCU | 20 kW | in: `power_in` · out: `data_out` → MCDU `fcu_in` |
 | TCAS | 20 kW | in: `power_in` · out: `data_out` → MCDU `tcas_in` |
 | Pilot Remote | battery cell | none: it links to the MCDU of the sub you are aboard |
+| ECAM | 20 kW | in: `power_in` · out: `warning_out`, `caution_out` (`1` while MASTER WARN / MASTER CAUT is lit, else `0`) |
+| ECAM Speaker | 5 kW | in: `power_in`, `warning_in`, `caution_in` |
 
 - **Power:** below 90 % voltage the screens glitch and the MCDU shows MCDU POWER LOW. Below 50 % the device is off, the
   autopilot disengages and the MCDU shows MCDU NO POWER. When power comes back, a 2 s self test runs, and the autopilot
@@ -74,6 +76,55 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 
 Steering by hand or with the game's own autopilot also disengages the MCDU's autopilot (AP OFF).
 
+## ECAM
+
+The sub's warnings on two screens, as on an airliner. It works on its own: no MCDU needed.
+
+| Connection | Wire it to |
+|---|---|
+| ECAM `power_in` | the grid (a junction box) |
+| ECAM `warning_out` | the ECAM Speaker's `warning_in` |
+| ECAM `caution_out` | the ECAM Speaker's `caution_in` |
+| ECAM Speaker `power_in` | the grid |
+
+No speaker, no sound. `warning_out` and `caution_out` also work with the game's own circuits (an alarm light, a buzzer).
+
+- **Upper screen:** the ENGINE gauge (reverse to forward, 0 at the top), the reactor's TEMP, FISSION and TURBINE (INSTAB,
+  FEEDING and CONTAIN for a singularity reactor), depth, crush depth, V/S, speed, output and load. Under them the alerts:
+  red warnings, amber cautions, the first one's actions in cyan. With no alert: the memos (AP ON, REACTOR MANAGED, SONAR
+  ACTIVE, DIVER OUT, DOCKED, PUMPS MAX).
+- **Lower screen:** the page of the first alert, or the one you pick: ENG, RCT, ELEC, BALL, HULL, DOOR, WPN, STS. **HULL** is
+  drawn from your sub's own rooms, each with its water; wet rooms (ballast, airlock) are dashed, a room with a breach, fire or
+  intruder is red.
+- **Keys:** a page key shows that page (again: back to the automatic page), **ALL** the next page, **CLR** clears the first
+  alert, **RCL** brings the cleared ones back, **EMER CANC** puts out both master lights.
+- **MASTER WARN / MASTER CAUT:** a new red alert lights MASTER WARN (and the speaker chimes until it is pressed), a new amber
+  one MASTER CAUT (one chime). Each goes out when pressed or when its alerts end. The lights show on the device too.
+- **Speaker:** volume in its window, slider or typed, 0-100 % in 5 % steps, 25 % at first, saved with the sub. Heard
+  nearby, muffled behind walls.
+
+| Alert | Level | When |
+|---|---|---|
+| HULL BREACH *room* | red | water coming in through a hole in a room's wall |
+| HULL DEPTH LIMIT | red | within 200 m of the crush depth |
+| FIRE *room* | red | a fire |
+| SEC INTRUDER *room* | red | a monster or hostile aboard |
+| ENG FAULT | red | the engine broken |
+| RCT OVHT | red | reactor temperature in the red |
+| RCT SINGULARITY ESCAPING | red | the singularity reactor escaping its containment |
+| ENG DEGRADED | amber | engine condition below 30 % |
+| ENG NO POWER | amber | thrust asked, the engine without power |
+| HULL FLOODING *room* | amber | water above 30 % in a room without a breach |
+| AIR O2 LO *room* | amber | oxygen below 70 % where crew is |
+| AIR O2 GEN FAULT | amber | an oxygen generator broken or without power |
+| RCT FUEL LO | amber | the fuel rods together below 15 % |
+| RCT OUTPUT LO | amber | the reactor under the load for 10 s |
+| ELEC JB *n* FAULT | amber | a junction box broken |
+| ELEC BAT *n* LO | amber | a battery or supercapacitor below 20 % |
+| BALL PUMP *n* FAULT | amber | a pump broken |
+| DOOR AIRLOCK OPEN | amber | an outer door or hatch open while the sub moves (not at a docked port) |
+| WPN AMMO LO *gun* | amber | a turret with nothing in its loaders |
+
 ## MCDU pages
 
 | Key        | Page      | Shows / does                                                            |
@@ -81,16 +132,18 @@ Steering by hand or with the game's own autopilot also disengages the MCDU's aut
 | F-PLN      | F-PLN     | The flight plan                                                         |
 | DIR        | DIR TO    | Fly straight to a waypoint                                              |
 | PERF       | REACTOR   | Reactor control                                                         |
-| PROG       | SHIP      | Depth, speed, breaches, oxygen, reactor, battery, flooding, fires       |
+| PROG       | PROG      | Depth, crush depth, speed, V/S, next waypoint (distance, time), destination, autopilot modes |
 | INIT       | MISSIONS  | Missions, rewards, balance, reputation where you are                    |
 | DATA       | INDEX     | Every page and its key. L6: SURV. Press DATA again: WAYPOINTS           |
 | RAD NAV    | SONAR     | Map of walls and contacts. Press again: CONTACTS list. L6 active / passive, R6 range |
 | FUEL PRED  | SUPPLIES  | Fuel rods, oxygen, welding fuel, extinguishers, ammo (other turrets and DLC too), diving suits |
-| SEC F-PLN  | SECURITY  | Fires, leaks, intruders, flooded rooms                                  |
+| SEC F-PLN  | ECAM      | The ECAM's alerts; ← → its pages. R6 CLR*, L6 RCL (works without an ECAM device) |
 | ATC COMM   | COMMS     | Chat and orders. Type with the letter keys, R6 sends                    |
 | AIRPORT    | OUTPOST   | Next outpost, faction, reputation                                       |
 | 28 (blank) | CREW      | Health of each crew member. L1-L5 open one (← → next, L6 back)          |
 
+- **Alerts in the scratchpad:** a new alert's title shows at the bottom of any page, red or amber. The MCDU's CLR takes it
+  away there; it stays on the ECAM.
 - **F-PLN:** the objectives in order (missions, then the level's end), each followed by an F-PLN DISCONTINUITY, so the sub
   stops at each one.
   - Lnn opens a waypoint's LAT REV: HOLD, NEXT WPT, NEW DEST, and for a wreck DOCK / STOP NEAR.
@@ -212,4 +265,6 @@ text is in `WORKSHOP.txt`.
 ## Sprites
 
 `tools/sprites/gen_game_sprites.py` renders the devices from `sprites3.py` with headless Firefox (each drawn on black and on
-white, the alpha from the difference). `tools/sprites/sheet.py` puts them on `Content/Items/links.png`.
+white, the alpha from the difference). `tools/sprites/sheet.py` puts them on `Content/Items/links.png` (and the ECAM and its speaker on `ecam.png`).
+
+The speaker's chimes are made by `tools/sounds/make_ecam_sounds.py` (a synthesized 1 kHz chime, no recording), then `oggenc`.
