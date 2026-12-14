@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kyr4l
 #include "sim/SimBridge.hpp"
+#include "sim/CalcSplit.hpp"
 #include "sim/ProbeSelect.hpp"
 #include "sim/SteamLog.hpp"
 
@@ -1067,8 +1068,16 @@ void SimBridge::execute(const SimCommand& cmd) {
             break;
         }
         case SimCommand::Type::CalcCode: {
-            sendMobiFlightCommand("MF.SimVars.Set." + cmd.name, "calculator code");
-            LOG_INFO("-> calc: %s%s", cmd.name.c_str(), where.c_str());
+            // too long for one MobiFlight message: cut between whole statements, the pieces run one after the other
+            const std::vector<std::string> pieces = splitCalcCode(cmd.name);
+            if (pieces.empty()) {
+                LOG_ERROR("MobiFlight: calculator code of %zu bytes (at most %zu fit in a message) cannot be cut between statements: not sent. Split it into several actions%s",
+                          cmd.name.size(), kCalcCodeMax, where.c_str());
+                break;
+            }
+            for (const std::string& piece : pieces) sendMobiFlightCommand("MF.SimVars.Set." + piece, "calculator code");
+            if (pieces.size() > 1) LOG_INFO("-> calc (%zu bytes, sent in %zu parts): %s%s", cmd.name.size(), pieces.size(), cmd.name.c_str(), where.c_str());
+            else LOG_INFO("-> calc: %s%s", cmd.name.c_str(), where.c_str());
             break;
         }
         case SimCommand::Type::MobiFlightPing: {

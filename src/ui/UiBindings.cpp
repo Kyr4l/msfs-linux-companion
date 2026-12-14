@@ -18,6 +18,7 @@
 #include "app/BindingView.hpp"
 #include "app/Paths.hpp"
 #include "plugin/PluginManager.hpp"
+#include "sim/CalcSplit.hpp"
 #include "util/Log.hpp"
 
 namespace lr::app {
@@ -1027,6 +1028,11 @@ void Ui::drawActionList(const char* id, std::vector<Action>& actions, int listIn
                                a.kind == ActionKind::LVarToggle ? "A32NX_OVHD_APU_MASTER_SW_PB_IS_ON" :
                                (a.kind == ActionKind::InputEvent || a.kind == ActionKind::InputEventToggle) ? "LIGHTING_LANDING_1" : "1 (>L:A32NX_SOME_VAR)";
             ImGui::InputTextWithHint("##name", hint, &a.name);
+            if (a.kind == ActionKind::CalcCode && a.name.size() > sim::kCalcCodeMax && sim::splitCalcCode(a.name).empty()) {
+                ImGui::SameLine();
+                if (pill(kRed, "Too long"))
+                    ImGui::SetTooltip("%zu bytes: MobiFlight takes %zu, and this code cannot be cut between statements. Split it into several actions.", a.name.size(), sim::kCalcCodeMax);
+            }
             if (a.kind == ActionKind::SimEvent || a.kind == ActionKind::LVarSet || a.kind == ActionKind::InputEvent || a.kind == ActionKind::InputEventToggle) {
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(valueW);

@@ -7,6 +7,7 @@
 #include <map>
 
 #include "app/BindingView.hpp"
+#include "sim/CalcSplit.hpp"
 
 using namespace lr;
 using namespace lr::app;
@@ -172,6 +173,31 @@ int main() {
         CHECK(fresh.bindingsGroupBy == BindingsGroupBy::None && !fresh.bindingsAutoSort);
     }
 
+    {  // calculator code too long for one MobiFlight message: cut between whole statements, registers kept with their reads
+        using lr::sim::splitCalcCode;
+        std::string screens;  // the A320neo's nine screens one step up (1019 bytes, 2026-12-14: refused as one message)
+        for (int n : {80, 81, 82, 83, 84, 85, 86, 5, 6})
+            screens += (screens.empty() ? "" : " ") + std::string("(A:LIGHT POTENTIOMETER:") + std::to_string(n) + ", percent) 5 + 100 min s0 " +
+                       std::to_string(n) + " (>K:2:LIGHT_POTENTIOMETER_SET) l0 (>L:INI_POTENTIOMETER_" + std::to_string(n) + ")";
+        CHECK(screens.size() > lr::sim::kCalcCodeMax);
+        const auto pieces = splitCalcCode(screens);
+        CHECK(pieces.size() == 2);
+        std::string joined;
+        for (const auto& p : pieces) {
+            CHECK(p.size() <= lr::sim::kCalcCodeMax);
+            CHECK(p.rfind("(A:LIGHT POTENTIOMETER:", 0) == 0);  // each piece starts a statement, with s0 and its l0 together
+            joined += (joined.empty() ? "" : " ") + p;
+        }
+        CHECK(joined == screens);
+        CHECK(splitCalcCode("1 (>L:X)") == std::vector<std::string>{"1 (>L:X)"});  // short: as it is
+        // a register stored two statements before its read stays in one piece with the store
+        const auto r = splitCalcCode("5 s1 (>L:A) 2 (>L:B) l1 (>L:C) 7 (>L:D)", 32);
+        CHECK(r.size() == 2 && r[0] == "5 s1 (>L:A) 2 (>L:B) l1 (>L:C)" && r[1] == "7 (>L:D)");
+        // an H event takes nothing ("1 (>H:A)" leaves 1 on the stack), K:2: takes two
+        CHECK((splitCalcCode("1 (>H:A) 2 (>K:2:B) 3 (>L:C)", 20) == std::vector<std::string>{"1 (>H:A) 2 (>K:2:B)", "3 (>L:C)"}));
+        CHECK(splitCalcCode("(L:A) if{ 1 (>L:B) } els{ 0 (>L:B) } (L:A) if{ 1 (>L:C) }", 20).empty());  // if{ blocks: not cut
+        CHECK(splitCalcCode(std::string(1100, '1')).empty());  // one statement longer than a message
+    }
     std::printf(failures ? "\n%d check(s) FAILED\n" : "all binding view checks passed\n", failures);
     return failures ? 1 : 0;
 }
