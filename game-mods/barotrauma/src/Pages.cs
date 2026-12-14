@@ -20,7 +20,7 @@ internal sealed class Pages
     // the function keys: the page each opens (docs/GAME_API.md has the key names)
     private static readonly Dictionary<string, string> FunctionKeys = new()
     {
-        ["DIR"] = "dirto", ["PROG"] = "prog", ["PERF"] = "reactor", ["INIT"] = "missions", ["DATA"] = "index", ["FPLN"] = "fpln",
+        ["DIR"] = "dirto", ["PROG"] = "prog", ["PERF"] = "reactor", ["INIT"] = "surv", ["DATA"] = "wpts", ["FPLN"] = "fpln",
         ["RAD"] = "sonar", ["FUEL"] = "supplies", ["SEC"] = "ecam", ["ATC"] = "comms", ["AIRPORT"] = "outpost", ["BLANK2"] = "crew",
     };
 
@@ -77,6 +77,7 @@ internal sealed class Pages
     {
         var a = LinkRowsOf(rows);
         if (spAlert is { } al && !a.Any(n => n is JsonObject o && (int)o["r"] == 13)) a.Add(Seg(13, al.text, c: al.colour));
+        if (linkPage == "surv" && !a.Any(n => n is JsonObject o && (int)o["r"] == 12)) a.Add(Seg(12, "MISSIONS>", a: "r"));
         return a;
     }
 
@@ -292,10 +293,12 @@ internal sealed class Pages
         if (FunctionKeys.TryGetValue(k, out string target))
         {
             if (target == "sonar" && page == "sonar") target = "contacts";  // RAD NAV again: the map, then the list
-            if (target == "index") target = page == "surv" ? "wpts" : page == "wpts" ? "index" : "surv";  // DATA: SURV, WAYPOINTS, INDEX
+            if (target == "wpts" && page == "wpts") target = "index";  // DATA: WAYPOINTS, again: INDEX
+            if (target == "surv" && page == "surv") target = "missions";  // INIT: SURV, again: MISSIONS
             Show(target);
             return;
         }
+        if (page == "surv" && k is "R6" or "LEFT" or "RIGHT") { Show("missions"); return; }  // INIT B
         if (LinkPages.Contains(page))
         {
             if (Game.InRound) Net.Key(k);
@@ -329,7 +332,7 @@ internal sealed class Pages
                 EcamKey(k);
                 break;
             case "index":
-                string[] left = { "crew", "prog", "reactor", "supplies", "ecam", "surv" }, right = { "sonar", "dirto", "fpln", "missions", "comms", "outpost" };
+                string[] left = { "crew", "prog", "reactor", "supplies", "ecam", "missions" }, right = { "sonar", "dirto", "fpln", "surv", "comms", "outpost" };
                 if (k.Length == 2 && k[0] == 'L' && k[1] - '1' < left.Length) Show(left[k[1] - '1']);
                 if (k.Length == 2 && k[0] == 'R' && k[1] - '1' < right.Length) Show(right[k[1] - '1']);
                 break;
@@ -339,6 +342,9 @@ internal sealed class Pages
                 else if (k == "R6") zoom = zoom >= 4 ? 1 : zoom * 2;
                 else if (k == "DOWN" && page == "contacts") contactPage++;  // limited when drawn
                 else if (k == "UP" && contactPage > 0) contactPage--;
+                break;
+            case "missions":
+                if (k is "L6" or "LEFT" or "RIGHT") Show("surv");
                 break;
             case "comms": CommsKey(k); break;
         }
@@ -488,7 +494,7 @@ internal sealed class Pages
         for (int k = 0; k < 3; k++)
             missions.Add(Seg(2 * k + 3, f: $"mn{k}", x: 1, small: true)).LeftRight(2 * k + 4, $"ms{k}", $"mr{k}");
         yield return ("missions", missions.Add(Seg(9, f: "fa0", x: 1, small: true)).Add(Seg(9, f: "fa1", x: 22, a: "r", small: true))
-            .LeftRight(10, "fv0", "fv1").Done());
+            .LeftRight(10, "fv0", "fv1").Add(Seg(12, "<SURV")).Done());
 
         yield return ("supplies", new Tpl().Title("SUPPLIES")
             .Labels(1, "FUEL RODS", "O2 TANKS").LeftRight(2, "rods", "o2", "g", "g")
@@ -516,8 +522,8 @@ internal sealed class Pages
             .Labels(7, "DOCKED").Add(Seg(8, f: "dock")).Done());
 
         var index = new Tpl().Title("DATA INDEX");
-        (string key, string text)[] left = { ("28", "<CREW"), ("PROG", "<PROG"), ("PERF", "<REACTOR"), ("FUEL PRED", "<SUPPLIES"), ("SEC F-PLN", "<ECAM"), ("DATA", "<SURV") };
-        (string key, string text)[] right = { ("RAD NAV", "SONAR>"), ("DIR", "DIR TO>"), ("F-PLN", "F-PLN>"), ("INIT", "MISSIONS>"), ("ATC COMM", "COMMS>"), ("AIRPORT", "OUTPOST>") };
+        (string key, string text)[] left = { ("28", "<CREW"), ("PROG", "<PROG"), ("PERF", "<REACTOR"), ("FUEL PRED", "<SUPPLIES"), ("SEC F-PLN", "<ECAM"), ("INIT", "<MISSIONS") };
+        (string key, string text)[] right = { ("RAD NAV", "SONAR>"), ("DIR", "DIR TO>"), ("F-PLN", "F-PLN>"), ("INIT", "SURV>"), ("ATC COMM", "COMMS>"), ("AIRPORT", "OUTPOST>") };
         for (int i = 0; i < left.Length; i++) index.Add(Seg(2 * i + 1, left[i].key, x: 1, small: true)).Add(Seg(2 * i + 2, left[i].text));
         for (int i = 0; i < right.Length; i++) index.Add(Seg(2 * i + 1, right[i].key, x: 22, a: "r", small: true)).Add(Seg(2 * i + 2, right[i].text, a: "r"));
         yield return ("index", index.Done());

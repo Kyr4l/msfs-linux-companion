@@ -65,7 +65,7 @@ PULL a knob: fly the value in its window. PUSH it: follow the flight plan.
 [/list]
 
 [h2]MCDU pages[/h2]
-F-PLN (flight plan), DIR TO, REACTOR (PERF), PROG, MISSIONS (INIT), INDEX (DATA), SONAR (RAD NAV), SUPPLIES (FUEL PRED), ECAM (SEC F-PLN), COMMS (ATC COMM), OUTPOST (AIRPORT), CREW.
+F-PLN (flight plan), DIR TO, REACTOR (PERF), PROG, SURV and MISSIONS (INIT), WAYPOINTS and INDEX (DATA), SONAR (RAD NAV), SUPPLIES (FUEL PRED), ECAM (SEC F-PLN), COMMS (ATC COMM), OUTPOST (AIRPORT), CREW.
 
 On the REACTOR page: MANAGED (the MCDU matches the load with the least fuel), AUTO (the reactor's own control) or MANUAL.
 

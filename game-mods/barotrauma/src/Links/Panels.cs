@@ -148,7 +148,7 @@ internal static class Panels
         string target = k switch
         {
             "DIR" => "dirto", "FPLN" => "fpln", "PERF" => "reactor",
-            "DATA" => page == "surv" ? "wpts" : "surv",  // DATA: SURV, again: WAYPOINTS
+            "INIT" => "surv", "DATA" => "wpts",
             _ => null,
         };
         if (target != null) { page = target; Ask(); return; }
@@ -193,9 +193,9 @@ internal static class Panels
             Key(mcdu, 8, y, 36, 22, "-", () => McduKey(l));
             Key(mcdu, sx + sw + 6, y, 36, 22, "-", () => McduKey(r));
         }
-        string[] fn = { "DIR", "F-PLN", "PERF", "DATA", "UP", "DOWN" };
-        string[] fk = { "DIR", "FPLN", "PERF", "DATA", "UP", "DOWN" };
-        for (int i = 0; i < fn.Length; i++) { string k = fk[i]; Key(mcdu, 11 + i * 68, 298, 62, 32, fn[i], () => McduKey(k)); }
+        string[] fn = { "DIR", "F-PLN", "PERF", "INIT", "DATA", "UP", "DOWN" };
+        string[] fk = { "DIR", "FPLN", "PERF", "INIT", "DATA", "UP", "DOWN" };
+        for (int i = 0; i < fn.Length; i++) { string k = fk[i]; Key(mcdu, 11 + i * 58, 298, 52, 32, fn[i], () => McduKey(k)); }
         string[] digits = { "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "+/-" };
         for (int i = 0; i < digits.Length; i++) { string k = digits[i]; Key(mcdu, 14 + i % 3 * 50, 346 + i / 3 * 50, 44, 42, k, () => McduKey(k)); }
         string[] letters = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "/", "SP", "", "CLR" };

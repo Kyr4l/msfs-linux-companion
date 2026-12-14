@@ -362,7 +362,7 @@ public static class Fms
         return s;
     }
 
-    // ---- WAYPOINTS (DATA twice)
+    // ---- WAYPOINTS (DATA)
 
     private static void WptsKey(View v, Brain b, bool left, int n)
     {

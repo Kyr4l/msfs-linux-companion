@@ -8,7 +8,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>McduCompanionClient</AssemblyName>
     <RootNamespace>McduCompanion</RootNamespace>
-    <Version>0.2.15</Version>
+    <Version>0.2.16</Version>
     <DefineConstants>$(DefineConstants);CLIENT</DefineConstants>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

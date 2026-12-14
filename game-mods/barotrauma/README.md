@@ -66,7 +66,7 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 - **Pilot:** while it's on, you are the sub's pilot and fly it from anywhere in range. One pilot per sub; a second remote shows
   NOT ALLOWED. Turning it off or losing the link leaves the autopilot flying.
 - **Panels:** while you hold it switched on, an MCDU panel (left), plus FCU and TCAS panels (top) when an FCU or TCAS is wired
-  to the MCDU. Click the keys: they do what the real ones do. DATA opens SURV, and pressing it again opens WAYPOINTS. With the
+  to the MCDU. Click the keys: they do what the real ones do. INIT opens SURV, DATA opens WAYPOINTS. With the
   companion connected the panels stay hidden (setting: **Panels with companion**).
 - **Range:** 100 m by default, up to 1000 m with the mod setting **Remote range (m)**. Its window shows the link, battery,
   signal and draw.
@@ -133,8 +133,9 @@ No speaker, no sound. `warning_out` and `caution_out` also work with the game's 
 | DIR        | DIR TO    | Fly straight to a waypoint                                              |
 | PERF       | REACTOR   | Reactor control                                                         |
 | PROG       | PROG      | Depth, crush depth, speed, V/S, next waypoint (distance, time), destination, autopilot modes |
-| INIT       | MISSIONS  | Missions, rewards, balance, reputation where you are                    |
-| DATA       | INDEX     | Every page and its key. L6: SURV. Press DATA again: WAYPOINTS           |
+| INIT       | SURV      | TCAS, hostiles, wrecks, dock port, closing speeds, reverse. Press INIT again (or R6, ← →): MISSIONS |
+|            | MISSIONS  | Missions, rewards, balance, reputation where you are. L6: back to SURV  |
+| DATA       | WAYPOINTS | Every known point. Press DATA again: INDEX (every page and its key)     |
 | RAD NAV    | SONAR     | Map of walls and contacts. Press again: CONTACTS list. L6 active / passive, R6 range |
 | FUEL PRED  | SUPPLIES  | Fuel rods, oxygen, welding fuel, extinguishers, ammo (other turrets and DLC too), diving suits |
 | SEC F-PLN  | ECAM      | The ECAM's alerts; ← → its pages. R6 CLR*, L6 RCL (works without an ECAM device) |
