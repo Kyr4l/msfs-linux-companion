@@ -25,7 +25,7 @@ int main() {
     CHECK(hasEfisLeft(0xbc1d) && !hasEfisRight(0xbc1d) && hasEfisLeft(0xba01) && hasEfisRight(0xba01));
 
     // lights: SET_LEDX to the FCU's controller, allowed by the list
-    for (Led l : {Led::Backlight, Led::Screen, Led::Lights, Led::Loc, Led::Ap1, Led::Ap2, Led::Athr, Led::Exped, Led::Appr}) {
+    for (Led l : {Led::Backlight, Led::Screen, Led::Lights, Led::Loc, Led::Ap1, Led::Ap2, Led::Athr, Led::Exped, Led::Appr, Led::ExpedBacklight}) {
         const Frame f = encodeLed(l, 200);
         CHECK(lr::haptics::winwingFrameAllowed(f.data()));
         CHECK(f[1] == 0x10 && f[2] == 0xBB && f[6] == 0x49 && f[7] == static_cast<uint8_t>(l) && f[8] == 200);

@@ -605,6 +605,10 @@ void FcuService::sendLevels(bool force) {
         if (!force && levels_[i] == lastLevels_[i]) continue;
         const Frame f = encodeLed(ids[i], percentToLevel(levels_[i]));
         if (!write(f.data(), f.size())) return;
+        if (ids[i] == Led::Backlight) {  // the EXPED key's own backlight follows the panel's
+            const Frame e = encodeLed(Led::ExpedBacklight, percentToLevel(levels_[i]));
+            if (!write(e.data(), e.size())) return;
+        }
         lastLevels_[i] = levels_[i];
     }
 }
@@ -666,7 +670,7 @@ void FcuService::refresh(Clock::time_point now) {
 void FcuService::blank() {
     sendDisplay(Display{}, true);
     sendLamps(Lamps{}, true);
-    const Led ids[3] = {Led::Backlight, Led::Screen, Led::Lights};
+    const Led ids[4] = {Led::Backlight, Led::ExpedBacklight, Led::Screen, Led::Lights};
     for (Led id : ids) {
         const Frame f = encodeLed(id, 0);
         write(f.data(), f.size());

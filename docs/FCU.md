@@ -107,5 +107,5 @@ has at 0 (asleep) stays 0. **Current** shows the levels sent. Without an MCDU, o
 ## What is sent to the unit
 
 Only frames the program already sends to WINCTRL devices, checked before they are written (`haptics/WinwingHid.hpp`): lights
-are SET_LEDX to the FCU's controller, the displays are the live report 0xF0 (functions 258 and 259). The one other report is
+are SET_LEDX to the FCU's controller (the backlight goes to light 0 and to the EXPED key's own backlight, 30, as SimAppPro does), the displays are the live report 0xF0 (functions 258 and 259). The one other report is
 the start report the community drivers and SimAppPro send when the panel is opened (`F0 02` and zeros).

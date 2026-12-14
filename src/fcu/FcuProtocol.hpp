@@ -45,8 +45,9 @@ bool buttonFromId(const std::string& id, Button& out);
 bool parseButtons(const uint8_t* report, size_t size, uint32_t& bits);
 
 // Light indexes of SET_LEDX. Backlight, Screen (the displays) and Lights (how bright the green button lamps are) take 0..255;
-// the lamps of the buttons take 0 or 1.
-enum class Led : uint8_t { Backlight = 0, Screen = 1, Lights = 2, Loc = 3, Ap1 = 5, Ap2 = 7, Athr = 9, Exped = 11, Appr = 13 };
+// the lamps of the buttons take 0 or 1. The EXPED key has a backlight of its own (30): SimAppPro sends it the panel backlight's
+// level each time (its FCU page sets lights 0 and 30 together, its A320neo workflow BacklightElLed and ExpedBacklightElLed).
+enum class Led : uint8_t { Backlight = 0, Screen = 1, Lights = 2, Loc = 3, Ap1 = 5, Ap2 = 7, Athr = 9, Exped = 11, Appr = 13, ExpedBacklight = 30 };
 using Frame = std::array<uint8_t, 14>;
 Frame encodeLed(Led led, uint8_t value);
 inline uint8_t percentToLevel(int percent) { return static_cast<uint8_t>(percent <= 0 ? 0 : percent >= 100 ? 255 : (percent * 255 + 50) / 100); }
