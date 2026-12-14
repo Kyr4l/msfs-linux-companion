@@ -275,7 +275,7 @@ public static class Ecam
             foreach (MapEntity m in t.Item.linkedTo)
                 if (m is Item loader && loader.GetComponent<ItemContainer>() is { } c)
                     foreach (Item a in c.Inventory.AllItems) if (a != null && !a.Removed) { boxes++; ammo += a.ConditionPercentage; }
-            bool noPower = Unpowered(t);
+            bool noPower = !t.HasPowerToShoot();  // a turret takes each shot's power from the batteries / supercapacitors it is wired to: its voltage stays 0
             string state = boxes == 0 ? "NO AMMO" : $"AMMO {boxes} {(int)(ammo / boxes)}%";
             r.Weapons.Add((name, noPower ? state + " NO PWR" : state, boxes == 0 || noPower ? 'a' : 'g'));
             if (boxes == 0) empty.Add(name);
