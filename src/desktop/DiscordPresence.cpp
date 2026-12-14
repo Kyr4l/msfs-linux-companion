@@ -21,6 +21,14 @@
 namespace lr::desktop {
 
 namespace {
+
+// Discord's replies carry "evt": null (a SET_ACTIVITY answer does): json::value() throws on a
+// non-string, which killed the whole app (2026-12-14), so read the event name this way only.
+std::string evtOf(const nlohmann::json& j) {
+    if (!j.is_object()) return {};
+    const auto it = j.find("evt");
+    return it != j.end() && it->is_string() ? it->get<std::string>() : std::string{};
+}
 constexpr int64_t kMinUpdateSec = 15;     // Discord takes about one status update every 15 s
 constexpr int64_t kRetrySec = 15;         // no Discord client: looked for again this often
 constexpr int kHandshakeMs = 3000;
@@ -80,7 +88,19 @@ void DiscordPresence::configure(const DiscordConfig& cfg) {
         if (stop_) return;
         cfg_ = cfg;
         changed_ = true;
-        if (!thread_.joinable() && cfg.enabled) thread_ = std::thread([this] { run(); });
+        if (!thread_.joinable() && cfg.enabled) thread_ = std::thread([this] {
+            try {  // Rich Presence is optional: an error ends it, never the app
+                run();
+                return;
+            } catch (const std::exception& e) {
+                LOG_ERROR("Discord: stopped after an error: %s", e.what());
+            } catch (...) {
+                LOG_ERROR("Discord: stopped after an unknown error");
+            }
+            disconnect(false);
+            std::lock_guard<std::mutex> lock(m_);
+            status_ = {DiscordState::NotFound, {}, {}};
+        });
     }
     cv_.notify_all();
 }
@@ -197,7 +217,7 @@ bool DiscordPresence::connect(const std::string& appId) {
         std::string body;
         if (send(kOpHandshake, nlohmann::json{{"v", 1}, {"client_id", appId}}.dump()) && readFrame(fd_, op, body, kHandshakeMs) && op == kOpFrame) {
             const auto j = nlohmann::json::parse(body, nullptr, false);
-            if (!j.is_discarded() && j.value("evt", "") == "READY") {
+            if (evtOf(j) == "READY") {
                 hasSent_ = false;
                 return true;
             }
@@ -248,7 +268,7 @@ bool DiscordPresence::drain() {
         if (op == kOpPing && !send(kOpPong, body)) return false;
         if (op == kOpFrame) {
             const auto j = nlohmann::json::parse(body, nullptr, false);
-            if (!j.is_discarded() && j.value("evt", "") == "ERROR") LOG_WARN("Discord: %s", body.substr(0, 300).c_str());
+            if (evtOf(j) == "ERROR") LOG_WARN("Discord: %s", body.substr(0, 300).c_str());
         }
     }
 }

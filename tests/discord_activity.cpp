@@ -269,8 +269,12 @@ void testConnection() {
         auto set = nlohmann::json::parse(body, nullptr, false);
         CHECK(!set.is_discarded() && set.value("cmd", "") == "SET_ACTIVITY");
         CHECK(!set.is_discarded() && set["args"]["activity"].value("details", "") == "In the menu");
+        // Discord answers every command with "evt": null: reading that once aborted the whole app
+        writeFrame(c, 1, R"({"cmd":"SET_ACTIVITY","data":{"details":"In the menu"},"evt":null,"nonce":"1"})");
 
         for (int i = 0; i < 50 && presence.status().state != DiscordState::Connected; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        CHECK(presence.status().state == DiscordState::Connected);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1500));  // one more round (1 s): the reply is read
         CHECK(presence.status().state == DiscordState::Connected);
 
         // MSFS stops: the status is cleared (SET_ACTIVITY without an activity), then the socket closes
