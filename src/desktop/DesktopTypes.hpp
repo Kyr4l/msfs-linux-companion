@@ -4,6 +4,7 @@
 // What the joysticks do on the desktop while the simulator is not running, and how the MCDU behaves there. Saved in the config file.
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -137,6 +138,22 @@ struct WebSearch {
     std::string name, address;
     bool operator==(const WebSearch&) const = default;
 };
+
+// The room light, 0..100 %, from the MCDU's two light sensors (each 0..4095). A logarithmic scale, as the eye judges light, keeps
+// ordinary rooms off the bottom (about 2,700 in afternoon light indoors, 38 to 61 in the evening). The sensors report in steps, the
+// first at 14, and a sensor holds its step until the light clearly changes: in a dark room, one sensor covered by hand stayed at 0 for
+// over a minute after the hand went, the other read 0 throughout (2026-12-14). So everything up to the first step is dark (0 %), and
+// from there the scale climbs back to the plain logarithmic one at an evening room's light, unchanged from there up (the curves were
+// set on it).
+inline constexpr double kSensorDarkRaw = 14, kSensorKneeRaw = 60, kSensorMaxRaw = 4095;
+inline int roomLight(double left, double right) {
+    const double raw = std::max((left + right) / 2.0, 0.0);
+    auto plain = [](double r) { return 100.0 * std::log1p(r) / std::log1p(kSensorMaxRaw); };
+    if (raw <= kSensorDarkRaw) return 0;
+    if (raw >= kSensorKneeRaw) return static_cast<int>(std::lround(std::min(plain(raw), 100.0)));
+    const double f = (std::log1p(raw) - std::log1p(kSensorDarkRaw)) / (std::log1p(kSensorKneeRaw) - std::log1p(kSensorDarkRaw));
+    return static_cast<int>(std::lround(plain(kSensorKneeRaw) * f));
+}
 
 inline constexpr int kCurvePoints = 4;
 // A brightness curve's level at a room light (0..100 %).

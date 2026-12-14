@@ -462,10 +462,7 @@ void McduService::readDevice() {
     }
     if (!got) return;
     keysDown_ = previous;
-    // The sensors span a huge range (about 2,700 of 4,095 in afternoon light indoors, 38 to 61 in the evening, seen on a
-    // unit with firmware 1.09): a logarithmic scale, as the eye judges light, keeps ordinary rooms off the bottom of it.
-    const double raw = (input.lightLeft + input.lightRight) / 2.0;
-    ambient_ = static_cast<int>(std::lround(100.0 * std::log1p(std::max(raw, 0.0)) / std::log1p(4095.0)));
+    ambient_ = desktop::roomLight(input.lightLeft, input.lightRight);  // the scale and what the sensors do: desktop::roomLight
 }
 
 std::vector<McduService::Mode> McduService::modes() const {

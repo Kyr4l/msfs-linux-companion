@@ -424,6 +424,15 @@ static void testCurves() {
     CHECK(desktop::curveAt(d.autoKeys, 200) == 0);
     CHECK(desktop::curveAt(d.autoKeys, -5) == 50);
     CHECK(desktop::curveAt({0, 30, 60, 90}, 50) == 45);  // halfway between the dim and lit points
+    // the room light from the sensors: a dark room read 0 on one sensor and 0 or 14 on the other (2026-12-14): dark either way
+    CHECK(desktop::roomLight(0, 0) == 0);
+    CHECK(desktop::roomLight(0, 14) == 0);
+    CHECK(desktop::roomLight(14, 14) == 0);
+    CHECK(desktop::roomLight(20, 20) > 0 && desktop::roomLight(20, 20) < 20);
+    CHECK(desktop::roomLight(60, 60) == 49);      // an evening room: as before
+    CHECK(desktop::roomLight(2700, 2700) == 95);  // afternoon light: as before
+    CHECK(desktop::roomLight(4095, 4095) == 100);
+    for (int r = 0; r < 4095; r += 7) CHECK(desktop::roomLight(r, r) <= desktop::roomLight(r + 7, r + 7));  // never falls as the light grows
 
     // BRT / DIM: an offset that comes back to 0 after as many presses the other way, however long the key was held at an end
     using desktop::stepOffset;
