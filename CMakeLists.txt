@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
 cmake_minimum_required(VERSION 3.20)
-project(msfs-linux-companion VERSION 0.9.38 LANGUAGES CXX)
+project(msfs-linux-companion VERSION 0.9.39 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
 set(COMPANION_VERSION_FIX "")
@@ -105,6 +105,8 @@ add_executable(msfs-linux-companion
   src/desktop/Gamepad.cpp
   src/desktop/DesktopLauncher.cpp
   src/desktop/DesktopService.cpp
+  src/desktop/DiscordActivity.cpp
+  src/desktop/DiscordPresence.cpp
   src/desktop/ProgressTracker.cpp
   src/desktop/ProgressWatcher.cpp
   src/desktop/MediaControl.cpp
@@ -226,6 +228,12 @@ if(COMPANION_BUILD_TESTS)
   target_include_directories(fcu_desktop PRIVATE src third_party)
   target_link_libraries(fcu_desktop PRIVATE Threads::Threads)
   add_test(NAME fcu_desktop COMMAND fcu_desktop)
+  # the Discord status: a flight through the tracker, and the connection against a fake Discord socket in a temporary folder
+  add_executable(discord_activity tests/discord_activity.cpp src/desktop/DiscordActivity.cpp src/desktop/DiscordPresence.cpp
+                 src/sim/SimBridge.cpp src/sim/SimConnectClient.cpp)
+  target_include_directories(discord_activity PRIVATE src third_party)
+  target_link_libraries(discord_activity PRIVATE Threads::Threads)
+  add_test(NAME discord_activity COMMAND discord_activity)
   add_executable(flaps_motion tests/flaps_motion.cpp)
   target_include_directories(flaps_motion PRIVATE src)
   add_test(NAME flaps_motion COMMAND flaps_motion)

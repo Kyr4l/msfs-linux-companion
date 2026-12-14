@@ -68,6 +68,8 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 * **Cockpit catalogs** to pick controls from, and **guides**: step-by-step procedures, with the steps the sim confirms ticked.
 * **Desktop controls**: joysticks as mouse and keyboard while the sim is not running; tray icon; start at login.
 * **Gamepad**: the HOTAS as a virtual Xbox Series X|S pad for games that only know gamepads, a profile per game.
+* **Discord status** (off by default, Settings): while MSFS runs, the aircraft, the flight phase, altitude, speed, landing rate
+  and flight time or time left, with a free photo of the aircraft type. Works with Discord, GoofCord or Vesktop on the same PC.
 * **Plugins** for new aircraft, tabs and commands. **Themes**, flight-deck ones included, and three densities (Comfortable,
   Compact, Dense).
 * The MCDU and the FCU are set up on one **EFIS** page; each settings page keeps its changes until you press **Save**.

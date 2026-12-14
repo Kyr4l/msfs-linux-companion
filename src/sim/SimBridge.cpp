@@ -41,6 +41,10 @@ constexpr uint32_t DEF_TELEMETRY = 10;
 constexpr uint32_t REQ_TELEMETRY = 10;
 constexpr uint32_t DEF_WAYPOINTS = 11;  // the names of the GPS's previous and next waypoints (text: SimConnect, not MobiFlight)
 constexpr uint32_t REQ_WAYPOINTS = 11;
+constexpr uint32_t DEF_PRESENCE = 12;       // the Discord status: numbers (tagged)
+constexpr uint32_t REQ_PRESENCE = 12;
+constexpr uint32_t DEF_PRESENCE_TEXT = 13;  // the Discord status: the aircraft's title and registration
+constexpr uint32_t REQ_PRESENCE_TEXT = 13;
 
 struct TelemetryVar { const char* name; const char* units; double Telemetry::*field; };
 const TelemetryVar kTelemetryVars[] = {
@@ -76,6 +80,23 @@ const TelemetryVar kTelemetryVars[] = {
     {"SPOILER AVAILABLE", "Bool", &Telemetry::spoilerAvailable},
 };
 constexpr size_t kTelemetryCount = sizeof(kTelemetryVars) / sizeof(kTelemetryVars[0]);
+
+struct PresenceVar { const char* name; const char* units; double PresenceData::*field; };
+const PresenceVar kPresenceVars[] = {
+    {"PLANE ALTITUDE", "Feet", &PresenceData::altitudeFt},
+    {"PLANE ALT ABOVE GROUND", "Feet", &PresenceData::altAglFt},
+    {"VERTICAL SPEED", "Feet per minute", &PresenceData::verticalSpeedFpm},
+    {"GROUND VELOCITY", "Knots", &PresenceData::groundSpeedKt},
+    {"AIRSPEED INDICATED", "Knots", &PresenceData::iasKt},
+    {"AIRSPEED MACH", "Mach", &PresenceData::mach},
+    {"SIM ON GROUND", "Bool", &PresenceData::onGround},
+    {"GPS ETE", "Seconds", &PresenceData::eteSec},
+    {"PLANE TOUCHDOWN NORMAL VELOCITY", "Feet per second", &PresenceData::touchdownFps},
+    {"ENGINE TYPE", "Enum", &PresenceData::engineType},
+    {"ROTOR RPM PCT:1", "Percent Over 100", &PresenceData::rotorRpmPct},
+    {"CAMERA STATE", "Enum", &PresenceData::cameraState},
+};
+constexpr size_t kPresenceCount = sizeof(kPresenceVars) / sizeof(kPresenceVars[0]);
 
 // MobiFlight WASM module protocol (https://github.com/MobiFlight/MobiFlight-WASM-Module).
 constexpr uint32_t CD_MF_COMMAND = 100;
@@ -432,6 +453,39 @@ std::pair<std::string, std::string> SimBridge::waypoints() const {
     return waypoints_;
 }
 
+void SimBridge::setPresenceWanted(bool on) {
+    if (presenceWanted_ == on) return;
+    presenceWanted_ = on;
+    wake();
+}
+
+PresenceData SimBridge::presence() const {
+    std::lock_guard<std::mutex> lock(m_);
+    return presence_;
+}
+
+// The Discord status's flight data, once a second while it is on: the numbers tagged (a variable the sim refuses cannot shift the others),
+// the title and registration as text.
+void SimBridge::requestPresence(bool on) {
+    if (on && !presenceDefined_) {
+        for (size_t i = 0; i < kPresenceCount; ++i)
+            rememberSend(client_.addToDataDefinition(DEF_PRESENCE, kPresenceVars[i].name, kPresenceVars[i].units, DATATYPE_FLOAT64, 0, static_cast<uint32_t>(i)),
+                         std::string("define presence ") + kPresenceVars[i].name);
+        rememberSend(client_.addToDataDefinition(DEF_PRESENCE_TEXT, "TITLE", "", DATATYPE_STRING128), "define presence TITLE");
+        rememberSend(client_.addToDataDefinition(DEF_PRESENCE_TEXT, "ATC ID", "", DATATYPE_STRING32), "define presence ATC ID");
+        presenceDefined_ = true;
+    }
+    rememberSend(client_.requestDataOnSimObject(REQ_PRESENCE, DEF_PRESENCE, OBJECT_ID_USER, on ? PERIOD_SECOND : PERIOD_NEVER, DATA_REQUEST_FLAG_TAGGED),
+                 on ? "request presence" : "stop presence");
+    rememberSend(client_.requestDataOnSimObject(REQ_PRESENCE_TEXT, DEF_PRESENCE_TEXT, OBJECT_ID_USER, on ? PERIOD_SECOND : PERIOD_NEVER),
+                 on ? "request presence text" : "stop presence text");
+    presenceRequested_ = on;
+    if (!on) {
+        std::lock_guard<std::mutex> lock(m_);
+        presence_ = {};
+    }
+}
+
 // The GPS's previous and next waypoint names, once a second while an MCDU page shows them.
 void SimBridge::requestWaypoints(bool on) {
     if (on && !waypointsDefined_) {
@@ -596,6 +650,8 @@ void SimBridge::dropConnection(const std::string& why) {
     telemetryInterval_ = 2;
     telemetryDefined_ = false;
     waypointsDefined_ = waypointsRequested_ = false;
+    presenceDefined_ = presenceRequested_ = false;
+    presence_ = {};
     waypoints_ = {};  // the names of the last connection mean nothing on the next one (m_ is held here)
     mfSetupDone_ = false;
     mfClientReady_ = false;
@@ -1174,6 +1230,28 @@ void SimBridge::handleMessage(const RecvMessage& m) {
                 std::lock_guard<std::mutex> lock(m_);
                 waypoints_ = {text(0), text(32)};
             }
+            else if (d.requestId == REQ_PRESENCE) {
+                const uint8_t* p = d.data.data();
+                std::lock_guard<std::mutex> lock(m_);
+                for (uint32_t i = 0, off = 0; i < d.defineCount && off + 12 <= d.data.size(); ++i, off += 12) {
+                    uint32_t id;
+                    double v;
+                    std::memcpy(&id, p + off, 4);
+                    std::memcpy(&v, p + off + 4, 8);
+                    if (id < kPresenceCount) presence_.*(kPresenceVars[id].field) = v;
+                }
+                presence_.valid = true;
+            } else if (d.requestId == REQ_PRESENCE_TEXT) {
+                // STRING128 then STRING32: the title and the registration
+                auto text = [&](size_t at, size_t len) {
+                    if (d.data.size() < at + len) return std::string();
+                    const char* s = reinterpret_cast<const char*>(d.data.data() + at);
+                    return std::string(s, strnlen(s, len));
+                };
+                std::lock_guard<std::mutex> lock(m_);
+                presence_.title = text(0, 128);
+                presence_.callsign = text(128, 32);
+            }
             break;
         }
         case RecvId::ClientData: {
@@ -1525,6 +1603,7 @@ void SimBridge::threadMain() {
             else if (!telemetryWanted_ && telemetryRequested_) stopTelemetry();
             else if (telemetryRetune_ && telemetryRequested_) { telemetryRetune_ = false; requestTelemetry(); }
             if (waypointsWanted_ != waypointsRequested_) requestWaypoints(waypointsWanted_);
+            if (presenceWanted_ != presenceRequested_) requestPresence(presenceWanted_);
             pumpLiveScan();
             bool dirty;
             {

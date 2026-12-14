@@ -627,6 +627,16 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 s.gamepad.profiles.push_back(std::move(gp));
             }
         }
+        if (const auto dj = j.find("discord"); dj != j.end() && dj->is_object()) {
+            s.discord.enabled = dj->value("enabled", false);
+            s.discord.aircraft = dj->value("aircraft", true);
+            s.discord.altitude = dj->value("altitude", true);
+            s.discord.speed = dj->value("speed", true);
+            s.discord.landingRate = dj->value("landing_rate", true);
+            s.discord.callsign = dj->value("callsign", false);
+            const std::string t = dj->value("timer", "flight");
+            s.discord.timer = t == "left" ? desktop::DiscordTimer::Left : t == "off" ? desktop::DiscordTimer::Off : desktop::DiscordTimer::Flight;
+        }
         if (j.contains("desktop") && j["desktop"].is_object()) {
             const json& d = j["desktop"];
             s.desktop.enabled = d.value("enabled", false);
@@ -862,6 +872,12 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
     if (!s.closeToTray) j["close_to_tray"] = false;  // these are left out at their defaults: files stay as before
     if (!s.dynamicLights) j["dynamic_lights"] = false;
     if (!s.levelLights.empty()) j["level_lights"] = levelLightsJson(s.levelLights);
+    if (!s.discord.isDefault()) {
+        const auto& dc = s.discord;
+        j["discord"] = json{{"enabled", dc.enabled}, {"aircraft", dc.aircraft}, {"altitude", dc.altitude}, {"speed", dc.speed},
+                            {"landing_rate", dc.landingRate}, {"callsign", dc.callsign},
+                            {"timer", dc.timer == desktop::DiscordTimer::Left ? "left" : dc.timer == desktop::DiscordTimer::Off ? "off" : "flight"}};
+    }
     if (s.trayIcon != desktop::TrayIcon::Colour) j["tray_icon"] = s.trayIcon == desktop::TrayIcon::Light ? "light" : "dark";
     if (!s.api.isDefault()) {
         json apps = json::array();

@@ -246,4 +246,14 @@ struct FcuConfig {
     }
 };
 
+// The Discord status while MSFS runs (Settings, Discord): what it shows. Sent to the Discord client on this computer (its local socket).
+enum class DiscordTimer { Flight, Left, Off };  // time since the start of the flight, time left to the destination (the GPS's estimate), none
+struct DiscordConfig {
+    bool enabled = false;
+    bool aircraft = true, altitude = true, speed = true, landingRate = true, callsign = false;
+    DiscordTimer timer = DiscordTimer::Flight;
+    bool operator==(const DiscordConfig&) const = default;
+    bool isDefault() const { return *this == DiscordConfig{}; }
+};
+
 }  // namespace lr::desktop

@@ -90,6 +90,16 @@ private:
     }
 };
 
+// The flight as the Discord status tells it, read once a second while that status is on (see SimBridge::setPresenceWanted).
+struct PresenceData {
+    bool valid = false;
+    double altitudeFt = 0, altAglFt = 0, verticalSpeedFpm = 0, groundSpeedKt = 0, iasKt = 0, mach = 0, onGround = 1,
+           eteSec = 0,          // GPS ETE: the GPS's estimate of the time to the destination (0 without a flight plan)
+           touchdownFps = 0,    // PLANE TOUCHDOWN NORMAL VELOCITY: the sink rate of the last touchdown, feet per second
+           engineType = 0, rotorRpmPct = 0, cameraState = 0;
+    std::string title, callsign;  // TITLE (the aircraft, or its livery in MSFS 2024) and ATC ID (the registration)
+};
+
 // What the sim reports about the cockpit of the loaded aircraft (see SimBridge::liveSnapshot()).
 struct LiveInputEvent {
     std::string name;
@@ -187,6 +197,8 @@ public:
     void setTelemetryEnabled(bool on);  // subscribe to flight data (needed for vibration)
     void setWaypointsWanted(bool on);   // the GPS's previous and next waypoint names, once a second (the MCDU's F-PLN page)
     std::pair<std::string, std::string> waypoints() const;  // previous, next; empty when not known
+    void setPresenceWanted(bool on);    // the flight data of the Discord status, once a second
+    PresenceData presence() const;
 
 private:
     void threadMain();
@@ -231,6 +243,7 @@ private:
 
     void setupTelemetry();
     void requestWaypoints(bool on);
+    void requestPresence(bool on);
     void stopTelemetry();
     void requestTelemetry();
     void handleTelemetry(const RecvClientData& d);
@@ -248,6 +261,9 @@ private:
     std::atomic<bool> waypointsWanted_{false};
     bool waypointsDefined_ = false, waypointsRequested_ = false;
     std::pair<std::string, std::string> waypoints_;  // previous, next (guarded by m_)
+    std::atomic<bool> presenceWanted_{false};
+    bool presenceDefined_ = false, presenceRequested_ = false;
+    PresenceData presence_;  // guarded by m_
     int wakeFd_ = -1;                // eventfd: written when another thread has work for the bridge thread
     int failedConnects_ = 0;         // consecutive failed attempts, for the retry pace
     std::unordered_map<unsigned long, std::chrono::steady_clock::time_point> probeResting_;  // sandbox: listener inode -> may be probed again from

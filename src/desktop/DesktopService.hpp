@@ -12,6 +12,7 @@
 
 #include "desktop/DesktopEngine.hpp"
 #include "desktop/DesktopTypes.hpp"
+#include "desktop/DiscordPresence.hpp"
 #include "desktop/Gamepad.hpp"
 #include "desktop/Uinput.hpp"
 #include "fcu/FcuService.hpp"
@@ -43,6 +44,7 @@ public:
     void setKeypads(std::vector<std::pair<std::string, std::string>> prefixes);
     void configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu);
     void configureApi(const api::ApiConfig& cfg) { api_.configure(cfg); }
+    void configureDiscord(const DiscordConfig& cfg) { discord_.configure(cfg); }
     // The Gamepad mode: on or off, and the profile it runs (the Gamepad page's unsaved edits while it is open).
     void configureGamepad(const GamepadConfig& cfg);
     PadState gamepadState() const { return gamepad_.state(); }
@@ -56,6 +58,7 @@ public:
     mcdu::McduService& mcdu() { return mcdu_; }
     fcu::FcuService& fcu() { return fcu_; }
     api::GameApi& api() { return api_; }
+    DiscordPresence& discord() { return discord_; }
 
 private:
     using Clock = std::chrono::steady_clock;
@@ -72,6 +75,7 @@ private:
     mcdu::McduService mcdu_;
     api::GameApi api_;  // after mcdu_: gone before it (stop() stops the MCDU's thread first)
     fcu::FcuService fcu_;  // after mcdu_: its hooks press the MCDU's keys (stop() stops the FCU first)
+    DiscordPresence discord_{bridge_};  // the Discord status while MSFS runs
     std::atomic<int> mcduScreen_{-1}, mcduKeys_{-1}, mcduLeds_{-1};  // the MCDU's light levels for the FCU's "Follow MCDU" (-1: no unit)
 
     mutable std::mutex m_;

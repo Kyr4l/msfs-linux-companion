@@ -162,6 +162,7 @@ private:
         bool autoConnect = true;
         std::vector<std::string> disabledPlugins;  // sorted
         std::vector<std::string> hiddenTabs;       // sorted
+        desktop::DiscordConfig discord;
         bool operator==(const SettingsDraft&) const = default;
     };
     SettingsDraft settingsDraft_, settingsBase_;
@@ -169,6 +170,7 @@ private:
     SettingsDraft settingsFromSaved() const;
     int settingsChanges() const;
     void drawGameApiSection();
+    void drawDiscordSection();
     int apiChanges() const;
     api::ApiConfig apiDraft_, apiBase_;
     bool apiInit_ = false;

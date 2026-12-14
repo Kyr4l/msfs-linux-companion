@@ -17,6 +17,7 @@ finish-args:
   - --talk-name=org.freedesktop.Flatpak         # the MCDU's terminal (ATC COMM): bash runs on the host (flatpak-spawn --host)
   - --socket=session-bus                        # the tray icon, the media page, and the Progress page: watching progress needs the bus itself, a filtered one cannot do it
   - --filesystem=xdg-config/autostart:create    # "Start at login"
+  - --filesystem=xdg-run/discord-ipc-0          # the Discord status while MSFS runs: the local socket of Discord, GoofCord or Vesktop
   - --filesystem=xdg-documents:ro               # antiMicroX profiles to import
   # the sim's packages, read only (tooltips, checklists: automatic catalogs and guides); other library folders: flatpak override --filesystem=PATH:ro
   - --filesystem=~/.local/share/Steam:ro

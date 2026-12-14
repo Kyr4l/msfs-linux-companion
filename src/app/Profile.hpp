@@ -228,6 +228,7 @@ struct Settings {
     std::map<std::string, LevelLights> levelLights;  // by device: the dynamic light of every profile that has none of its own
     desktop::TrayIcon trayIcon = desktop::TrayIcon::Colour;
     api::ApiConfig api;  // the Game API: game mods that show pages on the MCDU (docs/GAME_API.md)
+    desktop::DiscordConfig discord;  // the Discord status while MSFS runs
 
     const AxisCalibration* calibrationFor(const input::InputId& axis) const;
     void setCalibration(const AxisCalibration& c);  // replaces the one of the same axis

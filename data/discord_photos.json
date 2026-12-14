@@ -1,0 +1,578 @@
+{
+ "comment": "Made by tools/fetch_discord_photos.py: one free Wikimedia Commons photo per aircraft type for the Discord status. The companion hands the link to Discord, it downloads nothing.",
+ "types": [
+  {
+   "keys": [
+    "a32nx",
+    "a320neo",
+    "a20n"
+   ],
+   "name": "A320neo",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/IndiGo_Airbus_A320neo_F-WWDG_%28to_VT-ITI%29_%2828915135713%29.jpg/960px-IndiGo_Airbus_A320neo_F-WWDG_%28to_VT-ITI%29_%2828915135713%29.jpg",
+   "credit": "BriYYZ from Toronto, Canada, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A320neo_family"
+  },
+  {
+   "keys": [
+    "a321"
+   ],
+   "name": "A321",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Airbus_A321-231%28w%29_%E2%80%98N915US%E2%80%99_American_Airlines_%2828442733186%29.jpg/960px-Airbus_A321-231%28w%29_%E2%80%98N915US%E2%80%99_American_Airlines_%2828442733186%29.jpg",
+   "credit": "Alan Wilson from Stilton, Peterborough, Cambs, UK, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A321"
+  },
+  {
+   "keys": [
+    "a319"
+   ],
+   "name": "A319",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/United_Airbus_A319_%2813942617705%29.jpg/960px-United_Airbus_A319_%2813942617705%29.jpg",
+   "credit": "Joao Carlos Medau from Campinas, Brazil, CC BY 2.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A319"
+  },
+  {
+   "keys": [
+    "a320"
+   ],
+   "name": "A320",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Airbus_A320-214%2C_Airbus_Industrie_JP7617615.jpg/960px-Airbus_A320-214%2C_Airbus_Industrie_JP7617615.jpg",
+   "credit": "Pedro Aragão, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A320_family"
+  },
+  {
+   "keys": [
+    "a310"
+   ],
+   "name": "A310",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Air_Transat_A310_%28C-GTSF%29_%40_LHR%2C_Aug_2009.jpg/960px-Air_Transat_A310_%28C-GTSF%29_%40_LHR%2C_Aug_2009.jpg",
+   "credit": "Konstantin Von Wedelstaedt, GFDL 1.2",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A310"
+  },
+  {
+   "keys": [
+    "a330"
+   ],
+   "name": "A330",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Delta_Air_Lines_Airbus_A330-300_N830NW_departing_Boston_July_2026_1.jpg/960px-Delta_Air_Lines_Airbus_A330-300_N830NW_departing_Boston_July_2026_1.jpg",
+   "credit": "4300streetcar, CC BY 4.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A330"
+  },
+  {
+   "keys": [
+    "a350"
+   ],
+   "name": "A350",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/EGLF_-_Airbus_A350-941_-_F-WZNW.jpg/960px-EGLF_-_Airbus_A350-941_-_F-WZNW.jpg",
+   "credit": "Steve Lynes, CC BY 2.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A350"
+  },
+  {
+   "keys": [
+    "a380"
+   ],
+   "name": "A380",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/A6-EDY_A380_Emirates_31_jan_2013_jfk_%288442269364%29_%28cropped%29.jpg/960px-A6-EDY_A380_Emirates_31_jan_2013_jfk_%288442269364%29_%28cropped%29.jpg",
+   "credit": "Maarten Visser from Capelle aan den IJssel, Nederland, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A380"
+  },
+  {
+   "keys": [
+    "belugaxl"
+   ],
+   "name": "BelugaXL",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Hamburg-Finkenwerder_Airport_Airbus_Transport_International_Airbus_A330-743L_Beluga_XL_F-GXLH_%28DSC09365%29.jpg/960px-Hamburg-Finkenwerder_Airport_Airbus_Transport_International_Airbus_A330-743L_Beluga_XL_F-GXLH_%28DSC09365%29.jpg",
+   "credit": "MarcelX42, CC BY-SA 4.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_Beluga_XL"
+  },
+  {
+   "keys": [
+    "a400m"
+   ],
+   "name": "A400M",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/German_Air_Force_Airbus_A400M_%28out_cropped%29.jpg/960px-German_Air_Force_Airbus_A400M_%28out_cropped%29.jpg",
+   "credit": "Peng Chen, CC BY-SA 4.0",
+   "source": "https://en.wikipedia.org/wiki/Airbus_A400M_Atlas"
+  },
+  {
+   "keys": [
+    "b7478",
+    "7478i",
+    "b747"
+   ],
+   "name": "747-8",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/D-ABYT_at_FRA.jpg/960px-D-ABYT_at_FRA.jpg",
+   "credit": "Juke Schweizer, CC BY-SA 4.0",
+   "source": "https://en.wikipedia.org/wiki/Boeing_747-8"
+  },
+  {
+   "keys": [
+    "b787",
+    "7871",
+    "78710"
+   ],
+   "name": "787",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Japan_Airlines_Boeing_787-9_JA867J_after_departing_Runway_33L_Boston_Feb_2025_3.jpg/960px-Japan_Airlines_Boeing_787-9_JA867J_after_departing_Runway_33L_Boston_Feb_2025_3.jpg",
+   "credit": "4300streetcar, CC BY 4.0",
+   "source": "https://en.wikipedia.org/wiki/Boeing_787_Dreamliner"
+  },
+  {
+   "keys": [
+    "b737",
+    "7378",
+    "737max"
+   ],
+   "name": "737",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Delta_Boeing_737-800_N371DA_departing_Boston_June_2025.jpg/960px-Delta_Boeing_737-800_N371DA_departing_Boston_June_2025.jpg",
+   "credit": "4300streetcar, CC BY 4.0",
+   "source": "https://en.wikipedia.org/wiki/Boeing_737_Next_Generation"
+  },
+  {
+   "keys": [
+    "b777",
+    "777300"
+   ],
+   "name": "777",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Cathay_Pacific_Boeing_777-200%3B_B-HNL%40HKG.jpg/960px-Cathay_Pacific_Boeing_777-200%3B_B-HNL%40HKG.jpg",
+   "credit": "Aero Icarus from Zürich, Switzerland, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Boeing_777"
+  },
+  {
+   "keys": [
+    "md11"
+   ],
+   "name": "MD-11",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/McDonnell_Douglas_MD-11P_KLM_PH-KCC.jpg/960px-McDonnell_Douglas_MD-11P_KLM_PH-KCC.jpg",
+   "credit": "Björn Strey, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/McDonnell_Douglas_MD-11"
+  },
+  {
+   "keys": [
+    "cj4"
+   ],
+   "name": "Citation CJ4",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/OO-FLN.JPG/960px-OO-FLN.JPG",
+   "credit": "Alf van Beem, CC0",
+   "source": "https://en.wikipedia.org/wiki/Cessna_CitationJet/M2"
+  },
+  {
+   "keys": [
+    "longitude"
+   ],
+   "name": "Citation Longitude",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/N336ML_%283_Nov_2023%29.jpg/960px-N336ML_%283_Nov_2023%29.jpg",
+   "credit": "Dltl2010, CC0",
+   "source": "https://en.wikipedia.org/wiki/Cessna_Citation_Longitude"
+  },
+  {
+   "keys": [
+    "sf50",
+    "visionjet"
+   ],
+   "name": "Vision Jet",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Cirrus_Vision_SF50_N124MW_cn_0009_%2828664083278%29.jpg/960px-Cirrus_Vision_SF50_N124MW_cn_0009_%2828664083278%29.jpg",
+   "credit": "Markus Eigenheer from Genève, Schweiz, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Cirrus_Vision_SF50"
+  },
+  {
+   "keys": [
+    "c172",
+    "cessna172"
+   ],
+   "name": "Cessna 172",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Cessna_172S_Skyhawk_SP%2C_Private_JP6817606.jpg/960px-Cessna_172S_Skyhawk_SP%2C_Private_JP6817606.jpg",
+   "credit": "Peter Bakema, GFDL 1.2",
+   "source": "https://en.wikipedia.org/wiki/Cessna_172"
+  },
+  {
+   "keys": [
+    "c152",
+    "cessna152"
+   ],
+   "name": "Cessna 152",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/G-BRNE-Cessna152.jpg/960px-G-BRNE-Cessna152.jpg",
+   "credit": "MilborneOne, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Cessna_152"
+  },
+  {
+   "keys": [
+    "c208",
+    "caravan"
+   ],
+   "name": "Caravan",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Iraqi_Air_Force_Cessna_208_Caravan_training_mission.jpg/960px-Iraqi_Air_Force_Cessna_208_Caravan_training_mission.jpg",
+   "credit": "Lt. Col. Scott Voskovitch, Public domain",
+   "source": "https://en.wikipedia.org/wiki/Cessna_208_Caravan"
+  },
+  {
+   "keys": [
+    "c185",
+    "skywagon"
+   ],
+   "name": "Skywagon",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/N914ST_Cessna_A185%28Floats%29_PAE_11JUL12_%287553419848%29.jpg/960px-N914ST_Cessna_A185%28Floats%29_PAE_11JUL12_%287553419848%29.jpg",
+   "credit": "Ken Fielding, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Cessna_185_Skywagon"
+  },
+  {
+   "keys": [
+    "c400",
+    "corvalis"
+   ],
+   "name": "Corvalis TT",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Cessna_Corvalis_TT_Airfield_Bonn_Hangelar.jpg/960px-Cessna_Corvalis_TT_Airfield_Bonn_Hangelar.jpg",
+   "credit": "Sir James, CC BY 3.0",
+   "source": "https://en.wikipedia.org/wiki/Cessna_400"
+  },
+  {
+   "keys": [
+    "c310",
+    "cessna310"
+   ],
+   "name": "Cessna 310",
+   "photo": "https://upload.wikimedia.org/wikipedia/commons/d/d1/4X-CCL_Rami_Mizrahi.jpg",
+   "credit": "Rami Mizrahi on Jetphotos, CC BY-SA 4.0",
+   "source": "https://en.wikipedia.org/wiki/Cessna_310"
+  },
+  {
+   "keys": [
+    "tbm"
+   ],
+   "name": "TBM",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Daher-Socata_TBM_900_Air_to_Air.jpg/960px-Daher-Socata_TBM_900_Air_to_Air.jpg",
+   "credit": "Michael Mainiero, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Socata_TBM"
+  },
+  {
+   "keys": [
+    "kingair"
+   ],
+   "name": "King Air",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Tc-90_04l.jpg/960px-Tc-90_04l.jpg",
+   "credit": "海上自衛隊, CC BY 4.0",
+   "source": "https://en.wikipedia.org/wiki/Beechcraft_King_Air"
+  },
+  {
+   "keys": [
+    "baron"
+   ],
+   "name": "Baron",
+   "photo": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Beechcraft_Baron_58.jpg",
+   "credit": "San Diego Air & Space Museum Archives, Public domain",
+   "source": "https://en.wikipedia.org/wiki/Beechcraft_Baron"
+  },
+  {
+   "keys": [
+    "bonanza"
+   ],
+   "name": "Bonanza",
+   "photo": "https://upload.wikimedia.org/wikipedia/commons/4/48/Beech_Bonanza_Takeoff_%285517383917%29.jpg",
+   "credit": "Bill Larkins, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Beechcraft_Bonanza"
+  },
+  {
+   "keys": [
+    "pc12"
+   ],
+   "name": "PC-12",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Pilatus_PC-12-45%2C_Royal_Flying_Doctor_Service_AN0636290.jpg/960px-Pilatus_PC-12-45%2C_Royal_Flying_Doctor_Service_AN0636290.jpg",
+   "credit": "Chris Finney, GFDL 1.2",
+   "source": "https://en.wikipedia.org/wiki/Pilatus_PC-12"
+  },
+  {
+   "keys": [
+    "pc6",
+    "pilatusporter"
+   ],
+   "name": "PC-6 Porter",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Pilatus_PC-6_SkydiveLillo_JD18032008_%28cropped%29.jpg/960px-Pilatus_PC-6_SkydiveLillo_JD18032008_%28cropped%29.jpg",
+   "credit": "JDrewes (see www.jandrewes.de), slight edit by Alvesgaspar, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Pilatus_PC-6_Porter"
+  },
+  {
+   "keys": [
+    "da62"
+   ],
+   "name": "DA62",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Diamond_Sky%2C_ES-KEN%2C_Diamond_DA-62_%2836833726330%29.jpg/960px-Diamond_Sky%2C_ES-KEN%2C_Diamond_DA-62_%2836833726330%29.jpg",
+   "credit": "Anna Zvereva from Tallinn, Estonia, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Diamond_DA62"
+  },
+  {
+   "keys": [
+    "da40"
+   ],
+   "name": "DA40",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Diamond_DA40_%288736184864%29.jpg/960px-Diamond_DA40_%288736184864%29.jpg",
+   "credit": "bomberpilot, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Diamond_DA40_Diamond_Star"
+  },
+  {
+   "keys": [
+    "da20",
+    "dv20"
+   ],
+   "name": "DA20",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Diamond_DA20_%288735090139%29.jpg/960px-Diamond_DA20_%288735090139%29.jpg",
+   "credit": "bomberpilot, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Diamond_DA20"
+  },
+  {
+   "keys": [
+    "dhc6",
+    "twinotter"
+   ],
+   "name": "Twin Otter",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/WinAir_De_Havilland_Canada_DHC-6-300_Twin_Otter_Breidenstein.jpg/960px-WinAir_De_Havilland_Canada_DHC-6-300_Twin_Otter_Breidenstein.jpg",
+   "credit": "Timo Breidenstein, GFDL 1.2",
+   "source": "https://en.wikipedia.org/wiki/de_Havilland_Canada_DHC-6_Twin_Otter"
+  },
+  {
+   "keys": [
+    "dhc2",
+    "beaver"
+   ],
+   "name": "Beaver",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/VH-IDO_De_Havilland_Canada_DHC-2_Beaver_Mk1_Airwaves_Gold_Coast_%288402101541%29.jpg/960px-VH-IDO_De_Havilland_Canada_DHC-2_Beaver_Mk1_Airwaves_Gold_Coast_%288402101541%29.jpg",
+   "credit": "Robert Frola, GFDL",
+   "source": "https://en.wikipedia.org/wiki/de_Havilland_Canada_DHC-2_Beaver"
+  },
+  {
+   "keys": [
+    "atr72",
+    "atr42"
+   ],
+   "name": "ATR",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/F-WWEZ_%28948%29_ATR.72-212A%28500%29_FlyFireFly_TLS_30AUG11_%286097869500%29_%28cropped%29.jpg/960px-F-WWEZ_%28948%29_ATR.72-212A%28500%29_FlyFireFly_TLS_30AUG11_%286097869500%29_%28cropped%29.jpg",
+   "credit": "Ken Fielding, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/ATR_72"
+  },
+  {
+   "keys": [
+    "crj"
+   ],
+   "name": "CRJ",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/EC-JTU_%288544702097%29.jpg/960px-EC-JTU_%288544702097%29.jpg",
+   "credit": "Mark Harkin, CC BY 2.0",
+   "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ700_series"
+  },
+  {
+   "keys": [
+    "dc6"
+   ],
+   "name": "DC-6",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Western_Airlines_DC-6.tif/lossy-page1-960px-Western_Airlines_DC-6.tif.jpg",
+   "credit": "Unknown authorUnknown author, Public domain",
+   "source": "https://en.wikipedia.org/wiki/Douglas_DC-6"
+  },
+  {
+   "keys": [
+    "dc3",
+    "douglasdc3"
+   ],
+   "name": "DC-3",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Douglas_DC-3%2C_SE-CFP.jpg/960px-Douglas_DC-3%2C_SE-CFP.jpg",
+   "credit": "Towpilot, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Douglas_DC-3"
+  },
+  {
+   "keys": [
+    "fa18",
+    "superhornet"
+   ],
+   "name": "Super Hornet",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/US_Navy_071203-N-8923M-074_An_F-A-18F_Super_Hornet%2C_from_the_Red_Rippers_of_Strike_Fighter_Squadron_%28VFA%29_11%2C_makes_a_sharp_turn_above_the_flight_deck_aboard_the_Nimitz-class_nuclear-powered_aircraft_carrier_USS_Harry_S._Truman.jpg/960px-thumbnail.jpg",
+   "credit": "U.S. Navy photo by Seaman Kevin T. Murray Jr., Public domain",
+   "source": "https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet"
+  },
+  {
+   "keys": [
+    "savagecub",
+    "cub"
+   ],
+   "name": "Cub",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Piper_J3C_Cub_04.jpg/960px-Piper_J3C_Cub_04.jpg",
+   "credit": "Huhu Uet, CC BY 3.0",
+   "source": "https://en.wikipedia.org/wiki/Piper_J-3_Cub"
+  },
+  {
+   "keys": [
+    "pitts"
+   ],
+   "name": "Pitts Special",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Pitts_Specials_%E2%80%98G-SWON%E2%80%99_%26_%E2%80%98G-STUI%E2%80%99_%2851547688785%29.jpg/960px-Pitts_Specials_%E2%80%98G-SWON%E2%80%99_%26_%E2%80%98G-STUI%E2%80%99_%2851547688785%29.jpg",
+   "credit": "Alan Wilson from Peterborough, Cambs, UK, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Pitts_Special"
+  },
+  {
+   "keys": [
+    "edge540"
+   ],
+   "name": "Edge 540",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Zivko_Edge_540_at_Red_Bull_Air_Race_on_Langley_Park_Monty-1.jpg/960px-Zivko_Edge_540_at_Red_Bull_Air_Race_on_Langley_Park_Monty-1.jpg",
+   "credit": "Montague Smith, GFDL 1.2",
+   "source": "https://en.wikipedia.org/wiki/Zivko_Edge_540"
+  },
+  {
+   "keys": [
+    "cap10"
+   ],
+   "name": "CAP 10",
+   "photo": "https://upload.wikimedia.org/wikipedia/commons/d/d6/CAP-10B_No41.jpg",
+   "credit": "Duke le palois, Public domain",
+   "source": "https://en.wikipedia.org/wiki/Mudry_CAP_10"
+  },
+  {
+   "keys": [
+    "dr400"
+   ],
+   "name": "DR400",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Robin_DR400_F-GTMP.jpg/960px-Robin_DR400_F-GTMP.jpg",
+   "credit": "Dylan Agbagni, CC0",
+   "source": "https://en.wikipedia.org/wiki/Robin_DR400"
+  },
+  {
+   "keys": [
+    "asoboicon",
+    "icona5"
+   ],
+   "name": "Icon A5",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Icon_A5_N538BA_FDK_MD1.jpg/960px-Icon_A5_N538BA_FDK_MD1.jpg",
+   "credit": "Acroterion, CC BY-SA 4.0",
+   "source": "https://en.wikipedia.org/wiki/Icon_A5"
+  },
+  {
+   "keys": [
+    "ctsl",
+    "flightdesignct"
+   ],
+   "name": "CTSL",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Flight_design_ct2k.jpg/960px-Flight_design_ct2k.jpg",
+   "credit": "KGG1951, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Flight_Design_CT"
+  },
+  {
+   "keys": [
+    "pa28",
+    "dakota"
+   ],
+   "name": "Cherokee",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/G-AVRZ_Piper_PA-28-180_Cherokee_C_at_Northrepps.jpg/960px-G-AVRZ_Piper_PA-28-180_Cherokee_C_at_Northrepps.jpg",
+   "credit": "Mike Burdett, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Piper_PA-28_Cherokee"
+  },
+  {
+   "keys": [
+    "optica"
+   ],
+   "name": "Optica",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Edgley_Optica_Sywell_1.jpg/960px-Edgley_Optica_Sywell_1.jpg",
+   "credit": "Nigel Ish, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Edgley_Optica"
+  },
+  {
+   "keys": [
+    "herculesh4",
+    "hughesh4"
+   ],
+   "name": "H-4 Hercules",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/H-4_Hercules_2.jpg/960px-H-4_Hercules_2.jpg",
+   "credit": "SDASM Archives, Public domain",
+   "source": "https://en.wikipedia.org/wiki/Hughes_H-4_Hercules"
+  },
+  {
+   "keys": [
+    "c130"
+   ],
+   "name": "C-130",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Lockheed_C-130_Hercules.jpg/960px-Lockheed_C-130_Hercules.jpg",
+   "credit": "U.S. Air Force photo by Tech. Sgt. Howard Blair, Public domain",
+   "source": "https://en.wikipedia.org/wiki/Lockheed_C-130_Hercules"
+  },
+  {
+   "keys": [
+    "spiritofstlouis",
+    "spiritofstl"
+   ],
+   "name": "Spirit of St. Louis",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Spirit_Of_St_Louis2.jpg/960px-Spirit_Of_St_Louis2.jpg",
+   "credit": "Ad Meskens, zie ook:vliegtuigen, CC BY-SA 3.0",
+   "source": "https://en.wikipedia.org/wiki/Spirit_of_St._Louis"
+  },
+  {
+   "keys": [
+    "s64f",
+    "aircrane",
+    "skycrane"
+   ],
+   "name": "S-64 Air-Crane",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Air-Crane_-_Flickr_-_Beige_Alert_%28cropped%29.jpg/960px-Air-Crane_-_Flickr_-_Beige_Alert_%28cropped%29.jpg",
+   "credit": "Michael Pereckas, CC BY-SA 2.5",
+   "source": "https://en.wikipedia.org/wiki/Sikorsky_S-64_Skycrane"
+  },
+  {
+   "keys": [
+    "h125",
+    "as350"
+   ],
+   "name": "H125",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/RAN_squirrel_helicopter_at_melb_GP_08.jpg/960px-RAN_squirrel_helicopter_at_melb_GP_08.jpg",
+   "credit": "fir0002 Canon 20D + Canon 400mm f/5.6 L, GFDL 1.2",
+   "source": "https://en.wikipedia.org/wiki/Eurocopter_AS350_%C3%89cureuil"
+  },
+  {
+   "keys": [
+    "h135",
+    "ec135"
+   ],
+   "name": "H135",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/EC-135_-_RIAT_2011_%286199185182%29.jpg/960px-EC-135_-_RIAT_2011_%286199185182%29.jpg",
+   "credit": "Tim Felce (Airwolfhound), CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Eurocopter_EC135"
+  },
+  {
+   "keys": [
+    "bell407"
+   ],
+   "name": "Bell 407",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Nassau_County_Police_Bell_407.jpg/960px-Nassau_County_Police_Bell_407.jpg",
+   "credit": "Robert Kowal, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Bell_407"
+  },
+  {
+   "keys": [
+    "uh1"
+   ],
+   "name": "UH-1",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/UH1_Huey_-_Fly_Navy_2017_%2826938005897%29.jpg/960px-UH1_Huey_-_Fly_Navy_2017_%2826938005897%29.jpg",
+   "credit": "Airwolfhound from Hertfordshire, UK, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Bell_UH-1_Iroquois"
+  },
+  {
+   "keys": [
+    "r66"
+   ],
+   "name": "R66",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Robinson_R66_G-CIZG.jpg/960px-Robinson_R66_G-CIZG.jpg",
+   "credit": "Alan Wilson, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Robinson_R66"
+  },
+  {
+   "keys": [
+    "r44"
+   ],
+   "name": "R44",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Robinson_R44_II_%28cropped%29.jpg/960px-Robinson_R44_II_%28cropped%29.jpg",
+   "credit": "D. Miller, CC BY 2.0",
+   "source": "https://en.wikipedia.org/wiki/Robinson_R44"
+  },
+  {
+   "keys": [
+    "cabri"
+   ],
+   "name": "Cabri G2",
+   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Starlite_Cabri_G2_ZT-RSC_%28cropped%29.jpg/960px-Starlite_Cabri_G2_ZT-RSC_%28cropped%29.jpg",
+   "credit": "Bob Adams, CC BY-SA 2.0",
+   "source": "https://en.wikipedia.org/wiki/Guimbal_Cabri_G2"
+  }
+ ]
+}

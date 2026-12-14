@@ -80,6 +80,7 @@ void DesktopService::stop() {
         if (stopped_) return;
         stopped_ = true;
     }
+    discord_.stop();  // clears the Discord status
     fcu_.stop();
     mcdu_.stop();
     api_.setOnChange(nullptr);
@@ -143,6 +144,8 @@ void DesktopService::poll() {
     if (connected || processRunning_) lastSimSeen_ = now;
     const bool simUp = connected || processRunning_ || (lastSimSeen_ != Clock::time_point{} && now - lastSimSeen_ < kSimGoneAfter);
     if (simUp != simUp_) LOG_INFO("Desktop: MSFS %s", simUp ? "is running, the simulator has the controls" : "has stopped, the desktop has the controls");
+
+    discord_.setSimUp(simUp);
 
     // The desktop controls and the pad never run together (the HOTAS selector keeps one of them on at most; a hand-edited file may not).
     engine_.setActive(enabled && !gamepad && !simUp);

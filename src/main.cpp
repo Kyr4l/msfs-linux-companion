@@ -475,6 +475,14 @@ int main(int argc, char** argv) {
     }
     desktopService.configure(ctx.settings.desktop, ctx.settings.mcdu, ctx.settings.fcu);
     desktopService.configureApi(ctx.settings.api);
+    {   // the Discord status: one photo per aircraft type (data/discord_photos.json; the user's copy wins)
+        const auto files = app::listDataFiles("discord_photos.json");
+        std::vector<desktop::discord::Photo> photos;
+        std::string err;
+        if (!files.empty() && !desktop::discord::loadPhotos(files.front(), photos, err)) LOG_WARN("Discord photos not loaded: %s", err.c_str());
+        desktopService.discord().setPhotos(std::move(photos));
+        desktopService.configureDiscord(ctx.settings.discord);
+    }
     input.start([&engine, &plugins, &desktopService](const input::InputEvent& ev) { plugins.onInput(ev); engine.onInput(ev); desktopService.onInput(ev); },
                 [&engine, &desktopService] {
                     const int a = engine.tick(), b = desktopService.tick();

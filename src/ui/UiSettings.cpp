@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstring>
 #include <ctime>
+#include <iterator>
 #include <filesystem>
 
 #include <imgui.h>
@@ -87,6 +88,7 @@ Ui::SettingsDraft Ui::settingsFromSaved() const {
     d.disabledPlugins = s.disabledPlugins;
     std::sort(d.disabledPlugins.begin(), d.disabledPlugins.end());
     d.hiddenTabs = s.hiddenTabs;
+    d.discord = s.discord;
     std::sort(d.hiddenTabs.begin(), d.hiddenTabs.end());
     d.hiddenTabs.erase(std::unique(d.hiddenTabs.begin(), d.hiddenTabs.end()), d.hiddenTabs.end());
     return d;
@@ -97,6 +99,9 @@ int Ui::settingsChanges() const {
     const SettingsDraft& b = settingsBase_;
     int n = (std::fabs(a.uiScale - b.uiScale) > 1e-6) + (a.trayIcon != b.trayIcon) + (a.uiTheme != b.uiTheme) + (a.uiDensity != b.uiDensity) + (a.idleFps != b.idleFps) +
             (a.themeFromProfile != b.themeFromProfile) + (a.host != b.host) + (a.port != b.port) + (a.autoConnect != b.autoConnect);
+    const desktop::DiscordConfig &da = a.discord, &db = b.discord;
+    n += (da.enabled != db.enabled) + (da.aircraft != db.aircraft) + (da.altitude != db.altitude) + (da.speed != db.speed) +
+         (da.landingRate != db.landingRate) + (da.callsign != db.callsign) + (da.timer != db.timer);
     for (const auto& id : a.disabledPlugins) n += !std::binary_search(b.disabledPlugins.begin(), b.disabledPlugins.end(), id);
     for (const auto& id : b.disabledPlugins) n += !std::binary_search(a.disabledPlugins.begin(), a.disabledPlugins.end(), id);
     for (const auto& t : a.hiddenTabs) n += !std::binary_search(b.hiddenTabs.begin(), b.hiddenTabs.end(), t);
@@ -239,6 +244,7 @@ void Ui::drawSettingsTab() {
     ImGui::SameLine();
     if (ImGui::Button("Disconnect")) ctx_.bridge.disconnect();
 
+    drawDiscordSection();
     drawGameApiSection();
     drawPluginsSection();
 
@@ -282,6 +288,8 @@ void Ui::drawSettingsTab() {
             s.autoConnect = d.autoConnect;
             s.disabledPlugins = d.disabledPlugins;
             s.hiddenTabs = d.hiddenTabs;
+            s.discord = d.discord;
+            if (ctx_.desktop) ctx_.desktop->configureDiscord(s.discord);
             ctx_.bridge.setAutoConnect(s.autoConnect);
             if (apiChanges()) {
                 api::ApiConfig next = apiDraft_;
@@ -306,6 +314,47 @@ void Ui::drawSettingsTab() {
             break;
         default: break;
     }
+}
+
+// The Discord status while MSFS runs: on / off, what it shows, the timer. Part of the page's one Save.
+void Ui::drawDiscordSection() {
+    ImGui::SeparatorText("Discord");
+    desktop::DiscordConfig& d = settingsDraft_.discord;
+    const desktop::DiscordConfig& b = settingsBase_.discord;
+    fieldLabel("Discord status");
+    toggleSwitch("##discord", &d.enabled);
+    markChanged(d.enabled != b.enabled);
+    if (ctx_.desktop && b.enabled) {
+        const desktop::DiscordStatus st = ctx_.desktop->discord().status();
+        ImGui::SameLine();
+        switch (st.state) {
+            case desktop::DiscordState::Connected: pill(kGreen, "Connected"); break;
+            case desktop::DiscordState::NotFound: pill(kRed, "Discord not found"); break;
+            case desktop::DiscordState::WaitingForSim: pill(ui::palette::kTextDim, "Waiting for MSFS"); break;
+            case desktop::DiscordState::Off: break;
+        }
+        if (st.state == desktop::DiscordState::Connected && !st.details.empty()) {
+            fieldLabel("Now");
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextDisabled("%s%s%s", st.details.c_str(), st.stateLine.empty() ? "" : "  ·  ", st.stateLine.c_str());
+        }
+    }
+    ImGui::BeginDisabled(!d.enabled);
+    fieldLabel("Show");
+    struct Item { const char* label; bool desktop::DiscordConfig::*field; };
+    static const Item items[] = {{"Aircraft", &desktop::DiscordConfig::aircraft}, {"Altitude", &desktop::DiscordConfig::altitude},
+                                 {"Speed", &desktop::DiscordConfig::speed}, {"Landing rate", &desktop::DiscordConfig::landingRate},
+                                 {"Callsign", &desktop::DiscordConfig::callsign}};
+    for (size_t i = 0; i < std::size(items); ++i) {
+        if (i) ImGui::SameLine();
+        ImGui::Checkbox(items[i].label, &(d.*items[i].field));
+        markChanged(d.*items[i].field != b.*items[i].field);
+    }
+    fieldLabel("Timer");
+    int timer = static_cast<int>(d.timer);
+    if (segmented("discord_timer", {"Flight time", "Time left", "Off"}, timer)) d.timer = static_cast<desktop::DiscordTimer>(timer);
+    markChanged(d.timer != b.timer);
+    ImGui::EndDisabled();
 }
 
 int Ui::apiChanges() const {
