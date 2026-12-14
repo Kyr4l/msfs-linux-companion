@@ -37,9 +37,10 @@ struct SimState {
     bool operator==(const SimState&) const = default;
 };
 
-// The MCDU's light levels, for "Follow MCDU" (-1: no unit plugged in).
+// What the MCDU tells the FCU's automatic brightness: the room light its sensors read (0..100 %, -1: no unit plugged in), and whether it sleeps.
 struct McduLevels {
-    int screen = -1, keys = -1, leds = -1;
+    int room = -1;
+    bool asleep = false;
 };
 
 struct ServiceStatus {
@@ -54,7 +55,8 @@ struct ServiceStatus {
     Display display;  // what the displays show now (drawn on the page too)
     Lamps lamps;
     int backlight = -1, screen = -1, lights = -1;  // the levels sent last, in %
-    bool followingMcdu = false;                    // the levels come from the MCDU right now
+    bool automatic = false;                        // the levels follow the room light right now
+    int room = -1;                                 // the room light the MCDU reads (-1: no MCDU)
     bool binding = false;
     bool timerRunning = false, timerDone = false;
     int timerSeconds = 0;
@@ -170,7 +172,8 @@ private:
     int lastLevels_[3] = {-1, -1, -1};
     int levels_[3] = {-1, -1, -1};
     double scale_[3] = {1, 1, 1};  // the aircraft's own lighting over the levels (fcu::aircraftLighting): 1 off the aircraft
-    bool following_ = false;
+    bool automatic_ = false;  // the levels follow the room light now
+    int room_ = -1;
     Clock::time_point nextRefresh_{};
     // the desktop's sources, read only while a display or lamp shows them
     mcdu::SystemInfo systemInfo_;

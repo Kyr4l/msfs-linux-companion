@@ -3,6 +3,7 @@
 // Config compatibility test: a schema-1 file (written by 0.1.x) must load without loss, saving it must
 // keep a pristine backup, and the upgraded file must round-trip. Optional argv[1]: a real config to check
 // (it is copied first, never modified).
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -337,6 +338,9 @@ int main(int argc, char** argv) {
         s.fcu.voiceDb = -55;
         s.fcu.voiceSource = "easyeffects_source";
         s.fcu.buttons = {{"appr", "progress"}, {"exped", "voice"}, {"hdg_trk", "output"}};  // sorted, as the page keeps them
+        s.fcu.autoBrightness = false;
+        s.fcu.autoScreen = {70, 100, 100, 100};
+        s.fcu.autoBacklight = {10, 25, 40, 0};
         CHECK(saveSettings(f.string(), s, err));
         Settings t;
         CHECK(loadSettings(f.string(), t, err));
@@ -353,6 +357,35 @@ int main(int argc, char** argv) {
         Settings u;
         CHECK(loadSettings(f.string(), u, err));
         CHECK(u.fcu.voiceDb == -70);
+    }
+    {  // before 0.9.40 the FCU followed the MCDU's levels plus an offset: the curves that show the same (0 stays 0, clamped to 0..100)
+        std::string err;
+        const fs::path f = tmp / "fcu_offsets.json";
+        {
+            std::ofstream out(f);
+            out << R"({"fcu": {"follow_mcdu": false, "backlight_offset": -40, "screen_offset": 50, "lights_offset": 25},
+                       "mcdu": {"auto_brightness": true, "auto_keys": [50, 65, 80, 0], "auto_lights": [20, 45, 70, 90], "auto_screen": [25, 50, 75, 95]}})";
+        }
+        Settings s;
+        CHECK(loadSettings(f.string(), s, err));
+        CHECK(!s.fcu.autoBrightness);
+        CHECK((s.fcu.autoScreen == std::array<int, 4>{75, 100, 100, 100}));
+        CHECK((s.fcu.autoBacklight == std::array<int, 4>{10, 25, 40, 0}));
+        CHECK((s.fcu.autoLights == std::array<int, 4>{45, 70, 95, 100}));
+        {
+            std::ofstream out(f);  // MCDU on fixed levels: flat curves; no "follow_mcdu" = it followed
+            out << R"({"fcu": {"screen_offset": -10}, "mcdu": {"screen_percent": 60, "keys_percent": 0, "led_percent": 40}})";
+        }
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err));
+        CHECK(t.fcu.autoBrightness);
+        CHECK((t.fcu.autoScreen == std::array<int, 4>{50, 50, 50, 50}));
+        CHECK((t.fcu.autoBacklight == std::array<int, 4>{0, 0, 0, 0}));
+        CHECK((t.fcu.autoLights == std::array<int, 4>{40, 40, 40, 40}));
+        CHECK(saveSettings(f.string(), t, err));
+        std::ifstream in(f);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        CHECK(text.find("_offset") == std::string::npos && text.find("follow_mcdu") == std::string::npos);
     }
     {  // the voice app of the old Comms page goes to the FCU's Deafen; the FCU's own one wins
         std::string err;

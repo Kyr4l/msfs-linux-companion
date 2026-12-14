@@ -63,7 +63,7 @@ DesktopService::DesktopService(sim::SimBridge& bridge, app::Engine& engine, hapt
           [this](const std::vector<std::string>& codes) { bridge_.watchLVars(codes, "fcu"); },
           [this](const std::string& code) { return bridge_.lvarValue(code); },
           [this](mcdu::Key k) { mcdu_.pressKey(k); },
-          [this] { return fcu::McduLevels{mcduScreen_.load(), mcduKeys_.load(), mcduLeds_.load()}; },
+          [this] { return fcu::McduLevels{mcduRoom_.load(), mcduAsleep_.load()}; },
           [this](fcu::Button b, bool pressed) {
               if (fcuInput_) fcuInput_(b, pressed);
           },
@@ -222,9 +222,8 @@ void DesktopService::poll() {
     // The virtual keyboard of the MCDU's pages: there before the first key (a new device takes the desktop a moment to notice), gone while
     // the aircraft has the unit (back while the switch key gives the desktop pages the unit in flight).
     const auto mcduStatus = mcdu_.status();
-    mcduScreen_ = mcduStatus.deviceOpen ? mcduStatus.screenLevelPercent : -1;
-    mcduKeys_ = mcduStatus.keysLevelPercent;
-    mcduLeds_ = mcduStatus.ledLevelPercent;
+    mcduRoom_ = mcduStatus.deviceOpen ? mcduStatus.ambientPercent : -1;
+    mcduAsleep_ = mcduStatus.sleeping;
     const bool wantTap = mcduStatus.running && (!simUp || mcduStatus.desktopInSim);
     {
         std::lock_guard<std::mutex> lock(tapMutex_);

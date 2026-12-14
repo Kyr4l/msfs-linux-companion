@@ -100,9 +100,11 @@ second; a short press still does what the button does. **Trigger: Press**: it do
 
 ## Brightness
 
-**Sync with MCDU** (default): the MCDU's key light sets the FCU's backlight, its screen the displays and its lamps the button
-lamps, each with an offset (-50 to +50 %) in case the two units do not look the same at the same level. A level the MCDU
-has at 0 (asleep) stays 0. **Current** shows the levels sent. Without an MCDU, or with Sync with MCDU off, the **Manual** levels are used.
+**Automatic** (default): the displays, the backlight and the button lamps each follow a curve of the room light, which the
+MCDU's light sensors read, the same kind of graph as on the MCDU page: drag the level at Dark, Dim, Lit and Bright, straight
+lines between. The FCU's curves are its own, so the displays can stay at full in a dim room while the MCDU dims. The FCU goes
+dark while the MCDU sleeps. **Current** shows the levels sent. Without an MCDU, or with Automatic off, the **Manual** levels
+are used. (Before 0.9.40 the FCU followed the MCDU's levels plus an offset; a saved offset becomes the curve that gave the same.)
 
 ## What is sent to the unit
 

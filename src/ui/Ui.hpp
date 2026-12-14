@@ -365,7 +365,7 @@ private:
         std::vector<Hit> hits;  // the newest change first, a few dozen at most
     } fcuLearn_;
     bool fcuBinding_ = false;                          // the FCU's switch button waits for a press
-    int mcduCurve_ = 0, mcduCurveDrag_ = -1;  // the brightness curve picked on the MCDU page, the point being dragged
+    int mcduCurve_ = 0, mcduCurveDrag_ = -1, fcuCurve_ = 0, fcuCurveDrag_ = -1;  // the brightness curve picked on the MCDU page, the point being dragged
     std::string desktopImportPath_, desktopImportError_;
     std::vector<std::string> desktopImportNotes_;
     bool desktopImportDone_ = false, desktopListening_ = false, desktopShowAll_ = false, desktopHasSelection_ = false;

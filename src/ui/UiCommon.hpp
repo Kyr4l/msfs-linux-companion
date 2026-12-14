@@ -3,6 +3,7 @@
 #pragma once
 // Colours and small widgets shared by the files that draw the tabs (Ui*.cpp).
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
@@ -275,6 +276,18 @@ inline bool sliderFieldF(const char* id, float* v, float lo, float hi, const cha
     ImGui::PopID();
     return changed;
 }
+
+// Automatic brightness: three lights' levels against the room light (0..100 %), four points each to drag up or down (UiMcdu.cpp).
+// pick: the curve whose points can be dragged; drag: the point held; reset: Reset was clicked (each curve back to `reset`). True when a level changed.
+struct BrightnessCurve {
+    const char* name;
+    std::array<int, 4>* points;
+    std::array<int, 4> reset;
+    int lowest;
+    ImU32 color;
+};
+inline constexpr ImU32 kCurveBlue = IM_COL32(95, 163, 255, 255), kCurveGreen = IM_COL32(102, 209, 122, 255), kCurveOrange = IM_COL32(224, 133, 90, 255);
+bool drawBrightnessCurves(const BrightnessCurve (&curves)[3], int room, int& pick, int& drag, bool& reset, float fs);
 
 // A percentage (0..100), the most common slider.
 inline bool percentField(const char* id, int* pct, float sliderWidth, bool unknown = false) {

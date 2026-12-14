@@ -43,13 +43,10 @@ ImU32 cellColor(mcdu::Color c) {
     return IM_COL32_WHITE;
 }
 
-// Automatic brightness: the screen, keys and lights levels against the room light, four points each to drag up or down.
-// pick: the curve whose points can be dragged; drag: the point held; reset: Reset was clicked. True when a level changed.
-bool drawBrightnessCurves(desktop::McduConfig& cfg, int room, int& pick, int& drag, bool& reset, float fs) {
-    struct Curve { const char* name; std::array<int, 4>* points; int lowest; ImU32 color; };
-    const Curve curves[3] = {{"Screen", &cfg.autoScreen, 5, IM_COL32(95, 163, 255, 255)},
-                             {"Keys", &cfg.autoKeys, 0, IM_COL32(102, 209, 122, 255)},
-                             {"Lights", &cfg.autoLeds, 0, IM_COL32(224, 133, 90, 255)}};
+}  // namespace
+
+bool uidetail::drawBrightnessCurves(const BrightnessCurve (&curves)[3], int room, int& pick, int& drag, bool& reset, float fs) {
+    using Curve = BrightnessCurve;
     pick = std::clamp(pick, 0, 2);
     bool changed = false;
     for (int i = 0; i < 3; ++i) {
@@ -68,10 +65,7 @@ bool drawBrightnessCurves(desktop::McduConfig& cfg, int room, int& pick, int& dr
     }
     ImGui::SameLine();
     if (ImGui::Button("Reset##curves")) {
-        const desktop::McduConfig d;
-        cfg.autoScreen = d.autoScreen;
-        cfg.autoKeys = d.autoKeys;
-        cfg.autoLeds = d.autoLeds;
+        for (const Curve& c : curves) *c.points = c.reset;
         changed = reset = true;
     }
 
@@ -143,6 +137,8 @@ bool drawBrightnessCurves(desktop::McduConfig& cfg, int room, int& pick, int& dr
     }
     return changed;
 }
+
+namespace {
 
 // The UI font has no arrows or box: the same symbols in plain characters.
 std::string cellText(char32_t ch) {
@@ -912,7 +908,11 @@ void Ui::drawMcduTab() {
             if (st.ambientPercent >= 0) ImGui::Text("   Room light %d %%", st.ambientPercent);
             else ImGui::TextDisabled("   Room light: no unit");
             bool reset = false;
-            if (drawBrightnessCurves(cfg, st.ambientPercent, mcduCurve_, mcduCurveDrag_, reset, fs)) apply();
+            const desktop::McduConfig d;
+            const BrightnessCurve curves[3] = {{"Screen", &cfg.autoScreen, d.autoScreen, 5, kCurveBlue},
+                                               {"Keys", &cfg.autoKeys, d.autoKeys, 0, kCurveGreen},
+                                               {"Lights", &cfg.autoLeds, d.autoLeds, 0, kCurveOrange}};
+            if (drawBrightnessCurves(curves, st.ambientPercent, mcduCurve_, mcduCurveDrag_, reset, fs)) apply();
             markChanged(cfg.autoScreen != base.autoScreen || cfg.autoKeys != base.autoKeys || cfg.autoLeds != base.autoLeds);
             if (reset) svc.clearBrightnessOffset();  // even when the curves were the default ones
         } else {

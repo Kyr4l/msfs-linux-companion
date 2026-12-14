@@ -247,9 +247,11 @@ struct FcuConfig {
     std::string outputLit, outputUnlit;  // "output": the two sound outputs it switches between (sink names); lamp lit on the first
     int voiceDb = -40;                   // "voice": the lamp lights above this microphone level (-70..-10 dB)
     std::string voiceSource;             // "voice": the microphone it listens to and mutes (a source name; "" the default)
-    // Brightness: follow the MCDU's levels (screen, keys, lamps) plus an offset each, or levels of its own
-    bool followMcdu = true;
-    int backlightOffset = 0, screenOffset = 0, lightsOffset = 0;   // -50..50 %
+    // Brightness. Automatic: each light on a curve of the room light that the MCDU's sensors read (levels at 0, 33, 67 and 100 %: dark,
+    // dim, lit, bright, straight lines between), dark while the MCDU sleeps; the fixed levels otherwise, and while no MCDU is plugged in.
+    // The curves start as the MCDU's (0.9.40 replaced "follow the MCDU's levels plus an offset": saved offsets become curves, Profile.cpp).
+    bool autoBrightness = true;
+    std::array<int, 4> autoBacklight{50, 75, 100, 0}, autoScreen{35, 60, 85, 90}, autoLights{25, 50, 75, 100};
     int backlightPercent = 60, screenPercent = 80, lightsPercent = 70;
     // The button that switches the FCU between the aircraft and the desktop while MSFS runs ("" = none), held about a second or pressed
     std::string switchButton = "spd_mach";

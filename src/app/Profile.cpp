@@ -672,6 +672,8 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
         }
         if (s.gamepad.enabled && s.desktop.enabled) s.gamepad.enabled = false;  // never both (a hand-edited file): the desktop controls win
         bool fcuVoiceApp = false;  // the FCU's own voice app, over an older config's comms_app
+        bool fcuOld = false;  // an FCU section without brightness curves (before 0.9.40, it followed the MCDU's levels plus an offset each)
+        int fcuOffsets[3] = {0, 0, 0};
         if (j.contains("fcu") && j["fcu"].is_object()) {
             const json& f = j["fcu"];
             desktop::FcuConfig& c = s.fcu;
@@ -695,10 +697,22 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
             fcuVoiceApp = f.contains("voice_app");
             text("voice_app", c.voiceApp), text("ping_host", c.pingHost), text("output_lit", c.outputLit), text("output_unlit", c.outputUnlit), text("voice_source", c.voiceSource);
             c.voiceDb = std::clamp(f.value("voice_db", c.voiceDb), -70, -10);
-            c.followMcdu = f.value("follow_mcdu", c.followMcdu);
-            c.backlightOffset = std::clamp(f.value("backlight_offset", c.backlightOffset), -50, 50);
-            c.screenOffset = std::clamp(f.value("screen_offset", c.screenOffset), -50, 50);
-            c.lightsOffset = std::clamp(f.value("lights_offset", c.lightsOffset), -50, 50);
+            auto flag = [&f](const char* key, bool fallback) {
+                const auto it = f.find(key);
+                return it != f.end() && it->is_boolean() ? it->get<bool>() : fallback;
+            };
+            c.autoBrightness = flag("auto_brightness", flag("follow_mcdu", c.autoBrightness));
+            auto curve = [&f](const char* key, std::array<int, 4>& out) {
+                const auto it = f.find(key);
+                if (it == f.end() || !it->is_array() || it->size() != out.size()) return false;
+                for (size_t i = 0; i < out.size(); ++i)
+                    if ((*it)[i].is_number_integer()) out[i] = std::clamp((*it)[i].get<int>(), 0, 100);
+                return true;
+            };
+            fcuOld = !(curve("auto_backlight", c.autoBacklight) | curve("auto_screen", c.autoScreen) | curve("auto_lights", c.autoLights));
+            const char* offsetKeys[3] = {"backlight_offset", "screen_offset", "lights_offset"};
+            for (int i = 0; i < 3; ++i)
+                if (const auto it = f.find(offsetKeys[i]); it != f.end() && it->is_number_integer()) fcuOffsets[i] = std::clamp(it->get<int>(), -50, 50);
             c.backlightPercent = std::clamp(f.value("backlight_percent", c.backlightPercent), 0, 100);
             c.screenPercent = std::clamp(f.value("screen_percent", c.screenPercent), 0, 100);
             c.lightsPercent = std::clamp(f.value("lights_percent", c.lightsPercent), 0, 100);
@@ -790,6 +804,17 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 if (w.is_object() && s.mcdu.webSearches.size() < static_cast<size_t>(desktop::kWebSearches))
                     s.mcdu.webSearches.push_back({w.value("name", ""), w.value("address", "")});
             s.mcdu.netBits = m.value("net_bits", false);
+        }
+        if (fcuOld) {  // an older config: the curves that give what the FCU showed, the MCDU's level plus the offset (0 stayed 0)
+            const desktop::McduConfig& m = s.mcdu;
+            const std::array<int, 4>* from[3] = {&m.autoKeys, &m.autoScreen, &m.autoLeds};
+            const int fixed[3] = {m.keysPercent, m.screenPercent, m.ledPercent};
+            std::array<int, 4>* to[3] = {&s.fcu.autoBacklight, &s.fcu.autoScreen, &s.fcu.autoLights};
+            for (int i = 0; i < 3; ++i)
+                for (int k = 0; k < 4; ++k) {
+                    const int src = m.autoBrightness ? (*from[i])[k] : fixed[i];
+                    (*to[i])[k] = src <= 0 ? 0 : std::clamp(src + fcuOffsets[i], 0, 100);
+                }
         }
         for (const auto& pj : j.value("profiles", json::array())) {
             Profile p;
@@ -923,8 +948,8 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
                         {"spd_shows", c.spdShows}, {"hdg_shows", c.hdgShows}, {"alt_shows", c.altShows}, {"vs_shows", c.vsShows},
                         {"spd_knob", c.spdKnob}, {"hdg_knob", c.hdgKnob}, {"alt_knob", c.altKnob}, {"vs_knob", c.vsKnob},
                         {"buttons", std::move(buttons)}, {"voice_app", c.voiceApp}, {"ping_host", c.pingHost}, {"output_lit", c.outputLit},
-                        {"output_unlit", c.outputUnlit}, {"voice_db", c.voiceDb}, {"voice_source", c.voiceSource}, {"follow_mcdu", c.followMcdu},
-                        {"backlight_offset", c.backlightOffset}, {"screen_offset", c.screenOffset}, {"lights_offset", c.lightsOffset},
+                        {"output_unlit", c.outputUnlit}, {"voice_db", c.voiceDb}, {"voice_source", c.voiceSource}, {"auto_brightness", c.autoBrightness},
+                        {"auto_backlight", c.autoBacklight}, {"auto_screen", c.autoScreen}, {"auto_lights", c.autoLights},
                         {"backlight_percent", c.backlightPercent}, {"screen_percent", c.screenPercent}, {"lights_percent", c.lightsPercent},
                         {"switch_button", c.switchButton}, {"switch_hold", c.switchHold}};
     }

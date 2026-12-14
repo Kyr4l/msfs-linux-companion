@@ -61,8 +61,8 @@ const fcu::Button kFcuControls[] = {
 int fcuChanges(const desktop::FcuConfig& a, const desktop::FcuConfig& b) {
     int n = (a.flightDisplays != b.flightDisplays) + (a.aircraftLighting != b.aircraftLighting) + (a.spdShows != b.spdShows) + (a.hdgShows != b.hdgShows) + (a.altShows != b.altShows) +
             (a.vsShows != b.vsShows) + (a.spdKnob != b.spdKnob) + (a.hdgKnob != b.hdgKnob) + (a.altKnob != b.altKnob) + (a.vsKnob != b.vsKnob) +
-            (a.followMcdu != b.followMcdu) + (a.backlightOffset != b.backlightOffset) + (a.screenOffset != b.screenOffset) +
-            (a.lightsOffset != b.lightsOffset) + (a.backlightPercent != b.backlightPercent) + (a.screenPercent != b.screenPercent) +
+            (a.autoBrightness != b.autoBrightness) + (a.autoBacklight != b.autoBacklight || a.autoScreen != b.autoScreen || a.autoLights != b.autoLights) +
+            (a.backlightPercent != b.backlightPercent) + (a.screenPercent != b.screenPercent) +
             (a.lightsPercent != b.lightsPercent) + (a.switchButton != b.switchButton) + (a.switchHold != b.switchHold) +
             (a.pingHost != b.pingHost) + (a.outputLit != b.outputLit) + (a.outputUnlit != b.outputUnlit) + (a.voiceDb != b.voiceDb) + (a.voiceSource != b.voiceSource) + (a.voiceApp != b.voiceApp);
     for (fcu::Button bt : kFcuButtons) n += a.buttonFunction(fcu::buttonId(bt)) != b.buttonFunction(fcu::buttonId(bt));
@@ -614,25 +614,6 @@ void Ui::drawFcuTab() {
             ImGui::Text("%02d:%02d%s", st.timerSeconds / 60, st.timerSeconds % 60, st.timerDone ? "  Done" : "");
         }
     } else if (fcuSub_ == 3) {  // ---------------------------------------------------------------- Brightness
-        auto offset = [&](const char* label, int& value, int was) {
-            fieldLabel(label);
-            ImGui::PushID(label);
-            ImGui::BeginGroup();  // slider, field and sign: framed together when changed
-            ImGui::SetNextItemWidth(fs * 10);
-            bool changed = ImGui::SliderInt("##slider", &value, -50, 50, "%+d%%", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(fs * 6.5f);
-            if (ImGui::InputInt("##number", &value, 5, 10)) {
-                value = std::clamp(value, -50, 50);
-                changed = true;
-            }
-            ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
-            ImGui::TextUnformatted("%");
-            ImGui::EndGroup();
-            ImGui::PopID();
-            markChanged(value != was);
-            if (changed) apply();
-        };
         auto level = [&](const char* label, const char* id, int& value, int was) {
             fieldLabel(label);
             ImGui::BeginGroup();
@@ -641,21 +622,23 @@ void Ui::drawFcuTab() {
             markChanged(value != was);
             if (changed) apply();
         };
-        fieldLabel("Sync with MCDU");
-        if (toggleSwitch("##follow_mcdu", &cfg.followMcdu)) apply();
-        markChanged(cfg.followMcdu != base.followMcdu);
-        if (cfg.followMcdu) {
-            ImGui::SeparatorText("Offset");
-            offset("Backlight", cfg.backlightOffset, base.backlightOffset);
-            offset("Display", cfg.screenOffset, base.screenOffset);
-            offset("Lights", cfg.lightsOffset, base.lightsOffset);
+        fieldLabel("Automatic");
+        if (toggleSwitch("##fcu_auto_brightness", &cfg.autoBrightness)) apply();
+        markChanged(cfg.autoBrightness != base.autoBrightness);
+        if (cfg.autoBrightness) {  // the room light comes from the MCDU's sensors
+            ImGui::SameLine();
+            if (st.room >= 0) ImGui::Text("   Room light %d %%", st.room);
+            else ImGui::TextColored(kYellow, "   MCDU not connected");
+            const desktop::FcuConfig d;
+            const BrightnessCurve curves[3] = {{"Display", &cfg.autoScreen, d.autoScreen, 0, kCurveBlue},
+                                               {"Backlight", &cfg.autoBacklight, d.autoBacklight, 0, kCurveGreen},
+                                               {"Lights", &cfg.autoLights, d.autoLights, 0, kCurveOrange}};
+            bool reset = false;
+            if (drawBrightnessCurves(curves, st.room, fcuCurve_, fcuCurveDrag_, reset, fs)) apply();
+            markChanged(cfg.autoBacklight != base.autoBacklight || cfg.autoScreen != base.autoScreen || cfg.autoLights != base.autoLights);
         }
-        if (!cfg.followMcdu || !st.followingMcdu) {  // also what is used while the MCDU is unplugged
-            ImGui::SeparatorText("Manual");
-            if (cfg.followMcdu) {
-                fieldLabel("");
-                ImGui::TextColored(kYellow, "MCDU not connected");
-            }
+        if (!cfg.autoBrightness || st.room < 0) {  // also what is used while the MCDU is unplugged
+            if (cfg.autoBrightness) ImGui::SeparatorText("Manual");
             level("Backlight", "backlight", cfg.backlightPercent, base.backlightPercent);
             level("Display", "display", cfg.screenPercent, base.screenPercent);
             level("Lights", "lights", cfg.lightsPercent, base.lightsPercent);

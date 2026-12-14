@@ -584,15 +584,14 @@ void FcuService::sendLamps(const Lamps& l, bool force) {
 }
 
 void FcuService::sendLevels(bool force) {
-    // Follow MCDU: its keys light the panel's backlight, its screen the displays, its lamps the button lamps; each with its offset.
-    // A level the MCDU has at 0 (asleep, or a curve at 0) stays 0 whatever the offset.
+    // Automatic: each light on its curve of the room light the MCDU reads; dark while the MCDU sleeps. No MCDU: the fixed levels.
     const McduLevels m = hooks_.mcduLevels ? hooks_.mcduLevels() : McduLevels{};
-    following_ = active_cfg_.followMcdu && m.screen >= 0;
-    auto follow = [](int source, int offset) { return source <= 0 ? 0 : std::clamp(source + offset, 0, 100); };
-    if (following_) {
-        levels_[0] = follow(m.keys, active_cfg_.backlightOffset);
-        levels_[1] = follow(m.screen, active_cfg_.screenOffset);
-        levels_[2] = follow(m.leds, active_cfg_.lightsOffset);
+    room_ = m.room;
+    automatic_ = active_cfg_.autoBrightness && m.room >= 0;
+    if (automatic_) {
+        levels_[0] = m.asleep ? 0 : std::clamp(desktop::curveAt(active_cfg_.autoBacklight, m.room), 0, 100);
+        levels_[1] = m.asleep ? 0 : std::clamp(desktop::curveAt(active_cfg_.autoScreen, m.room), 0, 100);
+        levels_[2] = m.asleep ? 0 : std::clamp(desktop::curveAt(active_cfg_.autoLights, m.room), 0, 100);
     } else {
         levels_[0] = std::clamp(active_cfg_.backlightPercent, 0, 100);
         levels_[1] = std::clamp(active_cfg_.screenPercent, 0, 100);
@@ -746,7 +745,8 @@ void FcuService::run() {
             status_.display = shown_;
             status_.lamps = lamps_;
             status_.backlight = levels_[0], status_.screen = levels_[1], status_.lights = levels_[2];
-            status_.followingMcdu = following_;
+            status_.automatic = automatic_;
+            status_.room = room_;
             const auto left = timerRunning_ ? std::chrono::ceil<std::chrono::seconds>(timerEnd_ - Clock::now()).count() : timerLeft_;
             status_.timerRunning = timerRunning_, status_.timerDone = timerDone_, status_.timerSeconds = static_cast<int>(std::max<long>(left, 0));
             status_.buttonsDown = bitsValid_ ? bits_ : 0;

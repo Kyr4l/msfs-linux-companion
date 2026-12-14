@@ -76,7 +76,8 @@ private:
     api::GameApi api_;  // after mcdu_: gone before it (stop() stops the MCDU's thread first)
     fcu::FcuService fcu_;  // after mcdu_: its hooks press the MCDU's keys (stop() stops the FCU first)
     DiscordPresence discord_{bridge_};  // the Discord status while MSFS runs
-    std::atomic<int> mcduScreen_{-1}, mcduKeys_{-1}, mcduLeds_{-1};  // the MCDU's light levels for the FCU's "Follow MCDU" (-1: no unit)
+    std::atomic<int> mcduRoom_{-1};  // the room light the MCDU reads, for the FCU's automatic brightness (-1: no unit)
+    std::atomic<bool> mcduAsleep_{false};
 
     mutable std::mutex m_;
     bool enabled_ = false, gamepadEnabled_ = false;

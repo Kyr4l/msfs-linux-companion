@@ -61,7 +61,7 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
   it), a button or knob becomes an ordinary binding.
 * On the desktop: PC load and temperatures, ping, network speed, a task's progress, a clock and a timer on the displays; mic mute,
   deafen, a voice (TX) lamp, headset / speakers and media on the buttons.
-* Its brightness follows the MCDU's light sensor, with an offset. See [docs/FCU.md](docs/FCU.md).
+* Its brightness follows the room light (the MCDU's sensors) on curves of its own. See [docs/FCU.md](docs/FCU.md).
 
 ### And also
 * **Vibration** for Winwing URSA MINOR devices, from flight data, helicopter rotors included.
