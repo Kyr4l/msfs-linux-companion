@@ -36,7 +36,6 @@
       <input name="fcu_in" displayname="connection.links.fcuin" />
       <input name="tcas_in" displayname="connection.links.tcasin" />
       <output name="helm_out" displayname="connection.links.helmout" />
-      <output name="dock_out" displayname="connection.links.dockout" />
       <output name="fission_out" displayname="connection.links.fissionout" />
       <output name="turbine_out" displayname="connection.links.turbineout" />
       <output name="feeding_out" displayname="connection.links.feedingout" />

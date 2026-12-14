@@ -99,7 +99,7 @@ public static class Vanilla
         }
         catch (Exception e)
         {
-            Barotrauma.Plugins.PluginServiceProvider.GetService<Barotrauma.Plugins.IDebugConsole>().NewMessage("MCDU Companion: " + e.Message);
+            Barotrauma.Plugins.PluginServiceProvider.GetService<Barotrauma.Plugins.IDebugConsole>().NewMessage("Sub Avionics: " + e.Message);
         }
 #endif
     }
@@ -109,4 +109,6 @@ public static class Vanilla
 public static class Sig
 {
     public static Signal Of(string value) => new() { value = value, strength = 1f };
+    // with the character it comes from: the game logs it, and docking to an outpost from a signal without one asks the players first
+    public static Signal Of(string value, Character sender) => new() { value = value, strength = 1f, sender = sender };
 }

@@ -39,7 +39,7 @@ internal sealed class Link : IDisposable
 
     public void Start()
     {
-        thread = new Thread(Run) { IsBackground = true, Name = "MCDU Companion" };
+        thread = new Thread(Run) { IsBackground = true, Name = "Sub Avionics" };
         thread.Start();
     }
 

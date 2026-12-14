@@ -23,6 +23,10 @@ public sealed class Planner : IDisposable
     private const int MaxExpanded = 2_500_000;
 
     // ---- what the background thread works on (copied on the game's thread)
+    // the level's rock as the last plan copied it (read only, shared by the planners: the level is not kept, only its key)
+    private static Polygon[] cachedRock;
+    private static string cachedRockKey = "";
+
     private sealed class Polygon
     {
         public Vector2 Translation, Centre;  // the cell's centre, in its own (untranslated) frame
@@ -77,9 +81,19 @@ public sealed class Planner : IDisposable
         var level = Level.Loaded;
         var skip = sub.GetConnectedSubs().Append(sub).Concat(ignore ?? Enumerable.Empty<Submarine>()).ToHashSet();
 
-        // the level's rock
-        var polys = new List<Polygon>();
+        // the level's rock: its cells copied once a level (thousands of them, on the game's thread), its extra walls (which can be
+        // destroyed) each time
         var seen = new HashSet<VoronoiCell>();
+        var polys = new List<Polygon>();
+        string rockKey = level.Seed + "|" + level.Size.X + "x" + level.Size.Y;
+        if (rockKey != cachedRockKey || cachedRock == null)
+        {
+            foreach (VoronoiCell c in level.GetAllCells()) AddCell(c);
+            cachedRock = polys.ToArray();
+            cachedRockKey = rockKey;
+            polys.Clear();
+        }
+        polys.AddRange(cachedRock);
         void AddCell(VoronoiCell c)
         {
             if (c == null || c.CellType != CellType.Solid || c.Edges == null || c.Edges.Count < 3 || !seen.Add(c)) return;
@@ -96,7 +110,6 @@ public sealed class Planner : IDisposable
             p.Max = max + c.Translation;
             polys.Add(p);
         }
-        foreach (VoronoiCell c in level.GetAllCells()) AddCell(c);
         if (level.ExtraWalls != null) foreach (var w in level.ExtraWalls) if (w?.Cells != null) foreach (var c in w.Cells) AddCell(c);
 
         // the other subs: their hulls, as convex polygons in the world

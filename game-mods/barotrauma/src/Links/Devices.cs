@@ -88,6 +88,9 @@ public abstract partial class LinkDevice : Powered, IServerSerializable
     protected abstract void WriteState(IWriteMessage msg);
     protected abstract void ReadState(IReadMessage msg);
 
+    // Sent within 0.1 s (if it changed): calls close together make one message.
+    public void SyncSoon() => syncTimer = Math.Max(syncTimer, SyncEvery - 0.1f);
+
     public void Sync()
     {
 #if SERVER
@@ -137,7 +140,7 @@ public abstract partial class LinkDevice : Powered, IServerSerializable
     }
 }
 
-// The computer: drives the nav terminal through helm_out, the reactor through fission_out and turbine_out, docks through dock_out.
+// The computer: drives the nav terminal through helm_out, the reactor through fission_out and turbine_out, docks the sub's ports.
 // The FCU Link (fcu_in) and the TCAS unit (tcas_in) plug into it. Its 6-line screen and lamp are seen by everyone.
 public sealed partial class McduLink : LinkDevice
 {
@@ -153,7 +156,7 @@ public sealed partial class McduLink : LinkDevice
 
     public Brain Brain { get; private set; }  // the server part
 
-    public McduLink(Item item, ContentXElement element) : base(item, element) { }
+    public McduLink(Item item, ContentXElement element) : base(item, element) => Registry<McduLink>.Add(this);
 
     public FcuLink Fcu => Wired<FcuLink>(item, "fcu_in").FirstOrDefault(f => f.Installed);
     public TcasUnit Tcas => Wired<TcasUnit>(item, "tcas_in").FirstOrDefault(t => t.Installed);
@@ -234,11 +237,13 @@ public sealed partial class McduLink : LinkDevice
     protected override void RemoveComponentSpecific()
     {
         base.RemoveComponentSpecific();
+        Registry<McduLink>.Remove(this);
         Brain?.Dispose();
         Brain = null;
     }
 
-    public static IEnumerable<McduLink> All => Item.ItemList.Select(i => i.GetComponent<McduLink>()).Where(m => m != null);
+    // every MCDU in the game (a registry: the game's item list is 10 000 items and more, too long to search each time)
+    public static IEnumerable<McduLink> All => Registry<McduLink>.Live(m => m.item.Removed);
 
     // The computer of a sub (or of a sub docked to it): the one with power first.
     public static McduLink Of(Submarine sub)

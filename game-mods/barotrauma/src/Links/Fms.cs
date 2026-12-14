@@ -66,9 +66,9 @@ public static class Fms
     // Why this player can't change anything, or null.
     private static string NotPilot(Character c, Brain b)
     {
-        if (b == null) return "MCDU LINK NOT AVAIL";
-        if (IsPilot(c, b)) return b.Link.Working ? null : "MCDU LINK NO POWER";
-        return b.PilotCharacter != null ? "LINK NOT ALLOWED" : "NOT AT LINK";
+        if (b == null) return "MCDU NOT AVAIL";
+        if (IsPilot(c, b)) return b.Link.Working ? null : "MCDU NO POWER";
+        return b.PilotCharacter != null ? "NOT ALLOWED" : "NOT AT MCDU";
     }
 
     public static void OnKey(Sender s, string k)
@@ -154,7 +154,7 @@ public static class Fms
 
     private static void FplnKey(View v, Brain b, Character c, bool left, int n)
     {
-        if (b == null) { v.Msg = "MCDU LINK NOT AVAIL"; return; }
+        if (b == null) { v.Msg = "MCDU NOT AVAIL"; return; }
         if (!left) return;
         if (n == 6) { if (b.Plan.Legs.Count > 0) { v.LatRev = b.Plan.Legs.Count - 1; v.Page = "latrev"; } return; }
         var entries = Entries(b);
@@ -267,7 +267,7 @@ public static class Fms
 
     private static void DirToKey(View v, Brain b, Character c, bool left, int n)
     {
-        if (b == null) { v.Msg = "MCDU LINK NOT AVAIL"; return; }
+        if (b == null) { v.Msg = "MCDU NOT AVAIL"; return; }
         if (left && n == 1)
         {
             if (v.Scratch == "") return;
@@ -324,7 +324,7 @@ public static class Fms
 
     private static void SurvKey(View v, Brain b, Character c, bool left, int n)
     {
-        if (b == null) { v.Msg = "MCDU LINK NOT AVAIL"; return; }
+        if (b == null) { v.Msg = "MCDU NOT AVAIL"; return; }
         if (!Need(v, b, c)) return;
         switch ((left, n))
         {
@@ -393,7 +393,7 @@ public static class Fms
 
     private static void ReactorKey(View v, Brain b, Character c, bool left, int n)
     {
-        if (b == null) { v.Msg = "MCDU LINK NOT AVAIL"; return; }
+        if (b == null) { v.Msg = "MCDU NOT AVAIL"; return; }
         ReactorUnit u = ShownReactor(v, b);
         if (u == null) { v.Msg = "NO REACTOR"; return; }
         ReactorBase r = u.Device;
@@ -402,7 +402,7 @@ public static class Fms
         {
             case (true, 5):
                 if (!u.Wired) { v.Msg = "CHECK REACTOR WIRE"; return; }
-                u.Control = ReactorControl.Link;
+                u.Control = ReactorControl.Managed;
                 Vanilla.ReactorAuto(r, false);
                 break;
             case (true, 6):
@@ -464,8 +464,8 @@ public static class Fms
         s.Left(6, ((int)Math.Round(r.Temperature * 100f)).ToString(CultureInfo.InvariantCulture), r.TemperatureCritical ? 'r' : 'g');
         s.Right(6, r.PowerOn ? "ON" : "OFF", r.PowerOn ? 'g' : 'a');
         s.Left(7, " CONTROL").Small(7);
-        s.Left(8, u.Control switch { ReactorControl.Link => "LINK", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
-        s.Left(10, "<LINK", u.Wired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
+        s.Left(8, u.Control switch { ReactorControl.Managed => "MANAGED", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
+        s.Left(10, "<MANAGED", u.Wired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
         s.Left(12, "<AUTO").Right(12, "MANUAL>", u.Wired ? 'w' : 'k');
         return s;
     }
@@ -487,13 +487,13 @@ public static class Fms
         s.Left(6, Whole(strength), strength >= dmg ? 'r' : strength >= dmg - 10f ? 'a' : 'g');
         s.Right(6, Whole(inst) + "%", inst >= limit ? 'r' : inst >= limit * 0.75f ? 'a' : 'g');
         s.Left(7, " CONTROL").Right(7, "POWER ").Small(7);
-        s.Left(8, u.Control switch { ReactorControl.Link => "LINK", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
+        s.Left(8, u.Control switch { ReactorControl.Managed => "MANAGED", ReactorControl.Manual => "MANUAL", _ => "AUTO" }, 'g');
         s.Right(8, r.PowerOn ? "ON" : "OFF", r.PowerOn ? 'g' : 'a');
         float cMax = Reactors.MaxContainment(r);
         if (Reactors.Escaping(r)) s.Centre(9, "SINGULARITY ESCAPING", 'r');
         else if (Reactors.Critical(r)) s.Centre(9, "REACTOR CRITICAL", 'r');
         else if (cMax < 99.5f) s.Left(9, " STABILIZERS MAX " + Whole(cMax) + "%", 'a').Small(9);
-        s.Left(10, "<LINK", u.Wired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
+        s.Left(10, "<MANAGED", u.Wired ? 'w' : 'k').Right(10, r.PowerOn ? "OFF>" : "ON>");
         s.Left(12, "<AUTO").Right(12, "MANUAL>", u.Wired ? 'w' : 'k');
         return s;
     }
@@ -507,8 +507,9 @@ public static class Fms
         View v = ViewOf(s);
         timer = SendEvery;
         string why = NotPilot(c, b);
-        if (why == null && !b.FcuAvail) why = "FCU LINK NOT AVAIL";
+        if (why == null && !b.FcuAvail) why = "FCU NOT AVAIL";
         if (why != null) { v.Msg = why; return; }
+        b.PublishSoon();  // the windows show the new value at once, not at the next second's tick
         switch (k)
         {
             case "AP1":
@@ -528,7 +529,7 @@ public static class Fms
                 }
                 else v.Msg = "NO NAV TERMINAL";
                 break;
-            case "APPR": Say(v, Dock(b)); break;
+            case "APPR": Say(v, Dock(b, v.Who.Character)); break;
             case "LOC": Say(v, Vanilla.ToggleSonar(b.Sub)); break;
             case "ATHR":
                 if (b.ReactorUnits.Count > 0) b.ToggleAthr();
@@ -575,16 +576,37 @@ public static class Fms
 
     private static void Say(View v, string msg) { if (!string.IsNullOrEmpty(msg)) v.Msg = msg; }
 
-    // APPR / dock_out: dock or undock (through the dock_out wire, else the terminal's own docking output).
-    public static string Dock(Brain b)
+    // APPR: dock or undock. Docking toggles the port of ours that is in reach of another, as a wire to its toggle input would;
+    // undocking toggles the port of ours that is docked (else the terminal's own docking output). No wire needed: players can't
+    // rewire a sub's hatches outside the editor (the MCDU's dock_out until 0.2.13). In reach = the port's own test (the
+    // terminal's DockingModeEnabled is worked out only on the screen of a player looking at it: never on a server). The signal
+    // carries a character (the pilot, else who pressed APPR, else one of the crew), or docking to an outpost asks the players first.
+    public static string Dock(Brain b, Character by = null, DockingPort prefer = null)
     {
         if (b.Sub == null) return null;
-        bool docked = b.Sub.DockedTo.Any();
-        if (!docked && b.Steering is not { DockingModeEnabled: true }) return "NO PORT IN REACH";
-        if (b.Link.Item.Connections?.FirstOrDefault(x => x.Name == "dock_out") is { } c && c.Recipients.Count > 0)
-            b.Link.Item.SendSignal(Sig.Of("1"), "dock_out");
+        Character sender = b.PilotCharacter ?? by ?? Character.CharacterList.FirstOrDefault(c =>
+            c != null && !c.IsDead && !c.Removed && c.IsHuman && c.TeamID == b.Sub.TeamID && c.Submarine == b.Sub);
+        Signal sig = Sig.Of("1", sender);
+        // docked to a station, a wreck or another crew's sub (our own shuttle or drone doesn't count)
+        bool docked = b.Sub.DockedTo.Any(s => s.Info?.Type is not SubmarineType.Player || s.TeamID != b.Sub.TeamID);
+        if (!docked)
+        {
+            DockingPort port = prefer is { Docked: false, AnotherPortInProximity: true } ? prefer
+                : Docking.Ports(b.Sub).FirstOrDefault(p => !p.Docked && p.AnotherPortInProximity);
+            Connection toggle = port?.Item.Connections?.FirstOrDefault(x => x.Name == "toggle");
+            Diag.Log($"dock: port {port?.Item.ID.ToString(CultureInfo.InvariantCulture) ?? "none"} in reach, sender {sender?.Name ?? "none"}");
+            if (port == null || toggle == null) return "NO PORT IN REACH";
+            port.ReceiveSignal(sig, toggle);
+            return null;
+        }
+        DockingPort ours = Docking.Ports(b.Sub).FirstOrDefault(p => p.Docked && p.DockingTarget?.Item.Submarine is { } t
+            && (t.Info?.Type is not SubmarineType.Player || t.TeamID != b.Sub.TeamID));
+        Connection undock = ours?.Item.Connections?.FirstOrDefault(x => x.Name == "toggle");
+        Diag.Log($"undock: port {ours?.Item.ID.ToString(CultureInfo.InvariantCulture) ?? "none"}, sender {sender?.Name ?? "none"}");
+        if (ours != null && undock != null)
+            ours.ReceiveSignal(sig, undock);
         else if (b.Steering != null)
-            b.Steering.Item.SendSignal(Sig.Of("1"), "toggle_docking");
+            b.Steering.Item.SendSignal(sig, "toggle_docking");
         else return "NO NAV TERMINAL";
         return null;
     }
@@ -610,9 +632,9 @@ public static class Fms
             Character c = v.Who.Character;
             if (c == null) continue;
             Brain b = BrainOf(c);
-            string down = b == null ? "MCDU LINK NOT AVAIL" : b.Link.State switch
+            string down = b == null ? "MCDU NOT AVAIL" : b.Link.State switch
             {
-                PowerState.Off => "MCDU LINK OFF", PowerState.NoPower => "MCDU LINK NO POWER", PowerState.Test => "SELF TEST", _ => null,
+                PowerState.Off => "MCDU OFF", PowerState.NoPower => "MCDU NO POWER", PowerState.Test => "SELF TEST", _ => null,
             };
             Rows.Screen s = down != null ? new Rows.Screen().Centre(0, Title(v.Page)).Centre(6, down, 'a') : v.Page switch
             {

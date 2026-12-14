@@ -74,14 +74,14 @@ def fcu(p,lampv='lamp',glowv='glow',vals=('dSpd','dHdg','dAlt','dVs'),textcol='{
             shell(p,4,6,252,96,5)+hazard(p,9,10,242,9)+labs+
             window(p,13,35,234,20)+seps+txt+glassover(p,13,35,234,20)+
             ''.join(knob(p,x,72) for x in cells)+
-            label(p,14,85,62,11,'FCU LINK')+vents(96,87,3,60)+lamp(p,238,90,5,lampv,glowv)+
+            label(p,14,85,62,11,'FCU')+vents(96,87,3,60)+lamp(p,238,90,5,lampv,glowv)+
             ''.join(screw(p,x,y) for x,y in [(9,26),(251,26),(9,96),(251,96)])+'</svg>')
 def mcdu(p,lampv='lamp',glowv='glow',text='mText'):
     return ('<svg viewBox="0 0 100 152">'+defs(p)+cables(36,120,3,26,20)+gland(p,31,116,38)+
             shell(p,6,6,88,112,6)+hazard(p,10,10,80,9)+
             f'<circle cx="50" cy="44" r="22" fill="#000" opacity="0.18" filter="url(#{p}soft)"></circle>'+lamp(p,50,42,15,lampv,glowv)+
             window(p,15,71,70,15)+f'<text x="50" y="82.6" {SANS} font-weight="600" font-size="10.5" fill="#f0a830" text-anchor="middle">{{{{{text}}}}}</text>'+glassover(p,15,71,70,15)+
-            label(p,22,95,56,11,'MCDU LINK','middle')+vents(26,108,2,48)+
+            label(p,22,95,56,11,'MCDU','middle')+vents(26,108,2,48)+
             ''.join(screw(p,x,y) for x,y in [(12,24),(88,24),(12,112),(88,112)])+'</svg>')
 def remote(p,lampv='rLamp',glowv='rGlow',text='rText'):
     # handheld remote: rugged body, small screen, big rocker, lamp, wrist cord
@@ -130,7 +130,7 @@ def mcdu2(p,lines=None,lampv='lamp',glowv='glow',col='#3fe07a'):
     return ('<svg viewBox="0 0 150 186">'+defs(p)+cables(58,160,3,30,16)+gland(p,52,156,46)+
             shell(p,6,6,138,152,6)+hazard(p,10,10,130,8)+
             window(p,26,24,98,76)+txt+glassover(p,26,24,98,76)+lsk+
-            label(p,14,108,62,11,'MCDU LINK')+lamp(p,128,113,5,lampv,glowv)+keys+
+            label(p,14,108,62,11,'MCDU')+lamp(p,128,113,5,lampv,glowv)+keys+
             ''.join(screw(p,x,y) for x,y in [(11,24),(139,24),(11,152),(139,152)])+'</svg>')
 def tcas(p,mode='{{tMode}}'):
     # TCAS unit: traffic scope, mode window, TA (amber) and RA (red) lamps
@@ -144,5 +144,5 @@ def tcas(p,mode='{{tMode}}'):
             shell(p,6,6,120,88,5)+hazard(p,10,10,112,8)+scope+
             window(p,76,28,40,14)+f'<text x="96" y="38.8" {SANS} font-weight="600" font-size="10.5" fill="#f0a830" text-anchor="middle">{mode}</text>'+glassover(p,76,28,40,14)+
             lamp(p,86,60,4,'taLamp','taGlow')+lamp(p,107,60,4,'raLamp','raGlow')+stamp(86,76,'TA',6.5)+stamp(107,76,'RA',6.5)+
-            label(p,74,80,46,9,'TCAS UNIT')+
+            label(p,74,80,46,9,'TCAS')+
             ''.join(screw(p,x,y) for x,y in [(11,24),(121,24),(11,88),(121,88)])+'</svg>')

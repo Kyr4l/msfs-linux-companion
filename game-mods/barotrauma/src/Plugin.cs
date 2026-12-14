@@ -110,7 +110,7 @@ public sealed class Plugin : IBarotraumaPlugin
         catch (Exception e)
         {
             // never the game's problem: said a few times, then quietly skipped
-            if (++errors <= 3) Console.NewMessage($"MCDU Companion: {e.GetType().Name}: {e.Message}", Color.Orange);
+            if (++errors <= 3) Console.NewMessage($"Sub Avionics: {e.GetType().Name}: {e.Message}", Color.Orange);
         }
     }
 
@@ -122,12 +122,12 @@ public sealed class Plugin : IBarotraumaPlugin
         Log("unloaded");
     }
 
-    internal static void Log(string text) => Console.NewMessage("MCDU Companion: " + text, Color.LightGreen);
+    internal static void Log(string text) => Console.NewMessage("Sub Avionics: " + text, Color.LightGreen);
 
     // A message in the middle of the screen, as the game shows its own notices.
     internal static void Notice(string text, Color color)
     {
-        try { GUI.AddMessage("MCDU Companion: " + text, color, 8f); }
+        try { GUI.AddMessage("Sub Avionics: " + text, color, 8f); }
         catch { Log(text); }
     }
 }

@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <infotexts language="English" nowhitespace="false" translatedname="English">
-  <entityname.mcdulink>MCDU Link</entityname.mcdulink>
-  <entitydescription.mcdulink>The computer: your MCDU acts on the sub. The FCU Link and the TCAS unit plug into it. Wire helm_out to the nav terminal's velocity_in.</entitydescription.mcdulink>
-  <entityname.fculink>FCU Link</entityname.fculink>
-  <entitydescription.fculink>Your FCU flies the sub, through the MCDU Link. Wire data_out to the MCDU Link's fcu_in.</entitydescription.fculink>
-  <entityname.tcasunit>TCAS Unit</entityname.tcasunit>
-  <entitydescription.tcasunit>Traffic for the Link autopilot: TA at 40 m, RA at 20 m. Wire data_out to the MCDU Link's tcas_in.</entitydescription.tcasunit>
-  <entityname.linkremote>Link Remote</entityname.linkremote>
-  <entitydescription.linkremote>Use to switch on or off, then stow it. On: you fly the sub. Takes a battery cell; free up to 100 m.</entitydescription.linkremote>
+  <entityname.mcdulink>MCDU</entityname.mcdulink>
+  <entitydescription.mcdulink>The sub's flight computer: autopilot, flight plan, reactor control. Wire power_in to the grid and helm_out to the nav terminal's velocity_in. For reactor control, also fission_out to the reactor's set_fissionrate and turbine_out to its set_turbineoutput. An FCU and a TCAS plug into fcu_in and tcas_in.</entitydescription.mcdulink>
+  <entityname.fculink>FCU</entityname.fculink>
+  <entitydescription.fculink>Autopilot knobs and buttons (speed, heading, depth, AP, docking). Wire power_in to the grid and data_out to the MCDU's fcu_in.</entitydescription.fculink>
+  <entityname.tcasunit>TCAS</entityname.tcasunit>
+  <entitydescription.tcasunit>Traffic warning: TA at 40 m, the autopilot steers away at 20 m. Wire power_in to the grid and data_out to the MCDU's tcas_in.</entitydescription.tcasunit>
+  <entityname.linkremote>Pilot Remote</entityname.linkremote>
+  <entitydescription.linkremote>Use to switch it on or off. On: you fly the sub from anywhere aboard, with MCDU, FCU and TCAS panels on screen. Needs an MCDU on the sub and a battery cell; free up to 100 m.</entitydescription.linkremote>
   <connection.links.fcuin>fcu_in</connection.links.fcuin>
   <connection.links.tcasin>tcas_in</connection.links.tcasin>
   <connection.links.helmout>helm_out</connection.links.helmout>
-  <connection.links.dockout>dock_out</connection.links.dockout>
   <connection.links.fissionout>fission_out</connection.links.fissionout>
   <connection.links.turbineout>turbine_out</connection.links.turbineout>
   <connection.links.feedingout>feeding_out</connection.links.feedingout>

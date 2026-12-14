@@ -50,7 +50,7 @@ wsid=""
 if [[ -n "$wsid" ]]; then
   sed "s/<contentpackage /<contentpackage steamworkshopid=\"$wsid\" /" "$here/Content/filelist.xml" > "$mod/filelist.xml.new"
   mv -f "$mod/filelist.xml.new" "$mod/filelist.xml"
-  echo "Workshop item $wsid kept: Mods > Publish > MCDU Companion updates it"
+  echo "Workshop item $wsid kept: Mods > Publish > Sub Avionics updates it"
 else
   put "$here/Content/filelist.xml" "$mod/filelist.xml"
 fi
@@ -58,4 +58,4 @@ fi
 rm -rf "$mod/Linux"
 rm -f "$mod/Client/McduCompanionClient.dll" "$mod/Client/McduCompanionClient.pdb"
 echo "Installed: $mod"
-echo "Enable \"MCDU Companion\" in the game's Mods menu (the game asks you to confirm a mod with code the first time)."
+echo "Enable \"Sub Avionics\" in the game's Mods menu (the game asks you to confirm a mod with code the first time)."

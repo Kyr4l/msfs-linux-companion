@@ -108,9 +108,9 @@ public sealed partial class McduLink : IDrawableComponent
         if (GuiFrame == null) return;
         if (powerOn == null)
         {
-            var body = Paint.Body(GuiFrame, "MCDU LINK");
+            var body = Paint.Body(GuiFrame, "MCDU");
             (powerOff, powerOn) = Paint.Pair(body, "Power", on => Net.Device(item, DeviceField.Power, on ? 1 : 0));
-            Paint.Row(body, "FCU LINK", out fcuText);
+            Paint.Row(body, "FCU", out fcuText);
             Paint.Row(body, "TCAS", out tcasText);
             Paint.Row(body, "HELM WIRE", out helmText);
             Paint.Row(body, "SUPPLY", out supplyText);
@@ -152,9 +152,9 @@ public sealed partial class FcuLink : IDrawableComponent
         if (GuiFrame == null) return;
         if (powerOn == null)
         {
-            var body = Paint.Body(GuiFrame, "FCU LINK");
+            var body = Paint.Body(GuiFrame, "FCU");
             (powerOff, powerOn) = Paint.Pair(body, "Power", on => Net.Device(item, DeviceField.Power, on ? 1 : 0));
-            Paint.Row(body, "MCDU LINK", out mcduText);
+            Paint.Row(body, "MCDU", out mcduText);
             Paint.Row(body, "DISPLAY", out displayText);
         }
         powerOn.Selected = SwitchedOn;
@@ -198,7 +198,7 @@ public sealed partial class TcasUnit : IDrawableComponent
                     OnClicked = (_, _) => { Net.Device(item, DeviceField.TcasMode, mode); return true; },
                 };
             }
-            Paint.Row(body, "MCDU LINK", out mcduText);
+            Paint.Row(body, "MCDU", out mcduText);
             Paint.Row(body, "CONTACTS", out contactsText);
             Paint.Row(body, "NEAREST", out nearestText);
         }
@@ -229,8 +229,8 @@ public sealed partial class LinkRemote : IDrawableComponent
         if (GuiFrame == null) return;
         if (statusText == null)
         {
-            var body = Paint.Body(GuiFrame, "LINK REMOTE");
-            Paint.Row(body, "LINK", out statusText);
+            var body = Paint.Body(GuiFrame, "PILOT REMOTE");
+            Paint.Row(body, "STATUS", out statusText);
             Paint.Row(body, "BATTERY", out batteryText);
             Paint.Row(body, "SIGNAL", out signalText);
             Paint.Row(body, "DRAW", out drawText);
@@ -238,7 +238,7 @@ public sealed partial class LinkRemote : IDrawableComponent
         statusText.Text = Status switch
         {
             RemoteStatus.Linked => "LINKED", RemoteStatus.LinkLost => "LINK LOST", RemoteStatus.NoBattery => "NO BATT",
-            RemoteStatus.NotAllowed => "NOT ALLOWED", RemoteStatus.NoLink => "NO MCDU LINK", _ => "OFF",
+            RemoteStatus.NotAllowed => "NOT ALLOWED", RemoteStatus.NoLink => "NO MCDU", _ => "OFF",
         };
         Item battery = item.OwnInventory?.AllItems.FirstOrDefault(i => i.HasTag("mobilebattery".ToIdentifier()));
         batteryText.Text = battery == null ? "NONE" : $"{(int)battery.ConditionPercentage} %";

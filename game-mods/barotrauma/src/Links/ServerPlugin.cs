@@ -18,7 +18,7 @@ public sealed class ServerPlugin : IBarotraumaPlugin
         Core.Init();
         Hooks.RegisterHook<PluginOnPostUpdateDelegate>(OnUpdate);
         Hooks.RegisterHook<PluginRoundStartedDelegate>(_ => Fms.Reset());
-        Console.NewMessage("MCDU Companion (server): loaded");
+        Console.NewMessage("Sub Avionics (server): loaded");
     }
 
     public void OnContentLoaded() { }
@@ -26,7 +26,7 @@ public sealed class ServerPlugin : IBarotraumaPlugin
     private void OnUpdate(float deltaTime)
     {
         try { Fms.Update(deltaTime); }
-        catch (Exception e) { if (++errors <= 3) Console.NewMessage($"MCDU Companion: {e.GetType().Name}: {e.Message}"); }
+        catch (Exception e) { if (++errors <= 3) Console.NewMessage($"Sub Avionics: {e.GetType().Name}: {e.Message}"); }
     }
 
     public void Dispose() => Core.Dispose();

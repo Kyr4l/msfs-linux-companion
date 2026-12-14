@@ -12,7 +12,7 @@ namespace McduCompanion.Links;
 
 public enum Lateral { Hdg, Nav, Tcas }
 public enum Vertical { Fpa, Vs, Alt }
-public enum ReactorControl { Link, Auto, Manual }
+public enum ReactorControl { Managed, Auto, Manual }
 public enum Hostiles { Avoid, WarnOnly, Off }
 
 public sealed class Brain : IDisposable
@@ -83,6 +83,11 @@ public sealed class Brain : IDisposable
     private Vector2 vmax = new(6f, 3f);
     private Vector2 lastVel;
 
+    // An FCU knob or button: what everyone sees is made again on the next frame and sent within 0.1 s (a knob turned detent by
+    // detent must show each value as it comes, or the target can't be set precisely). Many in one frame make one.
+    private bool publishSoon;
+    public void PublishSoon() => publishSoon = true;
+
     public void Update(float deltaTime)
     {
         if (Sub == null || Link.Item.Removed) return;
@@ -95,6 +100,12 @@ public sealed class Brain : IDisposable
             if (Link.Working) Sensors.Update(dt);
             ReactorLink(dt);
             Publish();
+        }
+        if (publishSoon)
+        {
+            publishSoon = false;
+            Publish();
+            Link.SyncSoon();
         }
         if ((steerTimer += deltaTime) >= SteerEvery)
         {
@@ -118,10 +129,10 @@ public sealed class Brain : IDisposable
     {
         if (now is PowerState.Off or PowerState.NoPower)
         {
-            if (Ap) Disengage(now == PowerState.Off ? "AP OFF" : "MCDU LINK NO POWER", stop: true);
-            else Say(now == PowerState.Off ? "" : "MCDU LINK NO POWER");
+            if (Ap) Disengage(now == PowerState.Off ? "AP OFF" : "MCDU NO POWER", stop: true);
+            else Say(now == PowerState.Off ? "" : "MCDU NO POWER");
         }
-        else if (now == PowerState.Low) Say("LINK POWER LOW");
+        else if (now == PowerState.Low) Say("MCDU POWER LOW");
     }
 
     // The remote's pilot gone (remote off, out of range): the AP flies on, as the nav terminal's own does when its user walks away.
@@ -142,7 +153,7 @@ public sealed class Brain : IDisposable
 
     public string Engage(Lateral lat)
     {
-        if (!Link.Working) return "MCDU LINK NO POWER";
+        if (!Link.Working) return "MCDU NO POWER";
         if (!HelmWired) return "CHECK HELM WIRE";
         if (Steering == null) Find();
         if (Steering == null) return "NO NAV TERMINAL";
@@ -262,7 +273,7 @@ public sealed class Brain : IDisposable
             Link.Item.SendSignal(Sig.Of("0,0"), "helm_out");
         }
         if (!Ap) return;
-        if (!Link.Working) { Disengage("MCDU LINK NO POWER", stop: true); return; }
+        if (!Link.Working) { Disengage("MCDU NO POWER", stop: true); return; }
         if (!HelmWired || Steering == null) { Disengage("CHECK HELM WIRE", stop: false); return; }
         // a hand on the terminal, or the game's autopilot: the Link AP lets go at once (silently, as a takeover)
         if (heldByGame)
@@ -418,16 +429,27 @@ public sealed class Brain : IDisposable
 
     // The steady point, worked out from the game's reactor: the turbine at the output the load needs (the game's own
     // CorrectTurbineOutput), and the fission rate that holds the temperature there. The temperature settles at heat - turbine,
-    // heat = 2 x fission x fuel / 100. Aiming at 45 (the optimal band is 40-60) takes less fission, so less fuel, than the game's
-    // automatic control, which keeps fission mid-range.
+    // heat = 2 x fission x fuel / 100, and the power is capped by it too: output <= max x min(turbine, 2 x temperature) / 100.
+    // So the aim is 55: over 50 the temperature caps nothing, and inside the optimal band (40-60) the game lets the output
+    // follow the load more loosely. Still less fission, so less fuel, than the game's automatic control, which keeps fission
+    // mid-range. Fission can't pass the fuel (the sum of the rods' condition): with too little fuel for the load at the aim,
+    // the most power the rods give is at turbine = 2/3 of the heat (where turbine = 2 x temperature), fission at its most.
     private static void NuclearLink(Reactor r, out float fission, out float turbine)
     {
-        const float Aim = 45f;
+        const float Aim = 55f;
         turbine = MathHelper.Clamp(r.CorrectTurbineOutput, 0f, 100f);
         float fuel = Vanilla.ReactorFuel(r);
-        fission = fuel < 1f ? 0f : (Aim + turbine) * 50f / fuel;
+        if (fuel < 1f) { fission = 0f; return; }
+        float maxFission = Math.Min(100f, fuel), maxHeat = 2f * maxFission * fuel / 100f;
+        if (maxHeat < Aim + turbine)
+        {
+            turbine = Math.Min(turbine, maxHeat * 2f / 3f);
+            fission = maxFission;
+            return;
+        }
+        fission = (Aim + turbine) * 50f / fuel;
         fission += MathHelper.Clamp((Aim - r.Temperature) * 0.3f, -8f, 8f);  // a small pull back to the aim
-        fission = MathHelper.Clamp(fission, 0f, 100f);
+        fission = MathHelper.Clamp(fission, 0f, maxFission);
     }
 
     // The singularity's steady point. For each containment from 20 %: the strength the load needs (8 % over, the singularity
@@ -496,7 +518,7 @@ public sealed class Brain : IDisposable
     // A/THR: the reactors' own automatic control on all of them, or off on all.
     public void ToggleAthr()
     {
-        bool auto = !ReactorUnits.Any(u => u.Device.AutoTemp || u.Control == ReactorControl.Link);
+        bool auto = !ReactorUnits.Any(u => u.Device.AutoTemp || u.Control == ReactorControl.Managed);
         foreach (ReactorUnit u in ReactorUnits)
         {
             u.Control = ReactorControl.Auto;
@@ -591,7 +613,7 @@ public sealed class Brain : IDisposable
         byte lamps = 0, flash = 0;
         if (Ap) lamps |= FcuLamp.Ap1;
         if (Steering is { AutoPilot: true, MaintainPos: true }) lamps |= FcuLamp.Ap2;
-        if (ReactorUnits.Any(u => u.Device.PowerOn && (u.Device.AutoTemp || u.Control == ReactorControl.Link))) lamps |= FcuLamp.Athr;
+        if (ReactorUnits.Any(u => u.Device.PowerOn && (u.Device.AutoTemp || u.Control == ReactorControl.Managed))) lamps |= FcuLamp.Athr;
         if (Vanilla.SonarActive(sonar)) lamps |= FcuLamp.Loc;
         if (Exped) lamps |= FcuLamp.Exped;
         if (Sub.DockedTo.Any()) lamps |= FcuLamp.Appr;

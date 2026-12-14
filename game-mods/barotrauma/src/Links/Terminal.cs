@@ -45,15 +45,29 @@ internal static class Terminal
         return cachedLink;
     }
 
+    // Drawn every frame the terminal is on screen: what can be kept is (the terminal's sonar and its scale property, the FMA
+    // read from its text only when the text changes).
+    private static Steering sonarFor;
+    private static ItemComponent sonarOf;
+    private static System.Reflection.PropertyInfo displayScale;
+    private static string fmaText;
+    private static Fma fma;
+
     private static void AfterDraw(Steering __instance, SpriteBatch spriteBatch, Rectangle rect)
     {
         try
         {
             if (!__instance.HasPower || LinkOf(__instance) is not { Working: true } link || link.Sub == null) return;
-            DrawFma(spriteBatch, rect, new Fma(link.Fma));
+            if (!ReferenceEquals(link.Fma, fmaText)) { fmaText = link.Fma; fma = new Fma(fmaText); }
+            DrawFma(spriteBatch, rect, fma);
             if (link.Route.Count == 0 && link.Target == null) return;
-            ItemComponent sonar = __instance.Item.Components.FirstOrDefault(c => c.GetType().Name == "Sonar");
-            if (sonar?.GetType().GetProperty("DisplayScale")?.GetValue(sonar) is not float scale) return;
+            if (__instance != sonarFor)
+            {
+                sonarFor = __instance;
+                sonarOf = __instance.Item.Components.FirstOrDefault(c => c.GetType().Name == "Sonar");
+                displayScale = sonarOf?.GetType().GetProperty("DisplayScale");
+            }
+            if (sonarOf == null || displayScale?.GetValue(sonarOf) is not float scale) return;
             Vector2 centre = rect.Center.ToVector2();
             float radius = (rect.Width - 40) / 2f;
             Vector2 sub = link.Sub.WorldPosition;

@@ -14,7 +14,7 @@ namespace McduCompanion;
 // whole: their page is sent again twice a second.
 internal sealed class Pages
 {
-    private const float FieldEvery = 0.25f, SonarEvery = 0.5f;
+    private const float FieldEvery = 0.25f, SonarEvery = 0.5f, FcuEvery = 0.05f;
     private const int W = 24;
 
     // the function keys: the page each opens (docs/GAME_API.md has the key names)
@@ -38,7 +38,7 @@ internal sealed class Pages
     private readonly Dictionary<string, string> sent = new();  // "page/field" -> the value sent last
     private bool ready, shown;
     private string page = "crew";
-    private float fieldTimer = FieldEvery, sonarTimer = SonarEvery, toastLeft;
+    private float fieldTimer = FieldEvery, sonarTimer = SonarEvery, fcuTimer = FcuEvery, toastLeft;
     private string toast = "", typed = "";
     private int crewPage, person, orderTarget, zoom = 1, contactPage;
     private bool powerArmed, warned;
@@ -109,15 +109,17 @@ internal sealed class Pages
             SonarScan.Update(ViewRadius);
             link.Send(new JsonObject { ["t"] = "page", ["id"] = page, ["rows"] = page == "sonar" ? SonarRows() : ContactRows() });
         }
-        if ((fieldTimer += deltaTime) < FieldEvery) return;
-        fieldTimer = 0;
-        SendFields(page);
-        if (fcuAllowed)
+        // the FCU's windows: looked at 20 times a second (sent only when they change), so a knob's value shows as it turns
+        if (fcuAllowed && (fcuTimer += deltaTime) >= FcuEvery)
         {
+            fcuTimer = 0;
             JsonObject fcu = Fcu.View();
             string text = fcu.ToJsonString();
             if (text != fcuSent && link.Send(fcu)) fcuSent = text;
         }
+        if ((fieldTimer += deltaTime) < FieldEvery) return;
+        fieldTimer = 0;
+        SendFields(page);
     }
 
     private void OnMessage(JsonObject m)

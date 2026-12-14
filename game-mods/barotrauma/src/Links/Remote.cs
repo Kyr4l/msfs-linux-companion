@@ -39,6 +39,7 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
 
     public LinkRemote(Item item, ContentXElement element) : base(item, element)
     {
+        Registry<LinkRemote>.Add(this);
         IsActive = true;
 #if CLIENT
         DrawHudWhenEquipped = true;  // held: its window (range limit, battery, signal)
@@ -46,6 +47,12 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
     }
 
     public override bool UpdateWhenInactive => true;
+
+    protected override void RemoveComponentSpecific()
+    {
+        base.RemoveComponentSpecific();
+        Registry<LinkRemote>.Remove(this);
+    }
 
     public Character Holder => item.GetRootInventoryOwner() as Character;
     public McduLink Mcdu => Bound != 0 && Entity.FindEntityByID(Bound) is Item i && !i.Removed && i.GetComponent<McduLink>() is { Installed: true } m ? m : null;
@@ -102,12 +109,12 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
             if (quiet) return false;
             Diag.Log($"remote {item.ID}: no MCDU Link for sub {c.Submarine?.Info?.Name ?? "none"}; MCDU Links: " +
                 string.Join("; ", McduLink.All.Select(x => $"{x.Item.ID} sub {x.Item.Submarine?.Info?.Name ?? "none"} installed {x.Installed} inv {x.Item.ParentInventory != null}")));
-            Say(c, "NO MCDU LINK"); Status = RemoteStatus.NoLink; Sync(); return false;
+            Say(c, "NO MCDU"); Status = RemoteStatus.NoLink; Sync(); return false;
         }
         if (AllOn.Any(r => r != this && r.On && r.Bound == m.Item.ID))
         {
             if (quiet) return false;
-            Say(c, "LINK NOT ALLOWED"); Status = RemoteStatus.NotAllowed; Sync(); return false;
+            Say(c, "NOT ALLOWED"); Status = RemoteStatus.NotAllowed; Sync(); return false;
         }
         On = true;
         Bound = m.Item.ID;
@@ -173,11 +180,11 @@ public sealed partial class LinkRemote : ItemComponent, IServerSerializable
         if (c == Character.Controlled) GUI.AddMessage(text, Color.Orange);
 #else
         if (GameMain.Server?.ConnectedClients.FirstOrDefault(x => x.Character == c) is { } client)
-            GameMain.Server.SendDirectChatMessage("Link remote: " + text, client, ChatMessageType.Server);
+            GameMain.Server.SendDirectChatMessage("Pilot remote: " + text, client, ChatMessageType.Server);
 #endif
     }
 
-    public static IEnumerable<LinkRemote> AllOn => Item.ItemList.Select(i => i.GetComponent<LinkRemote>()).Where(r => r != null && r.On);
+    public static IEnumerable<LinkRemote> AllOn => Registry<LinkRemote>.Live(r => r.item.Removed).Where(r => r.On);
 
     // The remote this character has on and linked, if any.
     public static LinkRemote Of(Character c) =>

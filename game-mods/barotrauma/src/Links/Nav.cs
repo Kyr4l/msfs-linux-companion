@@ -19,6 +19,11 @@ public sealed class Wpt
     public Vector2 Pos;
     public Submarine Target;  // outpost, beacon, wreck, ruin
     public string Note = "";  // LAT REV: "R-29 WRECK  TOP HATCH"
+    // A mission's waypoint: its sonar marker, which can move (a monster mission's follows its monsters). Moving: it has moved;
+    // Done: the mission shows no marker any more (the monsters are dead, the item found).
+    public Mission Source;
+    public Vector2? Origin;  // where its marker was first seen
+    public bool Moving, Done;
 
     public string KindName => Kind switch
     {
@@ -62,7 +67,7 @@ public static class Waypoints
         n = 0;
         foreach (Mission m in GameMain.GameSession?.Missions ?? Enumerable.Empty<Mission>())
             foreach (var (label, pos) in m.SonarLabels)
-                if (n < 9) list.Add(new Wpt { Ident = "MSN" + ++n, Kind = WptKind.Mission, Pos = pos, Note = Text.Fit(Text.Upper(label.Value ?? ""), 24) });
+                if (n < 9) list.Add(new Wpt { Ident = "MSN" + ++n, Kind = WptKind.Mission, Pos = pos, Source = m, Note = Text.Fit(Text.Upper(label.Value ?? ""), 24) });
         return list;
     }
 }
@@ -141,12 +146,17 @@ public sealed class FlightPlan : IDisposable
     private List<Vector2> path = new();
     private int pathIdx;
     private Vector2 stopPoint, holdPoint;
-    private double dockSentAt = -100;
+    private double dockSentAt = -100, finalLogAt = -100;
     private Vector2? finalSpot;
     private (DockingPort ours, DockingPort theirs)? dockPair;
-    private Vector2 wreckPosAtPlan;
-    private float stuckFor, scanTimer = 99, waitStart;
-    private bool built;
+    private Vector2 wreckPosAtPlan, targetAtPlan;
+    private float stuckFor, scanTimer = 99, waitStart, missionTimer;
+    private double plannedAt = -100;
+    private bool built, quietPlan, restartLeg;
+    private string planKey = "";
+    // A moving mission waypoint: the path is planned again once it has moved this far (at most every 4 s), and the sub stops
+    // this far from it, on its own side (a monster's marker: in gun range, not in its jaws).
+    private const float FollowM = 15f, MovingStandoffM = 20f, ReplanEvery = 4f;
 
     public bool Planning => phase == Phase.Planning;
     public bool Holding => phase == Phase.Holding;
@@ -195,9 +205,14 @@ public sealed class FlightPlan : IDisposable
             Known = Waypoints.Scan();
             if (!built && Known.Count > 0) { built = true; BuildDefault(); }
         }
+        if ((missionTimer += dt) >= 1f) { missionTimer = 0; FollowMissions(); }
         if (planner.TryTake(out var result))
         {
-            if (result.Path.Count == 0) { b.Say(result.Problem == "" ? "WPT NOT REACHABLE" : result.Problem); phase = Phase.Holding; holdPoint = b.Pos; }
+            bool quiet = quietPlan;
+            quietPlan = false;
+            if (restartLeg) { restartLeg = false; StartLeg(); }
+            else if (quiet && (!result.Reached || result.Path.Count == 0 || phase != Phase.Flying)) { /* keep the path flown */ }
+            else if (result.Path.Count == 0) { b.Say(result.Problem == "" ? "WPT NOT REACHABLE" : result.Problem); phase = Phase.Holding; holdPoint = b.Pos; }
             else
             {
                 path = result.Path;
@@ -213,6 +228,16 @@ public sealed class FlightPlan : IDisposable
         if (To?.Wpt.Kind == WptKind.Wreck && To.Wpt.Target != null && phase is Phase.Flying or Phase.Final &&
             Vector2.Distance(To.Wpt.Target.WorldPosition, wreckPosAtPlan) > 5f * Brain.U)
             StartLeg();
+        // a moving mission waypoint (a monster's marker): plan again while flying, without stopping; set off again once reached
+        if (To is { Wpt.Source: not null } to && Timing.TotalTime - plannedAt > ReplanEvery)
+        {
+            if (to.Wpt.Done && phase == Phase.Flying) { b.Say(to.Wpt.Ident + " DONE"); phase = Phase.Holding; holdPoint = b.Pos; }
+            else if (!to.Wpt.Done && Vector2.Distance(to.Wpt.Pos, targetAtPlan) > FollowM * Brain.U)
+            {
+                if (phase == Phase.Flying) Replan(to);
+                else if (phase == Phase.Holding && to.Wpt.Moving) StartLeg();
+            }
+        }
         // stuck against something: plan again
         if (phase == Phase.Flying && b.Vel.Length() < 0.3f) { if ((stuckFor += dt) > 10f) { stuckFor = 0; StartLeg(); } }
         else stuckFor = 0;
@@ -240,14 +265,64 @@ public sealed class FlightPlan : IDisposable
     {
         Leg leg = To;
         if (leg == null) { phase = Phase.Holding; holdPoint = b.Pos; return; }
+        // a moving waypoint's plan still runs: this one starts when it ends (two searches can't share the planner)
+        if (planner.Busy && quietPlan) { restartLeg = true; phase = Phase.Planning; waitStart = (float)Timing.TotalTime; holdPoint = b.Pos; b.Say("PLEASE WAIT"); return; }
         finalSpot = null;
         dockPair = null;
         dockSentAt = -100;
         stopPoint = StopFor(leg);
         if (leg.Wpt.Target != null) wreckPosAtPlan = leg.Wpt.Target.WorldPosition;
+        targetAtPlan = leg.Wpt.Pos;
+        plannedAt = Timing.TotalTime;
+        quietPlan = false;
         var ignore = leg.Wpt.Target != null && finalSpot.HasValue ? new[] { leg.Wpt.Target } : null;
+        planKey = ignore == null ? SubsKey() : "";
         if (planner.Start(b.Sub, stopPoint, ignore)) { phase = Phase.Planning; waitStart = (float)Timing.TotalTime; holdPoint = b.Pos; b.Say("PLEASE WAIT"); }
     }
+
+    // The mission markers move: each mission waypoint in the F-PLN (and DIR TO's) follows the nearest of its mission's markers,
+    // once a second. None left: Done, it stays where it was.
+    private void FollowMissions()
+    {
+        foreach (Wpt w in Legs.Select(l => l.Wpt).Append(DirTemp).Where(w => w?.Source != null).Distinct())
+        {
+            Vector2? best = null;
+            float bestD = float.MaxValue;
+            try
+            {
+                foreach (var (_, pos) in w.Source.SonarLabels)
+                {
+                    float d = Vector2.DistanceSquared(pos, w.Pos);
+                    if (d < bestD) { bestD = d; best = pos; }
+                }
+            }
+            catch (Exception) { continue; }
+            w.Done = best == null;
+            if (best == null) continue;
+            w.Origin ??= w.Pos;
+            if (Vector2.Distance(best.Value, w.Origin.Value) > 5f * Brain.U) w.Moving = true;
+            w.Pos = best.Value;
+        }
+    }
+
+    // Planned again toward the TO waypoint's new place while the sub flies the old path (taken when the new one is found).
+    // The rock is the last plan's, unless something docked or undocked since.
+    private void Replan(Leg leg)
+    {
+        if (planner.Busy) return;
+        Vector2 stop = Spot(leg, out _, out _, quiet: true);
+        string key = SubsKey();
+        bool started = key == planKey && planner.LastGrid != null ? planner.StartOnLastGrid(b.Pos, stop) : planner.Start(b.Sub, stop);
+        if (!started) return;
+        planKey = key;
+        quietPlan = true;
+        stopPoint = stop;
+        targetAtPlan = leg.Wpt.Pos;
+        plannedAt = Timing.TotalTime;
+    }
+
+    private string SubsKey() => b.Sub == null ? "" : (Level.Loaded?.Seed ?? "") + "|" +
+        string.Join(",", b.Sub.GetConnectedSubs().Append(b.Sub).Select(s => s.ID).Distinct().OrderBy(i => i));
 
     // Where the sub stops for a waypoint (and, when it docks there, the final spot). The planner then moves the stop to open water
     // nearby (a cave's mouth, a ruin: room for divers around the hull).
@@ -279,6 +354,13 @@ public sealed class FlightPlan : IDisposable
             if (w.Kind == WptKind.Wreck && !quiet) b.Say("WRECK NO DOCK PORT");
         }
         float off = w.Kind switch { WptKind.Beacon => 30f, WptKind.Cave => 0f, WptKind.Wreck or WptKind.Ruin => 25f, _ => 0f };
+        if (t == null && w.Moving)
+        {
+            Vector2 d0 = b.Pos - w.Pos;
+            if (d0.LengthSquared() < 1) return w.Pos;
+            d0.Normalize();
+            return w.Pos + d0 * (HalfExtent(b.Sub, -d0) + MovingStandoffM * Brain.U);
+        }
         if (t == null || off <= 0) return w.Pos;
         // off the target's hull, on our side
         Vector2 c = t.WorldPosition, d = b.Pos - c;
@@ -397,7 +479,8 @@ public sealed class FlightPlan : IDisposable
         {
             // the last straight line: does the hull fit there, against the rock?
             bool? fits = planner.Fits(finalSpot.Value);
-            if (fits == false) { b.Say("DOCK PATH BLOCKED"); phase = Phase.Holding; holdPoint = b.Pos; return; }
+            if (fits == false) { Diag.Log("dock path blocked"); b.Say("DOCK PATH BLOCKED"); phase = Phase.Holding; holdPoint = b.Pos; return; }
+            Diag.Log($"final approach to {To?.Wpt.Ident}: port {dockPair.Value.ours.Item.ID} to {dockPair.Value.theirs.Item.Submarine?.Info?.Name} port {dockPair.Value.theirs.Item.ID}");
             phase = Phase.Final;
             return;
         }
@@ -417,7 +500,14 @@ public sealed class FlightPlan : IDisposable
             Next(To);
             return Vector2.Zero;
         }
-        bool inRange = b.Steering is { DockingModeEnabled: true } || (pair?.ours.AnotherPortInProximity ?? false);
+        bool inRange = pair?.ours.AnotherPortInProximity ?? false;
+        if (Timing.TotalTime - finalLogAt > 10)
+        {
+            finalLogAt = Timing.TotalTime;
+            Vector2 gap = pair == null ? Vector2.Zero : (pair.Value.theirs.Item.WorldPosition - pair.Value.ours.Item.WorldPosition) / Brain.U;
+            Diag.Log(FormattableString.Invariant($"final approach: {Vector2.Distance(spot, b.Pos) / Brain.U:0.0} m from the spot, ports {gap.X:0.00} / {gap.Y:0.00} m apart ") +
+                     FormattableString.Invariant($"(reach {(pair?.ours.DistanceTolerance.X ?? 0) / Brain.U:0.00} / {(pair?.ours.DistanceTolerance.Y ?? 0) / Brain.U:0.00}), in reach {inRange}"));
+        }
         if (inRange)
         {
             // docked at once (wreck, outpost, beacon): one toggle, then again only if nothing happened (a second toggle while the
@@ -425,7 +515,7 @@ public sealed class FlightPlan : IDisposable
             if (Timing.TotalTime - dockSentAt > 6)
             {
                 dockSentAt = Timing.TotalTime;
-                string why = Fms.Dock(b);
+                string why = Fms.Dock(b, prefer: pair?.ours);
                 b.Say(why ?? "DOCKING");
             }
             return Hold(spot);
@@ -530,7 +620,7 @@ public sealed class FlightPlan : IDisposable
     private readonly Planner previewPlanner = new() { KeepBuffers = true };
     private List<Vector2> preview = new();
     private Leg previewLeg, previewPending;
-    private Vector2 previewFrom;
+    private Vector2 previewFrom, previewTo;
     private Vector2? previewPendingFinal;
     private double previewAt = -100;
     private string previewKey = "";
@@ -556,7 +646,8 @@ public sealed class FlightPlan : IDisposable
             return;
         }
         if (previewPlanner.Busy || Timing.TotalTime - previewAt < PreviewEvery) return;
-        if (leg == previewLeg && Vector2.Distance(b.Pos, previewFrom) < PreviewMoveM * Brain.U) return;
+        if (leg == previewLeg && Vector2.Distance(b.Pos, previewFrom) < PreviewMoveM * Brain.U
+            && Vector2.Distance(leg.Wpt.Pos, previewTo) < PreviewMoveM * Brain.U) return;
         if (leg != previewLeg) preview.Clear();  // another waypoint: the old line goes at once
         Vector2 stop = Spot(leg, out _, out var final, quiet: true);
         string key = (Level.Loaded?.Seed ?? "") + "|" + string.Join(",", b.Sub.GetConnectedSubs().Append(b.Sub).Select(s => s.ID).Distinct().OrderBy(i => i));
@@ -568,6 +659,7 @@ public sealed class FlightPlan : IDisposable
         previewPending = leg;
         previewPendingFinal = final;
         previewFrom = b.Pos;
+        previewTo = leg.Wpt.Pos;
         previewAt = Timing.TotalTime;
     }
 

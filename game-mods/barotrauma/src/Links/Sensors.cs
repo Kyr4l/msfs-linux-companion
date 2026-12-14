@@ -117,13 +117,26 @@ public sealed class Sensors
         }
     }
 
+    // The sub's guns, looked for again every 10 s (or when the sub changes): the search goes through all its items.
+    private readonly List<Turret> guns = new();
+    private Submarine gunsOf;
+    private double gunsAt = -100;
+
     private void Turrets(Submarine sub)
     {
         TopGuns = BottomGuns = false;
-        foreach (Item i in sub.GetItems(true))
+        if (sub != gunsOf || Timing.TotalTime - gunsAt > 10)
         {
-            if (i.GetComponent<Turret>() is not { } t) continue;
-            if (t.GetCurrentPowerConsumption() > 0 && i.GetComponent<Turret>() is Powered p && p.Voltage < p.MinVoltage) continue;
+            gunsOf = sub;
+            gunsAt = Timing.TotalTime;
+            guns.Clear();
+            foreach (Item it in sub.GetItems(true)) if (it.GetComponent<Turret>() is { } g) guns.Add(g);
+        }
+        foreach (Turret t in guns)
+        {
+            Item i = t.Item;
+            if (i == null || i.Removed) continue;
+            if (t.GetCurrentPowerConsumption() > 0 && t.Voltage < t.MinVoltage) continue;
             Vector2 lim = t.RotationLimits;  // degrees, 0 right, growing clockwise on screen
             float mid = MathHelper.ToRadians((lim.X + lim.Y) / 2f);
             float up = -MathF.Sin(mid);  // screen y points down
