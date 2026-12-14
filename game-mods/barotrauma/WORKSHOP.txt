@@ -10,7 +10,7 @@ Airliner-style avionics for your sub: an [b]MCDU[/b] (flight computer), an [b]FC
 [*]Traffic avoidance, hostile avoidance, sonar map, crew health, supplies, missions and chat pages
 [/list]
 
-[b]No hardware needed:[/b] everything works with the mouse on on-screen MCDU, FCU and TCAS panels.
+[b]No hardware needed:[/b] everything works with the mouse on on-screen MCDU, FCU, TCAS and ECAM panels.
 Everyone on a server needs the mod. Linux, Windows and Mac.
 
 [h2]Set it up in 5 steps[/h2]
@@ -35,6 +35,7 @@ Only power_in and helm_out are required. Without the reactor wires the reactor s
 [/olist]
 
 Docking needs no wire: the MCDU works the sub's own docking ports.
+Want warnings and chimes? Add an [b]ECAM[/b] and an [b]ECAM Speaker[/b] (see ECAM below).
 
 [h2]Devices[/h2]
 [table]
