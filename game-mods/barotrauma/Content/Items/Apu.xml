@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Copyright (C) 2026 Kyr4l -->
+<Items>
+  <!-- The APU: 1500 kW from a gas turbine, started like an A320's (MASTER SW, START, AVAIL). Burns ethanol or any "generatorfuel"
+       (EK Dockyard's diesel first), two stacks of 32. The Apu part (src/Links/Apu.cs) does the rest. -->
+  <Item name="" identifier="apu" category="Electrical,Machine" tags="apu,refuelableitem" scale="0.5" damagedbyexplosions="true" explosiondamagemultiplier="0.5" impactsoundtag="impact_metal_heavy" isshootable="true" GrabWhenSelected="true">
+    <Price baseprice="3200" minavailable="1">
+      <Price storeidentifier="merchantengineering" multiplier="0.9" />
+      <Price storeidentifier="merchantcity" />
+      <Price storeidentifier="merchantmilitary" />
+      <Price storeidentifier="merchantoutpost" multiplier="1.1" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="60">
+      <RequiredSkill identifier="mechanical" level="55" />
+      <RequiredItem identifier="steel" amount="6" />
+      <RequiredItem identifier="titaniumaluminiumalloy" amount="2" />
+      <RequiredItem identifier="copper" amount="4" />
+      <RequiredItem identifier="fpgacircuit" />
+    </Fabricate>
+    <Deconstruct time="30">
+      <Item identifier="steel" amount="3" />
+      <Item identifier="titaniumaluminiumalloy" />
+      <Item identifier="copper" amount="2" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Items/apu.png" sourcerect="448,300,192,128" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/apu.png" sourcerect="0,0,448,300" depth="0.6" origin="0.5,0.5" />
+    <BrokenSprite texture="%ModDir%/Items/apu.png" sourcerect="448,0,448,300" depth="0.599" origin="0.5,0.5" maxcondition="80" fadein="true" />
+    <Body width="430" height="290" density="30" />
+    <AITarget sightrange="1500" soundrange="0" />
+
+    <Apu canbeselected="true" maxoutput="1500" energyperethanol="240" idleburn="0.35" ramptime="40" msg="ItemMsgInteractSelect"
+         runsound="%ModDir%/Sounds/apu_run.ogg" startsound="%ModDir%/Sounds/apu_start.ogg" stopsound="%ModDir%/Sounds/apu_stop.ogg"
+         runsoundlow="%ModDir%/Sounds/apu_run_low.ogg" startsoundlow="%ModDir%/Sounds/apu_start_low.ogg" stopsoundlow="%ModDir%/Sounds/apu_stop_low.ogg"
+         soundrange="800" soundvolume="0.65">
+      <GuiFrame relativesize="0.34,0.46" minsize="640,440" anchor="Center" relativeoffset="0,-0.08" style="ItemUI" />
+      <!-- the moving parts, drawn by the Apu part over the sprite -->
+      <RotorSprite texture="%ModDir%/Items/apu.png" sourcerect="0,300,120,120" origin="0.5,0.5" />
+      <BlurSprite texture="%ModDir%/Items/apu.png" sourcerect="120,300,120,120" origin="0.5,0.5" />
+      <GuardSprite texture="%ModDir%/Items/apu.png" sourcerect="240,300,140,140" origin="0.5,0.5" />
+      <GlowSprite texture="%ModDir%/Items/apu.png" sourcerect="380,300,64,64" origin="0.5,0.5" />
+      <ShutterSprite texture="%ModDir%/Items/apu.png" sourcerect="0,460,120,120" origin="0.5,0.5" />
+      <!-- fire: it burns, and breaks with an explosion if still burning -->
+      <StatusEffect type="OnFire" target="This" Condition="-10.0" statuseffecttags="onfire" duration="1" stackable="false" />
+      <StatusEffect type="OnBroken" target="This" delay="1" stackable="false">
+        <Conditional HasStatusTag="onfire" />
+        <sound file="Content/Items/Weapons/ExplosionSmall1.ogg" range="3000" />
+        <sound file="Content/Items/Weapons/ExplosionSmall2.ogg" range="3000" />
+        <Explosion range="300.0" force="5" structuredamage="30" camerashake="40">
+          <Affliction identifier="explosiondamage" strength="20" />
+          <Affliction identifier="burn" strength="15" />
+          <Affliction identifier="stun" strength="5" />
+        </Explosion>
+      </StatusEffect>
+      <StatusEffect type="OnBroken" target="Contained" delay="1" stackable="false" condition="0" setvalue="true">
+        <Conditional HasStatusTag="onfire" />
+      </StatusEffect>
+    </Apu>
+
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.42" minsize="400,460" maxsize="480,560" anchor="Center" style="ConnectionPanel" />
+      <RequiredSkill identifier="electrical" level="45" />
+      <StatusEffect type="OnFailure" target="Character" targetlimbs="LeftHand,RightHand" AllowWhenBroken="true">
+        <Sound file="Content/Sounds/Damage/Electrocution1.ogg" range="1000" />
+        <Explosion range="100.0" stun="0" force="1.0" flames="false" shockwave="false" sparks="true" underwaterbubble="false" />
+        <Affliction identifier="stun" strength="4" probability="0.5" />
+        <Affliction identifier="electricshock" strength="60" />
+        <Affliction identifier="burn" strength="5" />
+        <ParticleEmitter particle="ElectricShock" DistanceMin="10" DistanceMax="25" ParticleAmount="5" ScaleMin="0.1" ScaleMax="0.12" />
+      </StatusEffect>
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <output name="power_out" displayname="connection.powerout" />
+      <output name="condition_out" displayname="connection.conditionout" />
+      <output name="load_value_out" displayname="connection.loadvalueout" />
+      <output name="power_value_out" displayname="connection.powervalueout" />
+      <output name="avail_out" displayname="connection.apu.availout" />
+      <output name="fault_out" displayname="connection.apu.faultout" />
+      <output name="n_out" displayname="connection.apu.nout" />
+      <output name="egt_out" displayname="connection.apu.egtout" />
+      <output name="fuel_out" displayname="connection.apu.fuelout" />
+      <input name="master_in" displayname="connection.apu.masterin" />
+      <input name="start_in" displayname="connection.apu.startin" />
+      <input name="set_max_output" displayname="connection.apu.setmaxoutput" />
+      <input name="disable_output" displayname="connection.disableoutput" />
+    </ConnectionPanel>
+
+    <ItemContainer capacity="2" maxstacksize="32" canbeselected="true" hideitems="true" hudpos="0.5,0.78">
+      <GuiFrame relativesize="0.16,0.12" anchor="Center" relativeoffset="0,0.3" style="ItemUI" />
+      <SlotIcon slotindex="0" texture="Content/UI/StatusMonitorUI.png" sourcerect="64,448,64,64" origin="0.5,0.5" />
+      <SlotIcon slotindex="1" texture="Content/UI/StatusMonitorUI.png" sourcerect="64,448,64,64" origin="0.5,0.5" />
+      <Containable items="ethanol,generatorfuel" />
+    </ItemContainer>
+
+    <Repairable selectkey="Action" header="mechanicalrepairsheader" deteriorationspeed="0.125" mindeteriorationdelay="120" maxdeteriorationdelay="240" mindeteriorationcondition="0" RepairThreshold="80" fixDurationHighSkill="8" fixDurationLowSkill="30" msg="ItemMsgRepairWrench" hudpriority="10">
+      <StatusEffect type="InWater" target="This" condition="-0.5" />
+      <GuiFrame relativesize="0.2,0.16" minsize="400,180" maxsize="480,280" anchor="Center" relativeoffset="0.0,0.27" style="ItemUI" />
+      <RequiredSkill identifier="mechanical" level="50" />
+      <RequiredItem items="wrench" type="Equipped" />
+      <ParticleEmitter particle="damagebubbles" particlespersecond="2" scalemin="0.5" scalemax="1.5" anglemax="360" velocitymin="-10" velocitymax="10" mincondition="0.0" maxcondition="50.0" />
+      <ParticleEmitter particle="MistSmoke" particlespersecond="40" anglemin="0" anglemax="360" distancemin="0" distancemax="40" velocitymin="0" velocitymax="20" mincondition="0.0" maxcondition="40.0" />
+      <ParticleEmitter particle="fleshsmoke" particlespersecond="2" scalemin="1" scalemax="2" mincondition="0.0" maxcondition="50.0" />
+    </Repairable>
+
+    <Holdable selectkey="Select" pickkey="Use" slots="RightHand+LeftHand" msg="ItemMsgDetachWrench" PickingTime="15.0" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true" attachedbydefault="true">
+      <RequiredItem items="wrench,deattachtool" excludeditems="multitool" type="Equipped" />
+    </Holdable>
+  </Item>
+</Items>

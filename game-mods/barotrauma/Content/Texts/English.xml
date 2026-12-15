@@ -24,4 +24,14 @@
   <connection.links.cautionout>caution_out</connection.links.cautionout>
   <connection.links.warningin>warning_in</connection.links.warningin>
   <connection.links.cautionin>caution_in</connection.links.cautionin>
+  <entityname.apu>APU</entityname.apu>
+  <entitydescription.apu>Auxiliary power unit: a gas turbine with a 1500 kW generator. Burns diesel (generatorfuel) first, then ethanol; two stacks of 32. MASTER SW opens the intake flap, START spins it up, AVAIL after about 45 s, then the output ramps up over 40 s. Needs air with 15 % oxygen, stops in water. Wire power_out to the grid.</entitydescription.apu>
+  <connection.apu.availout>avail_out</connection.apu.availout>
+  <connection.apu.faultout>fault_out</connection.apu.faultout>
+  <connection.apu.nout>n_out</connection.apu.nout>
+  <connection.apu.egtout>egt_out</connection.apu.egtout>
+  <connection.apu.fuelout>fuel_out</connection.apu.fuelout>
+  <connection.apu.masterin>master_in</connection.apu.masterin>
+  <connection.apu.startin>start_in</connection.apu.startin>
+  <connection.apu.setmaxoutput>set_max_output</connection.apu.setmaxoutput>
 </infotexts>

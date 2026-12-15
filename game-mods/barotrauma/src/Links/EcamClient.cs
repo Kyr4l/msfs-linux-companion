@@ -82,8 +82,17 @@ public sealed partial class EcamDevice : IDrawableComponent
         upper = new List<Ecam.Line>();
         lower = new List<Ecam.Line>();
         if (r == null) return;
-        upper.Add(new Ecam.Line("DEPTH " + (int)r.Depth, 'g', (int)Math.Round(r.SpeedKmh) + " KMH", 'g'));
-        upper.Add(new Ecam.Line(r.HasReactor ? "RCT " + (int)r.OutKw + "KW" : "", 'g', r.HasEngine ? "ENG " + (int)r.Thrust + "%" : "", r.EngCondition < 30 ? 'a' : 'g'));
+        string apu = r.Apus.Count > 0 ? "APU " + (int)r.ApuKw + "KW" : "";
+        if (r.Station)
+        {
+            upper.Add(new Ecam.Line(r.Stn is { Pop: >= 0 } st ? "POP " + (int)st.Pop : "STATION", 'g', r.Stn is { Food: >= 0 } sf ? "FOOD " + (int)sf.Food : "", 'g'));
+            upper.Add(new Ecam.Line(apu, 'g', r.HasReactor ? "RCT " + (int)r.OutKw + "KW" : "", 'g'));
+        }
+        else
+        {
+            upper.Add(new Ecam.Line("DEPTH " + (int)r.Depth, 'g', (int)Math.Round(r.SpeedKmh) + " KMH", 'g'));
+            upper.Add(new Ecam.Line(r.HasReactor ? "RCT " + (int)r.OutKw + "KW" : apu, 'g', r.HasEngine ? "ENG " + (int)r.Thrust + "%" : "", r.EngCondition < 30 ? 'a' : 'g'));
+        }
         upper.AddRange(Ecam.Warnings(r, Cleared, Cols, 7));
         EcamPage page = Page;
         lower.Add(new Ecam.Line(Ecam.PageTitles[(int)page], 'w'));
@@ -158,8 +167,10 @@ public sealed partial class EcamDevice : IDrawableComponent
         cautButton = Button(top, 0.2f, "MASTER CAUT", () => Press(KeyCaut));
         new GUICustomComponent(new RectTransform(new Vector2(1f, 0.72f), body.RectTransform), (sb, c) => DrawScreens(sb, c.Rect));
         var keys = new GUILayoutGroup(new RectTransform(new Vector2(1f, 0.08f), body.RectTransform), isHorizontal: true) { Stretch = true, RelativeSpacing = 0.008f };
-        // ENG .. WPN, ALL (the next page), STS
-        pageOf = new[] { 0, 1, 2, 3, 4, 5, 6, -1, (int)EcamPage.Sts };
+        // ENG .. WPN, APU, ALL (the next page), STS; on a station (an outpost) APU and STN take the places of ENG and BALL
+        bool station = item.Submarine?.Info?.Type == SubmarineType.Outpost;
+        pageOf = station ? new[] { (int)EcamPage.Apu, 1, 2, (int)EcamPage.Stn, 4, 5, 6, -1, (int)EcamPage.Sts }
+            : new[] { 0, 1, 2, 3, 4, 5, 6, (int)EcamPage.Apu, -1, (int)EcamPage.Sts };
         pageButtons = new GUIButton[pageOf.Length];
         for (int i = 0; i < pageOf.Length; i++)
         {
@@ -216,6 +227,11 @@ public sealed partial class EcamDevice : IDrawableComponent
             string label; float v01; string val; Color col; float redFrom = -1;
             switch (i)
             {
+                case 0 when r.Station:
+                    ApuRow ap = r.Apus.FirstOrDefault();
+                    label = "APU N"; v01 = (ap?.N ?? 0f) / 100f; val = ap == null ? "--" : ((int)ap.N).ToString();
+                    col = ap == null ? EcamPaint.Grey : ap.Fault != ApuFault.None ? EcamPaint.Amber : EcamPaint.Green;
+                    break;
                 case 0:
                     label = "ENGINE"; v01 = (r.Thrust + 100f) / 200f;
                     val = !r.HasEngine ? "--" : r.Thrust < 0 ? "R" + (int)Math.Round(-r.Thrust) : ((int)Math.Round(r.Thrust)).ToString();
@@ -234,7 +250,7 @@ public sealed partial class EcamDevice : IDrawableComponent
                     col = r.HasReactor ? EcamPaint.Green : EcamPaint.Grey;
                     break;
             }
-            Gauge(sb, c, radius, Math.Clamp(v01, 0f, 1f), redFrom, i == 0, col);
+            Gauge(sb, c, radius, Math.Clamp(v01, 0f, 1f), redFrom, i == 0 && !r.Station, col);
             EcamPaint.Text(sb, val, c + new Vector2(0, radius * 0.35f), col, scale * 1.2f, 0);
             EcamPaint.Text(sb, label, c + new Vector2(0, radius + lh * 0.2f), EcamPaint.White, scale * 0.85f, 0);
         }
@@ -243,10 +259,21 @@ public sealed partial class EcamDevice : IDrawableComponent
         float y = a.Y;
         GUI.DrawLine(sb, new Vector2(x - 6, a.Y), new Vector2(x - 6, gy + radius + lh * 1.4f), EcamPaint.Grey * 0.6f);
         void Pair(string l, string v, Color c) { EcamPaint.Text(sb, l, new Vector2(x, y), EcamPaint.White, scale * 0.85f); EcamPaint.Text(sb, v, new Vector2(xr, y), c, scale * 0.85f, 1); y += lh * 0.95f; }
-        Pair("DEPTH", (int)r.Depth + " M", r.Crush > 0 && r.Depth > r.Crush - 200 ? EcamPaint.Red : EcamPaint.Green);
-        Pair("CRUSH", r.Crush > 0 ? (int)r.Crush + "" : "--", EcamPaint.White);
-        Pair("V/S", r.Vs.ToString("+0.0;-0.0"), EcamPaint.Green);
-        Pair("SPD", ((int)Math.Round(r.SpeedKmh)).ToString(), EcamPaint.Green);
+        if (r.Station)
+        {
+            StationRow st = r.Stn;
+            Pair("POP", st is { Pop: >= 0 } ? (int)st.Pop + (st.Bunks >= 0 ? "/" + (int)st.Bunks : "") : "--", st != null && st.Bunks >= 0 && st.Pop > st.Bunks ? EcamPaint.Amber : EcamPaint.Green);
+            Pair("FOOD", st is { Food: >= 0 } ? ((int)st.Food).ToString() : "--", st != null && st.Food >= 0 && st.Food < st.Pop ? EcamPaint.Amber : EcamPaint.Green);
+            Pair("ETH", st is { Ethanol: >= 0 } ? ((int)st.Ethanol).ToString() : "--", st != null && st.Ethanol >= 0 && st.Ethanol < 4 ? EcamPaint.Amber : EcamPaint.Green);
+        }
+        else
+        {
+            Pair("DEPTH", (int)r.Depth + " M", r.Crush > 0 && r.Depth > r.Crush - 200 ? EcamPaint.Red : EcamPaint.Green);
+            Pair("CRUSH", r.Crush > 0 ? (int)r.Crush + "" : "--", EcamPaint.White);
+            Pair("V/S", r.Vs.ToString("+0.0;-0.0"), EcamPaint.Green);
+            Pair("SPD", ((int)Math.Round(r.SpeedKmh)).ToString(), EcamPaint.Green);
+        }
+        if (r.Apus.Count > 0) Pair("APU", ((int)r.ApuKw).ToString(), r.Apus.Any(x => x.Fault != ApuFault.None || x.Fire) ? EcamPaint.Amber : EcamPaint.Green);
         Pair("OUT", r.HasReactor ? ((int)r.OutKw).ToString() : "--", r.OutKw < r.LoadKw * 0.95f ? EcamPaint.Amber : EcamPaint.Green);
         Pair("LOAD", r.HasReactor ? ((int)r.LoadKw).ToString() : "--", EcamPaint.Green);
 
@@ -287,6 +314,13 @@ public sealed partial class EcamDevice : IDrawableComponent
         int cols = (int)(a.Width / cw);
 
         if (page == EcamPage.Hull) y = DrawHull(sb, new Rectangle(a.X, (int)y, a.Width, (int)(a.Height * 0.38f)), r, scale) + lh * 0.5f;
+        if (page == EcamPage.Apu && r.Apus.Count > 0)
+        {
+            ApuRow ap = r.Apus[0];
+            float gr = Math.Min(a.Width * 0.16f, lh * 2.6f);
+            Apu.DrawApuGauges(sb, new Vector2(a.X + a.Width * 0.27f, y + gr), new Vector2(a.X + a.Width * 0.73f, y + gr), gr, lh, scale, ap.N, ap.Egt, ap.Phase != ApuPhase.Off || ap.N > 1f);
+            y += gr * 2f + lh * 1.4f;
+        }
         if (page == EcamPage.Eng && r.HasEngine) y = DrawThrust(sb, new Rectangle(a.X, (int)y, a.Width, (int)lh), r, scale, lh) + lh * 0.4f;
 
         int rows = Math.Max(0, (int)((bottom - y) / lh));

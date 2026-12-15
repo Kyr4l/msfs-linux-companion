@@ -11,7 +11,7 @@ namespace McduCompanion.Links;
 
 public enum AlertLevel : byte { Caution, Warning }
 
-public enum EcamPage : byte { Eng, Rct, Elec, Ball, Hull, Door, Wpn, Sts }
+public enum EcamPage : byte { Eng, Rct, Elec, Ball, Hull, Door, Wpn, Sts, Apu, Stn }
 
 public sealed class Alert
 {
@@ -54,14 +54,81 @@ public sealed class Reading
     public readonly List<(string text, char colour)> Memos = new();
     public readonly List<string> Inop = new();
     public bool Has(string key) => Alerts.Any(a => a.Key == key);
+    // the APUs, the ethanol generators (fuel %), and a station's own values (an outpost: Home & Harbor's resources, when it has them)
+    public readonly List<ApuRow> Apus = new();
+    public float ApuKw => Apus.Sum(a => a.OutKw);
+    public readonly List<(string name, float fuel, bool broken)> Gens = new();
+    public bool Station;
+    public StationRow Stn;
+}
+
+public sealed class ApuRow
+{
+    public string Name;
+    public ApuPhase Phase;
+    public ApuFault Fault;
+    public bool Fire, Master, GenOn, Avail;
+    public float N, Egt, OutKw, LoadKw, FuelPct, Minutes, Condition, Ramp;
+    public int Bottles;
+    public bool Diesel;
+    public bool Running => Phase is ApuPhase.Starting or ApuPhase.Avail or ApuPhase.Cooling;
+
+    public string State => Fire ? "FIRE" : Fault != ApuFault.None ? "FAULT" : Phase switch
+    {
+        ApuPhase.Flap => "FLAP", ApuPhase.Starting => "START", ApuPhase.Avail => "AVAIL", ApuPhase.Cooling => "COOLING",
+        ApuPhase.SpoolDown => "SPOOL DN", _ => "OFF",
+    };
+    public char Colour => Fire ? 'r' : Fault != ApuFault.None ? 'a' : Phase == ApuPhase.Avail ? 'g' : Phase == ApuPhase.Off ? 'w' : 'c';
+}
+
+public sealed class StationRow
+{
+    public float Pop = -1, Bunks = -1, Food = -1, Ethanol = -1, Happiness = -1, Nests;
+}
+
+// Home & Harbor's station economy, read by reflection: the mod does not need the DLC.
+internal static class StationData
+{
+    private static Type data;
+    private static bool looked;
+
+    public static StationRow Read()
+    {
+        try
+        {
+            if (!looked)
+            {
+                looked = true;
+                data = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("HomeAndHarbor.PersistentOutpostData", false)).FirstOrDefault(t => t != null);
+            }
+            if (data == null) return null;
+            Location loc = GameMain.GameSession?.Campaign?.Map?.CurrentLocation ?? Level.Loaded?.StartLocation;
+            if (loc == null) return null;
+            object pod = data.GetMethod("GetPersistentOutpostData", new[] { typeof(Location) })?.Invoke(null, new object[] { loc });
+            object rm = pod?.GetType().GetProperty("ResourceManager")?.GetValue(pod);
+            if (rm == null) return null;
+            var get = rm.GetType().GetMethod("TryGetResource");
+            float R(string id)
+            {
+                var args = new object[] { id.ToIdentifier(), null };
+                if (get == null || !(bool)get.Invoke(rm, args) || args[1] == null) return -1;
+                return args[1].GetType().GetProperty("Amount")?.GetValue(args[1]) is float f ? f : -1;
+            }
+            var st = new StationRow { Bunks = R("bunks"), Food = R("food"), Ethanol = R("ethanol"), Happiness = R("happiness") };
+            st.Pop = pod.GetType().GetProperty("CurrentPopulation")?.GetValue(pod) is int p ? p : R("currentpopulation");
+            st.Nests = Math.Max(0, R("activecrawlernest")) + Math.Max(0, R("activemudraptornest")) + Math.Max(0, R("activethreshernest"));
+            return st;
+        }
+        catch (Exception e) { Diag.Log("ecam: station: " + e.Message); return null; }
+    }
 }
 
 public static class Ecam
 {
     private const float Every = 0.5f, FlowingIn = 20f;
 
-    public static readonly string[] PageNames = { "ENG", "RCT", "ELEC", "BALL", "HULL", "DOOR", "WPN", "STS" };
-    public static readonly string[] PageTitles = { "ENGINE", "REACTOR", "ELEC", "BALLAST", "HULL", "DOOR / PORTS", "WEAPONS", "STATUS" };
+    public static readonly string[] PageNames = { "ENG", "RCT", "ELEC", "BALL", "HULL", "DOOR", "WPN", "STS", "APU", "STN" };
+    public static readonly string[] PageTitles = { "ENGINE", "REACTOR", "ELEC", "BALLAST", "HULL", "DOOR / PORTS", "WEAPONS", "STATUS", "APU", "STATION" };
 
     // one reading per sub, made at most twice a second; a few subs at most (yours, a wreck, an outpost): dropped when there are more
     private sealed class Cached { public Reading R; public double At = -100, OutLoSince = -1; }
@@ -97,6 +164,8 @@ public static class Ecam
         public readonly List<DockingPort> Ports = new();
         public readonly List<Turret> Turrets = new();
         public readonly List<ItemComponent> Sonars = new();  // the game's Sonar class is not public: read by reflection
+        public readonly List<Apu> Apus = new();
+        public readonly List<PowerContainer> Gens = new();  // the ethanol generators (a battery to the game)
     }
 
     private static Parts PartsOf(Submarine sub)
@@ -108,7 +177,8 @@ public static class Ecam
             if (it == null || it.Removed || it.Submarine != sub || it.ParentInventory != null) continue;
             if (it.GetComponent<Engine>() is { } e) parts.Engines.Add(e);
             if (it.GetComponent<ReactorBase>() is { } r) parts.Reactors.Add(r);
-            if (it.GetComponent<PowerContainer>() is { } b) parts.Batteries.Add(b);
+            if (it.GetComponent<PowerContainer>() is { } b) (it.Prefab.Identifier == EthanolGen ? parts.Gens : parts.Batteries).Add(b);
+            if (it.GetComponent<Apu>() is { } ap) parts.Apus.Add(ap);
             if (it.GetComponent<PowerTransfer>() is { } j && it.HasTag("junctionbox".ToIdentifier())) parts.Jbs.Add(j);
             if (it.GetComponent<Pump>() is { } pu) parts.Pumps.Add(pu);
             if (it.Components.FirstOrDefault(x => x.GetType().Name == "OxygenGenerator") is Powered o) parts.O2Gens.Add(o);
@@ -122,6 +192,8 @@ public static class Ecam
         parts.Batteries.Sort((a, b) => X(a).CompareTo(X(b)));
         parts.Pumps.Sort((a, b) => X(a).CompareTo(X(b)));
         parts.Turrets.Sort((a, b) => X(a).CompareTo(X(b)));
+        parts.Apus.Sort((a, b) => X(a).CompareTo(X(b)));
+        parts.Gens.Sort((a, b) => X(a).CompareTo(X(b)));
         partsCache[sub] = (Timing.TotalTime, parts);
         return parts;
     }
@@ -140,6 +212,7 @@ public static class Ecam
         return Text.Fit(Text.Upper(n), 14).TrimEnd();
     }
 
+    private static readonly Identifier EthanolGen = "ethanolpowergenerator".ToIdentifier();
     private static bool Broken(Item it) => it.Condition <= 0f;
     private static bool Unpowered(Powered p) => p.Voltage < p.MinVoltage;
 
@@ -229,6 +302,22 @@ public static class Ecam
             r.O2Gens++;
             if (!Broken(o.Item) && !Unpowered(o)) r.O2GensOk++;
         }
+        int gen = 0;
+        foreach (PowerContainer g in parts.Gens)
+            if (!g.Item.Removed) r.Gens.Add(("GEN " + ++gen, g.Item.GetContainedItemConditionPercentage() is var f && f >= 0 ? f * 100f : 0f, Broken(g.Item)));
+        var apus = parts.Apus.Where(a => !a.Item.Removed && a.Item.ParentInventory == null).ToList();
+        for (int i = 0; i < apus.Count; i++)
+        {
+            Apu a = apus[i];
+            r.Apus.Add(new ApuRow
+            {
+                Name = apus.Count == 1 ? "APU" : "APU " + (i + 1), Phase = a.Phase, Fault = a.Fault, Fire = a.OnFire, Master = a.MasterSw, GenOn = a.GenOn,
+                Avail = a.Avail, N = a.N, Egt = a.Egt, OutKw = a.OutKw, LoadKw = a.LoadKw, FuelPct = a.FuelPct, Minutes = a.MinutesLeft,
+                Condition = a.Condition, Ramp = a.Ramp, Bottles = a.Bottles, Diesel = a.Diesel,
+            });
+        }
+        r.Station = sub.Info?.Type == SubmarineType.Outpost;
+        if (r.Station) r.Stn = StationData.Read();
 
         // ---- ballast and pumps
         int pn = 0, drains = 0, drainsMax = 0;
@@ -296,6 +385,10 @@ public static class Ecam
             Add("fire:" + m.Hull.ID, W, "FIRE", m.Name, EcamPage.Hull, ("EXTINGUISHER", "USE"), ("DOOR " + m.Name, "CLOSE"));
         foreach (Room m in r.Rooms.Where(m => m.Intruders > 0))
             Add("intruder:" + m.Hull.ID, W, "SEC", "INTRUDER " + m.Name, EcamPage.Hull, ("SECURITY", "SEND"), ("DOOR " + m.Name, "CLOSE"));
+        foreach (ApuRow a in r.Apus.Where(a => a.Fire))
+            Add("apufire:" + a.Name, W, "APU", a.Name == "APU" ? "FIRE" : a.Name[4..] + " FIRE", EcamPage.Apu, ("MASTER SW", "OFF"), ("EXTINGUISHER", "USE"));
+        if (r.Stn is { Nests: > 0 })
+            Add("stnnest", W, "STN", "NEST ACTIVE", EcamPage.Stn, ("SECURITY", "SEND"), ("NEST", "DESTROY"));
         if (r.HasEngine && r.EngCondition <= 0f)
             Add("engfault", W, "ENG", "FAULT", EcamPage.Eng, ("ENGINE", "REPAIR"), ("AP2", "HOLD"), ("BALLAST", "TRIM"));
         if (rct is Reactor hot && hot.TemperatureCritical)
@@ -313,6 +406,35 @@ public static class Ecam
             Add("o2:" + m.Hull.ID, C, "AIR", "O2 LO " + m.Name, EcamPage.Hull, ("DIVING MASKS", "ON"));
         if (r.O2GensOk < r.O2Gens)
             Add("o2gen", C, "AIR", "O2 GEN FAULT", EcamPage.Elec, ("O2 GEN", "REPAIR"));
+        foreach (ApuRow a in r.Apus)
+        {
+            string k = ":" + a.Name;
+            if (a.Fault is not (ApuFault.None or ApuFault.Fire))
+                Add("apushut" + k, C, a.Name, "AUTO SHUT DOWN", EcamPage.Apu, a.Fault switch
+                {
+                    ApuFault.Fuel => new[] { ("FUEL", "ADD"), ("MASTER SW", "OFF THEN ON") },
+                    ApuFault.Air => new[] { ("ROOM O2", "CHECK"), ("MASTER SW", "OFF THEN ON") },
+                    ApuFault.Water => new[] { ("ROOM", "PUMP OUT"), ("MASTER SW", "OFF THEN ON") },
+                    ApuFault.Egt => new[] { ("LOAD", "REDUCE"), ("APU", "REPAIR") },
+                    _ => new[] { ("APU", "REPAIR"), ("MASTER SW", "OFF") },
+                });
+            if (a.Running && (a.Bottles <= 2 || a.Minutes >= 0 && a.Minutes < 10))
+                Add("apufuel" + k, C, a.Name, "FUEL LO", EcamPage.Apu, ("FUEL", "ADD"));
+            if (a.Running && a.Egt > Apu.EgtLimit)
+                Add("apuegt" + k, C, a.Name, "EGT OVER LIMIT", EcamPage.Apu, ("LOAD", "REDUCE"));
+            if (a.Avail && !a.GenOn)
+                Add("apugen" + k, C, a.Name, "GEN OFF LINE", EcamPage.Apu, ("APU GEN", "ON"));
+            if (a.Condition > 0 && a.Condition < 30)
+                Add("apudmg" + k, C, a.Name, "DAMAGED", EcamPage.Apu, ("APU", "REPAIR"));
+        }
+        foreach (var g in r.Gens.Where(g => !g.broken && (g.fuel > 0f || r.Station) && g.fuel < 20f))  // an empty spare on a sub: no caution
+            Add("genfuel:" + g.name, C, "ELEC", g.name + " FUEL LO", EcamPage.Elec, ("ETHANOL", "ADD"));
+        if (r.Stn is { } st)
+        {
+            if (st.Food >= 0 && st.Pop > 0 && st.Food < st.Pop) Add("stnfood", C, "STN", "FOOD LO", EcamPage.Stn, ("FOOD", "STOCK"));
+            if (st.Bunks >= 0 && st.Pop > st.Bunks) Add("stnbunks", C, "STN", "BUNKS FULL", EcamPage.Stn, ("BUNKS", "BUILD"));
+            if (st.Ethanol >= 0 && st.Ethanol < 4) Add("stneth", C, "STN", "ETHANOL LO", EcamPage.Stn, ("ETHANOL", "STOCK"));
+        }
         if (rct is Reactor && r.ReactorOn && r.Rods.Sum() < 15f)
             Add("fuel", C, "RCT", "FUEL LO", EcamPage.Rct, ("SPARE ROD", "INSERT"));
         bool outLo = rct != null && r.ReactorOn && r.LoadKw > 1f && r.OutKw < r.LoadKw * 0.95f;
@@ -341,12 +463,16 @@ public static class Ecam
         if (diversOut > 0) r.Memos.Add(("DIVER OUT " + diversOut, 'g'));
         if (parts.Ports.Any(p => p.Docked)) r.Memos.Add(("DOCKED", 'g'));
         if (r.PumpsMax) r.Memos.Add(("PUMPS MAX", 'g'));
+        if (r.Apus.Any(a => a.Avail)) r.Memos.Add(("APU AVAIL", 'g'));
+        else if (r.Apus.Any(a => a.Phase is ApuPhase.Flap or ApuPhase.Starting)) r.Memos.Add(("APU START", 'g'));
+        if (r.Apus.Any(a => a.Phase == ApuPhase.Cooling)) r.Memos.Add(("APU COOLING", 'g'));
 
         // ---- systems out (the STS page)
         if (r.HasEngine && r.EngCondition <= 0f) r.Inop.Add("ENGINE");
         r.Inop.AddRange(r.Jbs.Where(j => j.broken).Select(j => j.name));
         r.Inop.AddRange(r.Pumps.Where(p => p.broken).Select(p => p.name));
         if (r.O2GensOk < r.O2Gens) r.Inop.Add($"O2 GEN {r.O2Gens - r.O2GensOk}/{r.O2Gens}");
+        r.Inop.AddRange(r.Apus.Where(a => a.Fault != ApuFault.None || a.Condition <= 0).Select(a => a.Name));
         r.Inop.AddRange(r.Rooms.Where(m => m.Breaches > 0 && !m.Wet).Select(m => m.Name));
         return r;
     }
@@ -430,6 +556,8 @@ public static class Ecam
             case EcamPage.Elec:
                 foreach (var j in r.Jbs) Pair(j.name, j.broken ? "FAULT" : P(j.pct), j.broken ? 'a' : 'g');
                 foreach (var b in r.Batteries) Pair(b.name, P(b.pct), Level(b.pct, 20));
+                foreach (var g in r.Gens) Pair(g.name + " FUEL", g.broken ? "FAULT" : P(g.fuel), g.broken ? 'a' : Level(g.fuel, 20));
+                foreach (ApuRow a in r.Apus) Pair(a.Name + " GEN", a.Avail && a.GenOn ? (int)a.OutKw + " KW" : a.GenOn ? "--" : "OFF", a.Avail && a.GenOn ? 'g' : 'w');
                 if (r.O2Gens > 0) Pair("O2 GEN", $"{r.O2GensOk}/{r.O2Gens}", r.O2GensOk < r.O2Gens ? 'a' : 'g');
                 break;
             case EcamPage.Ball:
@@ -460,6 +588,36 @@ public static class Ecam
             case EcamPage.Wpn:
                 foreach (var w in r.Weapons) { l.Add(new Line(w.name, 'w')); l.Add(new Line("", 'w', w.state, w.colour)); }
                 if (r.Weapons.Count == 0) l.Add(new Line("NO WEAPON", 'k'));
+                break;
+            case EcamPage.Apu:
+                if (r.Apus.Count == 0) { l.Add(new Line("NO APU", 'k')); break; }
+                foreach (ApuRow a in r.Apus)
+                {
+                    l.Add(new Line(a.Name, 'w', a.State, a.Colour));
+                    if (r.Apus.Count > 1) { Pair(" N / EGT", (int)a.N + "% " + (int)a.Egt + "C", a.Egt > Apu.EgtLimit ? 'a' : 'g'); }
+                    else { Pair("N", P(a.N), 'g'); Pair("EGT", (int)a.Egt + " C", a.Egt > Apu.EgtLimit ? 'a' : 'g'); }
+                    Pair(" GEN", !a.GenOn ? "OFF" : $"{(int)a.OutKw}/{(int)a.LoadKw} KW", !a.GenOn ? 'w' : a.Avail ? 'g' : 'k');
+                    Pair(" FUEL", a.Bottles + (a.Diesel ? " DSL " : " ETH ") + P(a.FuelPct), a.Bottles <= 2 ? 'a' : 'g');
+                    if (a.Minutes >= 0) Pair(" ENDUR", (int)a.Minutes + " MIN", a.Minutes < 10 ? 'a' : 'g');
+                    if (a.Condition < 100) Pair(" COND", P(a.Condition), Level(a.Condition, 30));
+                }
+                if (r.Apus.Count > 1) Pair("TOTAL", (int)r.ApuKw + " KW", 'g');
+                break;
+            case EcamPage.Stn:
+                if (r.Stn == null) { l.Add(new Line(r.Station ? "NO STATION DATA" : "NOT A STATION", 'k')); }
+                else
+                {
+                    StationRow st = r.Stn;
+                    if (st.Pop >= 0) Pair("POPULATION", st.Bunks >= 0 ? $"{(int)st.Pop}/{(int)st.Bunks}" : ((int)st.Pop).ToString(), st.Bunks >= 0 && st.Pop > st.Bunks ? 'a' : 'g');
+                    if (st.Food >= 0) Pair("FOOD", ((int)st.Food).ToString(), st.Food < st.Pop ? 'a' : 'g');
+                    if (st.Ethanol >= 0) Pair("ETHANOL", ((int)st.Ethanol).ToString(), st.Ethanol < 4 ? 'a' : 'g');
+                    if (st.Happiness >= 0) Pair("HAPPINESS", ((int)st.Happiness).ToString(), 'g');
+                    Pair("NESTS", ((int)st.Nests).ToString(), st.Nests > 0 ? 'r' : 'g');
+                }
+                foreach (var g in r.Gens) Pair(g.name + " FUEL", g.broken ? "FAULT" : P(g.fuel), g.broken ? 'a' : Level(g.fuel, 20));
+                if (r.Apus.Count > 0) Pair("APU OUT", (int)r.ApuKw + " KW", 'g');
+                if (r.HasReactor) Pair("RCT OUT", (int)r.OutKw + " KW", 'g');
+                if (r.O2Gens > 0) Pair("O2 GEN", $"{r.O2GensOk}/{r.O2Gens}", r.O2GensOk < r.O2Gens ? 'a' : 'g');
                 break;
             case EcamPage.Sts:
                 if (r.Crush > 0) l.Add(new Line(Act("MAX DEPTH", (int)(r.Crush - 200f) + " M", width), 'c'));

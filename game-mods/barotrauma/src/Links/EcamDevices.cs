@@ -83,7 +83,7 @@ public sealed partial class EcamDevice : LinkDevice
             case KeyCaut: MasterCaut = false; break;
             case KeyAll: PageSel = (byte)(((int)Page + 1) % (int)EcamPage.Sts); break;
             default:
-                if (key >= KeyPage && key <= KeyPage + (int)EcamPage.Sts)
+                if (key >= KeyPage && key <= KeyPage + (int)EcamPage.Stn)
                 {
                     byte p = (byte)(key - KeyPage);
                     PageSel = PageSel == p ? AutoPage : p;  // pressed again: back to the automatic page

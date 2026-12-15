@@ -25,7 +25,7 @@ public enum LinkHeader
 // Fields of DeviceMsg.
 public static class DeviceField
 {
-    public const byte Power = 0, TcasMode = 1, EcamKey = 2, SpeakerVolume = 3;
+    public const byte Power = 0, TcasMode = 1, EcamKey = 2, SpeakerVolume = 3, ApuMaster = 4, ApuStart = 5, ApuGen = 6, ApuLimit = 7;
 }
 
 // Who sent something: a player in multiplayer, or the local player in single player (Client null).

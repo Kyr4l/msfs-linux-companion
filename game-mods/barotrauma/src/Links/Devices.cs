@@ -367,6 +367,18 @@ public static class Devices
             case DeviceField.SpeakerVolume when item.GetComponent<EcamSpeaker>() is { } sp && Aboard(c, item):
                 sp.SetVolume(m.Value);
                 break;
+            case DeviceField.ApuMaster when item.GetComponent<Apu>() is { } a1 && Aboard(c, item):
+                a1.SetMaster(m.Value != 0);
+                break;
+            case DeviceField.ApuStart when item.GetComponent<Apu>() is { } a2 && Aboard(c, item):
+                a2.PressStart();
+                break;
+            case DeviceField.ApuGen when item.GetComponent<Apu>() is { } a3 && Aboard(c, item):
+                a3.SetGen(m.Value != 0);
+                break;
+            case DeviceField.ApuLimit when item.GetComponent<Apu>() is { } a4 && Aboard(c, item):
+                a4.SetLimit(m.Value);
+                break;
         }
     }
 

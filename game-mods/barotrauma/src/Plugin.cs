@@ -22,7 +22,7 @@ public sealed class Plugin : IBarotraumaPlugin
     private Settings settings;
     private PortSetting port;
     private IntSetting attempts, retryEvery;
-    private BooleanSetting reconnectNow, panelsWithApi, dashedGrey;
+    private BooleanSetting reconnectNow, panelsWithApi, dashedGrey, apuNoWhine;
     private bool inRound;
     private int lastPort;
     private Link link;
@@ -35,6 +35,10 @@ public sealed class Plugin : IBarotraumaPlugin
         dashedGrey = new BooleanSetting("nav_path_grey".ToIdentifier(), false, "Dashed path grey") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
         SettingsService.RegisterSetting(dashedGrey);
         Terminal.GreyDashes = () => dashedGrey.Value;
+        // the APU's sounds swapped for low ones without the turbine's whine: this player's game only
+        apuNoWhine = new BooleanSetting("apu_no_whine".ToIdentifier(), false, "APU sounds: no whine") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        SettingsService.RegisterSetting(apuNoWhine);
+        ApuSounds.NoWhine = () => apuNoWhine.Value;
         Core.Init();
         Hooks.RegisterHook<PluginOnPostUpdateDelegate>(OnUpdate);
         Panels.Patch(HarmonyProvider.GetHarmony());

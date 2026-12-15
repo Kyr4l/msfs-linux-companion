@@ -47,6 +47,7 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 | Pilot Remote | battery cell | none: it links to the MCDU of the sub you are aboard |
 | ECAM | 20 kW | in: `power_in` · out: `warning_out`, `caution_out` (`1` while MASTER WARN / MASTER CAUT is lit, else `0`) |
 | ECAM Speaker | 5 kW | in: `power_in`, `warning_in`, `caution_in` |
+| APU | gives 1500 kW | out: `power_out`, `condition_out`, `load_value_out`, `power_value_out`, `avail_out`, `fault_out`, `n_out`, `egt_out`, `fuel_out` · in: `master_in`, `start_in`, `set_max_output`, `disable_output` |
 
 - **Power:** below 90 % voltage the screens glitch and the MCDU shows MCDU POWER LOW. Below 50 % the device is off, the
   autopilot disengages and the MCDU shows MCDU NO POWER. When power comes back, a 2 s self test runs, and the autopilot
@@ -124,6 +125,51 @@ No speaker, no sound. `warning_out` and `caution_out` also work with the game's 
 | BALL PUMP *n* FAULT | amber | a pump broken |
 | DOOR AIRLOCK OPEN | amber | an outer door or hatch open while the sub moves (not at a docked port) |
 | WPN AMMO LO *gun* | amber | a turret with nothing in its loaders |
+
+## APU
+
+A gas turbine with a 1500 kW generator: more than the ethanol generator (400 kW), less than a reactor. Bought in engineering,
+city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium, 4 copper, an FPGA circuit; mechanical 55).
+
+| Connection | |
+|---|---|
+| `power_out` | the grid: it shares the load with the reactor, before the batteries |
+| `master_in`, `start_in` | MASTER SW (a change of signal: `0` off, anything else on) and START (a non-zero pulse) |
+| `set_max_output` | the output limit in kW (also in its window) |
+| `disable_output` | as on the ethanol generator: not `0` disconnects the generator |
+| `avail_out`, `fault_out` | `1` while AVAIL, `1` after an automatic shutdown or with a fire |
+| `n_out`, `egt_out`, `fuel_out` | N in %, EGT in °C, fuel left in % |
+
+- **Starting, as on an A320:** **MASTER SW** opens the intake flap (15 s), **START** spins it up (light-off at 7 % N),
+  **AVAIL** about 45 s later; the output then ramps up over 40 s. MASTER SW off: a minute of cooling at idle (the output goes
+  down in 10 s), then it spools down. It can start again below 7 % N. **APU GEN** off disconnects the generator.
+- **Fuel:** two slots of 32 bottles. Any item tagged `generatorfuel` (EK Dockyard's diesel: 1.8 times the energy of ethanol,
+  incendium diesel 3.6 times) is burnt first, then ethanol (240 MJ a bottle). Without load it burns 35 % of the full-load fuel:
+  at full load one bottle of ethanol lasts 160 s.
+- **Shuts itself down (FAULT on MASTER SW, until MASTER SW goes off):** no fuel, less than 15 % oxygen in its room (it uses
+  some), water, fire, EGT in the red for 5 s, broken. Water also wears it. Worn below 15 %, it can catch fire; broken while
+  burning, it explodes.
+- **Loud:** monsters hear it from up to 6 km while it runs.
+- **Window:** MASTER SW, START and APU GEN with their lights, the N and EGT gauges, output, load, fuel and endurance, and the
+  output limit (slider or typed, in 50 kW steps).
+- **ECAM:** the APU key (its page: N and EGT gauges, generator, fuel, endurance), the APU's output on the upper screen, the
+  memos APU AVAIL, APU START, APU COOLING, and its alerts. Several APUs are APU 1, APU 2 …
+- **On a station (an outpost),** the ECAM shows the station: APU and STN keys in place of ENG and BALL, APU N as the first
+  gauge, population, food and ethanol in place of depth and speed (read from Home & Harbor, when the DLC is loaded). With
+  Home & Harbor, a running APU on your station burns 3 bottles of the station's ethanol each world step while you are away,
+  as its ethanol generators do.
+
+| Alert | Level | When |
+|---|---|---|
+| APU FIRE | red | a fire at the APU |
+| STN NEST ACTIVE | red | a crawler, mudraptor or thresher nest at the station |
+| APU AUTO SHUT DOWN | amber | it shut itself down (the actions say why) |
+| APU FUEL LO | amber | running with 2 bottles or less, or less than 10 minutes left |
+| APU EGT OVER LIMIT | amber | EGT above 700 °C |
+| APU GEN OFF LINE | amber | AVAIL with APU GEN off |
+| APU DAMAGED | amber | condition below 30 % |
+| ELEC GEN *n* FUEL LO | amber | an ethanol generator's bottle below 20 % (an empty one too, on a station) |
+| STN FOOD LO / BUNKS FULL / ETHANOL LO | amber | less food than people, more people than bunks, less than 4 ethanol in stock |
 
 ## MCDU pages
 
@@ -230,6 +276,7 @@ The TCAS warns (TA) at 40 m and climbs or dives away (RA) at 20 m, measured hull
 |---|---|---|
 | Remote range (m) | 100 (100–1000) | how far from the MCDU a Pilot Remote keeps its link; the server's value, changed by players allowed to manage its settings |
 | Dashed path grey | off | the nav terminal's dashed F-PLN path in grey instead of green (your game only) |
+| APU sounds: no whine | off | the APU's sounds swapped for low ones without the turbine's high whine (your game only) |
 | Panels with companion | off | shows the on-screen panels while the companion is connected too (to debug) |
 | Port | 52200 | the companion's Game API port |
 | Reconnect attempts | 5 (0–20) | tries after the first one at round start; a connection lost mid-round starts the count again |
@@ -267,5 +314,9 @@ text is in `WORKSHOP.txt`.
 
 `tools/sprites/gen_game_sprites.py` renders the devices from `sprites3.py` with headless Firefox (each drawn on black and on
 white, the alpha from the difference). `tools/sprites/sheet.py` puts them on `Content/Items/links.png` (and the ECAM and its speaker on `ecam.png`).
+The APU's sheet (`Content/Items/apu.png`: the body, its broken look, the fan, its blur, the guard, 8 frames of the flap) comes from
+`tools/sprites/apu/make_sheet.sh` (the parts chosen in the sprite builder, same Firefox method).
 
 The speaker's chimes are made by `tools/sounds/make_ecam_sounds.py` (a synthesized 1 kHz chime, no recording), then `oggenc`.
+The APU's sounds are synthesized too: `tools/sounds/make_apu_sounds.py` (worn turbine, hard start, spool-down) and
+`tools/sounds/make_apu_low.py` (the ones without whine: everything under 1 kHz), then `oggenc -q 4`.

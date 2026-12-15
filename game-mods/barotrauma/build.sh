@@ -42,7 +42,8 @@ for f in McduCompanionClient.dll McduCompanionClient.pdb; do put "$out/client/$f
 put "$out/client-windows/McduCompanionClient.dll" "$mod/Client/Windows/McduCompanionClient.dll"
 put "$out/client-mac/McduCompanionClient.dll" "$mod/Client/Mac/McduCompanionClient.dll"
 for f in McduCompanionServer.dll McduCompanionServer.pdb; do put "$out/server/$f" "$mod/Server/$f"; done
-for f in PluginInfo.xml Items/Links.xml Items/links.png Items/ecam.png Texts/English.xml Sounds/ecam_warning.ogg Sounds/ecam_caution.ogg; do put "$here/Content/$f" "$mod/$f"; done
+for f in PluginInfo.xml Items/Links.xml Items/links.png Items/ecam.png Items/Apu.xml Items/apu.png Texts/English.xml Sounds/ecam_warning.ogg Sounds/ecam_caution.ogg \
+         Sounds/apu_run.ogg Sounds/apu_start.ogg Sounds/apu_stop.ogg Sounds/apu_run_low.ogg Sounds/apu_start_low.ogg Sounds/apu_stop_low.ogg; do put "$here/Content/$f" "$mod/$f"; done
 # Publishing to the Steam Workshop writes the item's id into the installed filelist.xml (steamworkshopid): kept, so the game's
 # Publish tab offers to UPDATE that item, not to publish a new one.
 wsid=""

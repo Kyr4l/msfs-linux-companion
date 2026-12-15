@@ -45,6 +45,7 @@ Want warnings and chimes? Add an [b]ECAM[/b] and an [b]ECAM Speaker[/b] (see ECA
 [tr][td]TCAS[/td][td]20 kW[/td][td]in: power_in. Out: data_out to the MCDU's tcas_in[/td][/tr]
 [tr][td]ECAM[/td][td]20 kW[/td][td]in: power_in. Out: warning_out to the speaker's warning_in, caution_out to its caution_in[/td][/tr]
 [tr][td]ECAM Speaker[/td][td]5 kW[/td][td]in: power_in, warning_in, caution_in. Volume in its window (25 % at first)[/td][/tr]
+[tr][td]APU[/td][td]gives 1500 kW[/td][td]out: power_out, condition_out, load_value_out, power_value_out, avail_out, fault_out, n_out, egt_out, fuel_out. In: master_in, start_in, set_max_output, disable_output[/td][/tr]
 [tr][td]Pilot Remote[/td][td]battery cell[/td][td]none: it links to the MCDU of the sub you are aboard (100 m, up to 1000 m in the mod settings)[/td][/tr]
 [/table]
 
@@ -56,6 +57,16 @@ Works on its own (no MCDU needed). Wire its power_in to the grid; for sound, war
 [*][b]Keys:[/b] the pages, ALL, CLR (clear the first alert), RCL (bring them back), EMER CANC, MASTER WARN and MASTER CAUT (stop the light and the chime).
 [/list]
 Alerts: hull breach, depth limit, fire, intruder, engine fault / degraded / no power, reactor overheat, singularity escaping, flooding, low oxygen, oxygen generator fault, low fuel, low output, junction box fault, low battery, pump fault, airlock open while moving, no ammo.
+
+[h2]APU[/h2]
+A gas turbine with a 1500 kW generator, between the ethanol generator and a reactor. Stores (engineering, city, military) or the fabricator.
+[list]
+[*][b]Starts like an A320's:[/b] MASTER SW opens the flap (15 s), START spins it up, AVAIL after about 45 s, then the output ramps up over 40 s. Switched off it cools for a minute, then spools down.
+[*][b]Fuel:[/b] two slots of 32. EK Dockyard's diesel (any "generatorfuel") first, then ethanol. 35 % of the full burn without load.
+[*][b]Hazards:[/b] needs 15 % oxygen in its room and uses some, stops in water, APU FIRE and an explosion if it breaks while burning. Monsters hear it.
+[*][b]ECAM:[/b] APU page and key, output and memos on the upper screen, its alerts. On a station the ECAM shows the station (population, food, ethanol with Home & Harbor).
+[*][b]Sounds:[/b] "APU sounds: no whine" in the mod settings swaps them for low ones without the high whine.
+[/list]
 
 [h2]FCU[/h2]
 PULL a knob: fly the value in its window. PUSH it: follow the flight plan.
