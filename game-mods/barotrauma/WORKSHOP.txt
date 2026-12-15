@@ -22,7 +22,7 @@ All the devices are in the [b]Electrical[/b] category: build them at a fabricato
 [table]
 [tr][th]MCDU connection[/th][th]Wire it to[/th][th]Needed for[/th][/tr]
 [tr][td]power_in[/td][td]the grid (a junction box)[/td][td]everything[/td][/tr]
-[tr][td]helm_out[/td][td]nav terminal: velocity_in[/td][td]flying the sub[/td][/tr]
+[tr][td]helm_out[/td][td]nav terminal: velocity_in[/td][td]driving the sub[/td][/tr]
 [tr][td]fission_out[/td][td]reactor: set_fissionrate[/td][td]reactor control[/td][/tr]
 [tr][td]turbine_out[/td][td]reactor: set_turbineoutput[/td][td]reactor control[/td][/tr]
 [tr][td]feeding_out[/td][td]singularity reactor: set_feedingrate[/td][td]its control (DLC)[/td][/tr]
@@ -31,7 +31,7 @@ All the devices are in the [b]Electrical[/b] category: build them at a fabricato
 Only power_in and helm_out are required. Without the reactor wires the reactor stays on its own automatic control.
 [*][b]Optional: place an FCU and a TCAS.[/b] Wire each one's power_in to the grid, and its data_out to the MCDU: the FCU to fcu_in, the TCAS to tcas_in.
 [*][b]Get a Pilot Remote[/b], put a battery cell in it, and use it to switch it on. You are now the sub's pilot: the MCDU panel shows on the left, the FCU and TCAS panels at the top. No remote? Click the MCDU (or FCU, or TCAS) to open its panel there.
-[*][b]Fly:[/b] press F-PLN on the MCDU to see the flight plan. On the FCU, PUSH the HDG knob (NAV: follow the plan), then press AP1. The sub flies the plan and stops at each objective. At a port, APPR docks or undocks.
+[*][b]Drive:[/b] press F-PLN on the MCDU to see the flight plan. On the FCU, PUSH the HDG knob (NAV: follow the plan), then press AP1. The sub flies the plan and stops at each objective. At a port, APPR docks or undocks.
 [/olist]
 
 Docking needs no wire: the MCDU works the sub's own docking ports.
@@ -69,7 +69,7 @@ A gas turbine with a 1500 kW generator, between the ethanol generator and a reac
 [/list]
 
 [h2]FCU[/h2]
-PULL a knob: fly the value in its window. PUSH it: follow the flight plan.
+PULL a knob: drive the value in its window. PUSH it: follow the flight plan.
 [list]
 [*][b]SPD[/b]: speed, km/h. [b]HDG[/b]: heading (360 up, 090 right). [b]ALT[/b]: target depth. [b]V/S[/b]: climb or dive rate.
 [*][b]AP1[/b]: autopilot on / off. [b]AP2[/b]: hold position. [b]A/THR[/b]: the reactor's automatic control. [b]LOC[/b]: active / passive sonar. [b]EXPED[/b]: escape at top speed. [b]APPR[/b]: dock / undock (flashes when a port is in reach).
@@ -82,5 +82,6 @@ On the REACTOR page: MANAGED (the MCDU matches the load with the least fuel), AU
 
 [h2]Real hardware (optional)[/h2]
 On Linux, the companion app puts these pages on a real WINCTRL MCDU and FCU. Not needed to play.
+https://github.com/Kyr4l/msfs-linux-companion
 
 Formerly "MCDU Companion": existing subs and their wiring keep working.
