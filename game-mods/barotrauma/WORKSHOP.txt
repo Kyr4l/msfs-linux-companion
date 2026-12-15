@@ -62,10 +62,10 @@ Alerts: hull breach, depth limit, fire, intruder, engine fault / degraded / no p
 A gas turbine with a 1500 kW generator, between the ethanol generator and a reactor. Stores (engineering, city, military) or the fabricator.
 [list]
 [*][b]Starts like an A320's:[/b] MASTER SW opens the flap (15 s), START spins it up, AVAIL after about 45 s, then the output ramps up over 40 s. Switched off it cools for a minute, then spools down.
-[*][b]Fuel:[/b] two slots of 32. EK Dockyard's diesel (any "generatorfuel") first, then ethanol. 35 % of the full burn without load.
+[*][b]Fuel:[/b] the burner slot burns one bottle at a time; two queue slots of 32 feed it. EK Dockyard's diesel (any "generatorfuel") first, then ethanol. 35 % of the full burn without load.
 [*][b]Hazards:[/b] needs 15 % oxygen in its room and uses some, stops in water, APU FIRE and an explosion if it breaks while burning. Monsters hear it.
 [*][b]ECAM:[/b] APU page and key, output and memos on the upper screen, its alerts. On a station the ECAM shows the station (population, food, ethanol with Home & Harbor).
-[*][b]Sounds:[/b] "APU sounds: no whine" in the mod settings swaps them for low ones without the high whine.
+[*][b]Sounds:[/b] low sounds without whine by default; turn "APU sounds: no whine" off in the mod settings for the turbine sounds (their high whine filtered out).
 [/list]
 
 [h2]FCU[/h2]

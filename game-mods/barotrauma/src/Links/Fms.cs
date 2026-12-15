@@ -430,6 +430,7 @@ public static class Fms
                 Vanilla.ReactorPower(r, !r.PowerOn);
                 break;
         }
+        b.SaveModes();
     }
 
     // The reactor the page shows: UP / DOWN go through them (a sub can have a nuclear and a singularity reactor).

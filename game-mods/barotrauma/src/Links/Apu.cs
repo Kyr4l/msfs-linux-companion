@@ -22,7 +22,8 @@ public sealed partial class Apu : Powered, IServerSerializable
     // the A320's sequence
     public const float FlapTime = 15f, StartTime = 49f, AvailDelay = 2f, CoolTime = 60f, RestartBelow = 7f, LightOff = 7f;
     public const float EgtLimit = 700f, EgtRed = 750f, Ambient = 20f, MinO2 = 15f;
-    public const int Slots = 2, StackSize = 32;
+    // slot 0 burns one bottle at a time; slots 1 and 2 hold the queue (stacks of 32)
+    public const int Burner = 0, QueueSlots = 2, StackSize = 32, Capacity = 1 + QueueSlots * StackSize;
     private const float SyncEvery = 0.5f, ResendEvery = 10f, OutputDownTime = 10f, O2PerSecond = 150f, EgtLag = 3f;
 
     [Serialize(1500f, IsPropertySaveable.No, "Most power out (kW).")]
@@ -69,7 +70,7 @@ public sealed partial class Apu : Powered, IServerSerializable
     public bool StartLatched { get; private set; }
     public float OutKw { get; private set; }
     public float LoadKw { get; private set; }
-    public float FuelPct { get; private set; }   // the stored energy, of 64 bottles of ethanol
+    public float FuelPct { get; private set; }   // the stored energy, of 65 bottles of ethanol (burner + 2 x 32)
     public int Bottles { get; private set; }
     public bool Diesel { get; private set; }     // the fuel it burns now (or next)
     public float MinutesLeft { get; private set; } = -1;  // at the current burn, -1 not burning
@@ -330,15 +331,23 @@ public sealed partial class Apu : Powered, IServerSerializable
 
     private static bool IsFuel(Item it) => it != null && !it.Removed && it.Condition > 0f && (it.Prefab.Identifier == Ethanol || it.HasTag(GenFuel));
 
-    // Diesel first, then ethanol; within each, the emptiest bottle first.
+    // The bottle in the burner slot; with none, the one that goes in next.
     private Item NextFuel()
     {
         var box = item.GetComponent<ItemContainer>();
         if (box == null) return null;
+        Item burner = box.Inventory.GetItemAt(Burner);
+        return IsFuel(burner) ? burner : NextQueued(box);
+    }
+
+    // From the queue: diesel first, then ethanol; within each, the emptiest bottle first.
+    private static Item NextQueued(ItemContainer box)
+    {
         Item best = null;
-        foreach (Item it in box.Inventory.AllItems)
+        for (int slot = 0; slot < box.Inventory.Capacity; slot++)
+        foreach (Item it in box.Inventory.GetItemsAt(slot))
         {
-            if (!IsFuel(it)) continue;
+            if (slot == Burner || !IsFuel(it)) continue;
             bool diesel = it.Prefab.Identifier != Ethanol;
             if (best == null) { best = it; continue; }
             bool bestDiesel = best.Prefab.Identifier != Ethanol;
@@ -356,23 +365,47 @@ public sealed partial class Apu : Powered, IServerSerializable
             foreach (Item it in box.Inventory.AllItems)
                 if (IsFuel(it)) { n++; energy += it.Condition / Math.Max(1f, it.MaxCondition) * FuelFactor(it); }
         Bottles = n;
-        FuelPct = Math.Clamp(energy / (Slots * StackSize) * 100f, 0f, 100f);
+        FuelPct = Math.Clamp(energy / Capacity * 100f, 0f, 100f);
         Diesel = NextFuel() is { } f && f.Prefab.Identifier != Ethanol;
         float kw = BurnKw();
         MinutesLeft = kw > 1f ? energy * EnergyPerEthanol * 1000f / kw / 60f : -1f;
+    }
+
+    // The server (or a single player game) moves the next bottle from the queue into the empty burner slot.
+    // An empty bottle left there (put in by hand) is thrown away like a burnt one.
+    private Item Feed()
+    {
+        var box = item.GetComponent<ItemContainer>();
+        if (box == null) return null;
+        Item burner = box.Inventory.GetItemAt(Burner);
+        if (IsFuel(burner)) return burner;
+        if (burner != null)
+        {
+            if (burner.Removed || burner.Condition > 0f) return null;   // something else sits there: wait for the crew
+            box.Inventory.RemoveItem(burner);
+            Entity.Spawner?.AddEntityToRemoveQueue(burner);
+        }
+        Item next = NextQueued(box);
+        if (next == null) return null;
+        if (!box.Inventory.TryPutItem(next, Burner, false, false, null, true, false, false, false, false)) return null;
+        return box.Inventory.GetItemAt(Burner) == next ? next : null;
     }
 
     private void Burn(float dt, Hull hull)
     {
         float kw = BurnKw();
         if (kw <= 0f) return;
-        // the fuel: a bottle's condition is its fuel
-        Item fuel = NextFuel();
+        // the fuel: a bottle's condition is its fuel; only the bottle in the burner slot burns
+        Item fuel = Feed();
         if (fuel != null)
         {
             float mj = kw / 1000f * dt;
             fuel.Condition -= mj / (EnergyPerEthanol * FuelFactor(fuel)) * fuel.MaxCondition;
-            if (fuel.Condition <= 0f) Entity.Spawner?.AddEntityToRemoveQueue(fuel);
+            if (fuel.Condition <= 0f)
+            {
+                fuel.ParentInventory?.RemoveItem(fuel);   // the burner slot frees now, the next bottle goes in at once
+                Entity.Spawner?.AddEntityToRemoveQueue(fuel);
+            }
         }
         // the air
         if (hull != null) hull.Oxygen = Math.Max(0f, hull.Oxygen - O2PerSecond * kw / Math.Max(1f, MaxOutput) * dt);

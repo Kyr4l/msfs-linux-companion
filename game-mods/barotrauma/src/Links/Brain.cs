@@ -400,12 +400,53 @@ public sealed class Brain : IDisposable
         var units = new List<ReactorUnit>();
         foreach (ReactorBase r in found.Where(r => !r.Item.Removed).Take(MaxReactors))
         {
-            ReactorUnit u = ReactorUnits.FirstOrDefault(x => x.Device == r) ?? new ReactorUnit(r);
+            ReactorUnit known = ReactorUnits.FirstOrDefault(x => x.Device == r), u = known ?? new ReactorUnit(r);
             u.RateOut = RateOuts.FirstOrDefault(o => LinkDevice.WiredTo(Link.Item, o, c => c.Item == r.Item && c.Name == Reactors.RateInput(r)));
             u.OutputOut = OutputOuts.FirstOrDefault(o => LinkDevice.WiredTo(Link.Item, o, c => c.Item == r.Item && c.Name == Reactors.OutputInput(r)));
+            if (known == null) RestoreMode(u);
             units.Add(u);
         }
         ReactorUnits = units;
+        if (units.Count > 0) SaveModes();
+    }
+
+    // A reactor found for the first time (a new round): the mode saved with the MCDU. Only when its AUTO is still off, as the
+    // mode left it; someone turned AUTO on at the reactor since: AUTO.
+    private void RestoreMode(ReactorUnit u)
+    {
+        if (!u.Wired || u.Device.AutoTemp) return;
+        if (Link.ReactorModes == "?")  // saved before 0.2.18: its AUTO off and wired to the MCDU, MANAGED (or MANUAL) left it so
+        {
+            if (u.Device.PowerOn) { u.Control = ReactorControl.Managed; Diag.Log($"reactor {u.Device.Item.Prefab.Identifier}: AUTO off, MANAGED"); }
+            return;
+        }
+        foreach (string entry in (Link.ReactorModes ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] kv = entry.Split('=', 2);
+            if (kv.Length != 2 || kv[0] != u.RateOut) continue;
+            string[] v = kv[1].Split(':');
+            if (v[0] == nameof(ReactorControl.Managed)) u.Control = ReactorControl.Managed;
+            else if (v[0] == nameof(ReactorControl.Manual) && v.Length == 3
+                     && float.TryParse(v[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float rate)
+                     && float.TryParse(v[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float output))
+            {
+                u.Control = ReactorControl.Manual;
+                u.ManualRate = Math.Clamp(rate, 0f, 100f);
+                u.ManualOutput = Math.Clamp(output, 0f, 100f);
+            }
+            if (u.Control != ReactorControl.Auto) Diag.Log($"reactor {u.Device.Item.Prefab.Identifier}: {u.Control} again (saved)");
+            return;
+        }
+    }
+
+    // Kept up to date on each search (5 s) and on each mode change: what the next round restores.
+    public void SaveModes()
+    {
+        string modes = string.Join(";", ReactorUnits.Where(u => u.Wired && u.Control != ReactorControl.Auto).Select(u =>
+            u.RateOut + "=" + (u.Control == ReactorControl.Manual
+                ? FormattableString.Invariant($"Manual:{u.ManualRate:0.#}:{u.ManualOutput:0.#}")
+                : nameof(ReactorControl.Managed))));
+        if (modes != Link.ReactorModes) Link.ReactorModes = modes;
     }
 
     private void ReactorLink(float dt)
@@ -417,7 +458,7 @@ public sealed class Brain : IDisposable
             if (rb == null || rb.Item.Removed) continue;
             ReactorWarnings(u);
             if (u.Control == ReactorControl.Auto) continue;
-            if (!u.Wired) { u.Control = ReactorControl.Auto; Say("CHECK REACTOR WIRE"); continue; }
+            if (!u.Wired) { u.Control = ReactorControl.Auto; Say("CHECK REACTOR WIRE"); SaveModes(); continue; }
             float rate, output;
             if (u.Control == ReactorControl.Manual) { rate = u.ManualRate; output = u.ManualOutput; }
             else if (Reactors.IsSingularity(rb)) SingularityLink(u, dt, out rate, out output);
@@ -524,6 +565,7 @@ public sealed class Brain : IDisposable
             u.Control = ReactorControl.Auto;
             Vanilla.ReactorAuto(u.Device, auto);
         }
+        SaveModes();
     }
 
     // ---------------------------------------------------------------- what everyone sees

@@ -143,7 +143,7 @@ city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium
 - **Starting, as on an A320:** **MASTER SW** opens the intake flap (15 s), **START** spins it up (light-off at 7 % N),
   **AVAIL** about 45 s later; the output then ramps up over 40 s. MASTER SW off: a minute of cooling at idle (the output goes
   down in 10 s), then it spools down. It can start again below 7 % N. **APU GEN** off disconnects the generator.
-- **Fuel:** two slots of 32 bottles. Any item tagged `generatorfuel` (EK Dockyard's diesel: 1.8 times the energy of ethanol,
+- **Fuel:** the first slot burns one bottle at a time; two queue slots of 32 feed it (the next bottle moves in by itself). Any item tagged `generatorfuel` (EK Dockyard's diesel: 1.8 times the energy of ethanol,
   incendium diesel 3.6 times) is burnt first, then ethanol (240 MJ a bottle). Without load it burns 35 % of the full-load fuel:
   at full load one bottle of ethanol lasts 160 s.
 - **Shuts itself down (FAULT on MASTER SW, until MASTER SW goes off):** no fuel, less than 15 % oxygen in its room (it uses
@@ -276,7 +276,7 @@ The TCAS warns (TA) at 40 m and climbs or dives away (RA) at 20 m, measured hull
 |---|---|---|
 | Remote range (m) | 100 (100–1000) | how far from the MCDU a Pilot Remote keeps its link; the server's value, changed by players allowed to manage its settings |
 | Dashed path grey | off | the nav terminal's dashed F-PLN path in grey instead of green (your game only) |
-| APU sounds: no whine | off | the APU's sounds swapped for low ones without the turbine's high whine (your game only) |
+| APU sounds: no whine | on | low APU sounds without the turbine's whine; off = the turbine sounds, whine filtered out (your game only) |
 | Panels with companion | off | shows the on-screen panels while the companion is connected too (to debug) |
 | Port | 52200 | the companion's Game API port |
 | Reconnect attempts | 5 (0–20) | tries after the first one at round start; a connection lost mid-round starts the count again |
@@ -319,4 +319,6 @@ The APU's sheet (`Content/Items/apu.png`: the body, its broken look, the fan, it
 
 The speaker's chimes are made by `tools/sounds/make_ecam_sounds.py` (a synthesized 1 kHz chime, no recording), then `oggenc`.
 The APU's sounds are synthesized too: `tools/sounds/make_apu_sounds.py` (worn turbine, hard start, spool-down) and
-`tools/sounds/make_apu_low.py` (the ones without whine: everything under 1 kHz), then `oggenc -q 4`.
+`tools/sounds/make_apu_low.py` (the ones without whine: everything under 1 kHz), then `oggenc -q 4`. The turbine sounds
+in the mod have their whine filtered out: `tools/sounds/tune_apu_sounds.py SND1-141o0g0c160m <wav dir> Content/Sounds`
+(the tuner's code: 40 dB notch at 3.5 kHz, overtones -16 dB, treble -12 dB, high cut 4.2 kHz, +2 dB).

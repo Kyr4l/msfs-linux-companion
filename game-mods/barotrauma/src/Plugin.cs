@@ -36,7 +36,7 @@ public sealed class Plugin : IBarotraumaPlugin
         SettingsService.RegisterSetting(dashedGrey);
         Terminal.GreyDashes = () => dashedGrey.Value;
         // the APU's sounds swapped for low ones without the turbine's whine: this player's game only
-        apuNoWhine = new BooleanSetting("apu_no_whine".ToIdentifier(), false, "APU sounds: no whine") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        apuNoWhine = new BooleanSetting("apu_no_whine".ToIdentifier(), true, "APU sounds: no whine") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
         SettingsService.RegisterSetting(apuNoWhine);
         ApuSounds.NoWhine = () => apuNoWhine.Value;
         Core.Init();

@@ -84,11 +84,16 @@
       <input name="disable_output" displayname="connection.disableoutput" />
     </ConnectionPanel>
 
-    <ItemContainer capacity="2" maxstacksize="32" canbeselected="true" hideitems="true" hudpos="0.5,0.78">
-      <GuiFrame relativesize="0.16,0.12" anchor="Center" relativeoffset="0,0.3" style="ItemUI" />
+    <!-- slot 0 burns one bottle at a time; slots 1 and 2 are the queue, the APU moves the next bottle in (diesel first) -->
+    <ItemContainer capacity="1" maxstacksize="1" canbeselected="true" hideitems="true" hudpos="0.5,0.78">
+      <GuiFrame relativesize="0.22,0.12" anchor="Center" relativeoffset="0,0.3" style="ItemUI" />
       <SlotIcon slotindex="0" texture="Content/UI/StatusMonitorUI.png" sourcerect="64,448,64,64" origin="0.5,0.5" />
       <SlotIcon slotindex="1" texture="Content/UI/StatusMonitorUI.png" sourcerect="64,448,64,64" origin="0.5,0.5" />
+      <SlotIcon slotindex="2" texture="Content/UI/StatusMonitorUI.png" sourcerect="64,448,64,64" origin="0.5,0.5" />
       <Containable items="ethanol,generatorfuel" />
+      <SubContainer capacity="2" maxstacksize="32">
+        <Containable items="ethanol,generatorfuel" />
+      </SubContainer>
     </ItemContainer>
 
     <Repairable selectkey="Action" header="mechanicalrepairsheader" deteriorationspeed="0.125" mindeteriorationdelay="120" maxdeteriorationdelay="240" mindeteriorationcondition="0" RepairThreshold="80" fixDurationHighSkill="8" fixDurationLowSkill="30" msg="ItemMsgRepairWrench" hudpriority="10">

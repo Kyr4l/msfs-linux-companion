@@ -156,6 +156,12 @@ public sealed partial class McduLink : LinkDevice
 
     public Brain Brain { get; private set; }  // the server part
 
+    // The reactors' MANAGED / MANUAL modes, saved with the sub so the next round drives them again (choosing one turns the
+    // reactor's own AUTO off, which the game saves): "fission_out=Managed;feeding_out=Manual:50:50", by the wire it hangs on.
+    // "?" = never saved (a sub from before 0.2.18).
+    [Serialize("?", IsPropertySaveable.Yes, "")]
+    public string ReactorModes { get; set; }
+
     public McduLink(Item item, ContentXElement element) : base(item, element) => Registry<McduLink>.Add(this);
 
     public FcuLink Fcu => Wired<FcuLink>(item, "fcu_in").FirstOrDefault(f => f.Installed);

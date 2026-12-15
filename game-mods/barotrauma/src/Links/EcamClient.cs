@@ -256,9 +256,13 @@ public sealed partial class EcamDevice : IDrawableComponent
         }
         // the values on the right
         float x = a.X + a.Width * 0.74f, xr = a.Right;
-        float y = a.Y;
-        GUI.DrawLine(sb, new Vector2(x - 6, a.Y), new Vector2(x - 6, gy + radius + lh * 1.4f), EcamPaint.Grey * 0.6f);
-        void Pair(string l, string v, Color c) { EcamPaint.Text(sb, l, new Vector2(x, y), EcamPaint.White, scale * 0.85f); EcamPaint.Text(sb, v, new Vector2(xr, y), c, scale * 0.85f, 1); y += lh * 0.95f; }
+        float y = a.Y, colBottom = gy + radius + lh * 1.4f;
+        GUI.DrawLine(sb, new Vector2(x - 6, a.Y), new Vector2(x - 6, colBottom), EcamPaint.Grey * 0.6f);
+        // the rows fit above the alerts: with an APU line CRUSH goes (DEPTH turns red near it), then smaller rows if needed
+        bool apuRow = r.Apus.Count > 0, crushRow = !r.Station && !apuRow;
+        int nRows = (r.Station ? 3 : crushRow ? 4 : 3) + (apuRow ? 1 : 0) + 2;
+        float step = Math.Min(lh * 0.95f, (colBottom - a.Y) / nRows), fs = scale * 0.85f * Math.Min(1f, step / (lh * 0.95f));
+        void Pair(string l, string v, Color c) { EcamPaint.Text(sb, l, new Vector2(x, y), EcamPaint.White, fs); EcamPaint.Text(sb, v, new Vector2(xr, y), c, fs, 1); y += step; }
         if (r.Station)
         {
             StationRow st = r.Stn;
@@ -269,11 +273,11 @@ public sealed partial class EcamDevice : IDrawableComponent
         else
         {
             Pair("DEPTH", (int)r.Depth + " M", r.Crush > 0 && r.Depth > r.Crush - 200 ? EcamPaint.Red : EcamPaint.Green);
-            Pair("CRUSH", r.Crush > 0 ? (int)r.Crush + "" : "--", EcamPaint.White);
+            if (crushRow) Pair("CRUSH", r.Crush > 0 ? (int)r.Crush + "" : "--", EcamPaint.White);
             Pair("V/S", r.Vs.ToString("+0.0;-0.0"), EcamPaint.Green);
             Pair("SPD", ((int)Math.Round(r.SpeedKmh)).ToString(), EcamPaint.Green);
         }
-        if (r.Apus.Count > 0) Pair("APU", ((int)r.ApuKw).ToString(), r.Apus.Any(x => x.Fault != ApuFault.None || x.Fire) ? EcamPaint.Amber : EcamPaint.Green);
+        if (apuRow) Pair("APU", ((int)r.ApuKw).ToString(), r.Apus.Any(x => x.Fault != ApuFault.None || x.Fire) ? EcamPaint.Amber : EcamPaint.Green);
         Pair("OUT", r.HasReactor ? ((int)r.OutKw).ToString() : "--", r.OutKw < r.LoadKw * 0.95f ? EcamPaint.Amber : EcamPaint.Green);
         Pair("LOAD", r.HasReactor ? ((int)r.LoadKw).ToString() : "--", EcamPaint.Green);
 
