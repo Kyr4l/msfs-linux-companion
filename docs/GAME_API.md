@@ -1,7 +1,7 @@
 # Game API
 
 Game mods can show pages on the WINCTRL MCDU and get its keys through a small local server in the companion. It's not tied to one game.
-The Barotrauma connector in `game-mods/barotrauma/` uses it.
+The Barotrauma mod [Sub Avionics](https://github.com/Kyr4l/barotrauma-sub-avionics) uses it.
 
 Turn it on in **Settings > Game API**. It's off by default.
 

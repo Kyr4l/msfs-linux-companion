@@ -50,7 +50,7 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
 * For aircraft without one (C172, Corvalis TT, Vision Jet ...): Airbus-style pages for radios, autopilot, transponder, QNH,
   flight plan, fuel and engine, and the G1000 or G3000 controls.
 * On the desktop: time, PC load, media, shortcuts, web searches, weather, a small bash terminal and Discord mute / deafen.
-* Other games, through a local [Game API](docs/GAME_API.md) for mods: a client-only Barotrauma connector (`game-mods/barotrauma`)
+* Other games, through a local [Game API](docs/GAME_API.md) for mods: the Barotrauma mod [Sub Avionics](https://github.com/Kyr4l/barotrauma-sub-avionics)
   shows crew health, the sub, sonar and missions, and its keys give orders and set the autopilot.
 * League of Legends, through a plugin (`plugins/league`): your live game's players (rank, mastery, recent games), your history,
   LP, mastery, a watch list and server status, from Riot's web API with your own key.

@@ -110,7 +110,7 @@ desktop pages anyway, and hold it again to go back to the aircraft, whose MCDU s
 on, the aircraft's lamps are off, its pop-out is not read, and what the desktop pages use (media players, PC status, the keyboard of
 the KEYS pages) runs as without MSFS; a shortcut of the KEYS pages goes to the window that has the focus, often MSFS.
 
-A game connected to the [Game API](GAME_API.md) (Barotrauma, with `game-mods/barotrauma`) is a third mode. The order is MSFS, then the
+A game connected to the [Game API](GAME_API.md) (Barotrauma, with [Sub Avionics](https://github.com/Kyr4l/barotrauma-sub-avionics)) is a third mode. The order is MSFS, then the
 games in the order they connected, then the desktop pages, and key 18 goes through the ones there are. A game that connects while
 the desktop pages are on takes the screen. When MSFS or a game that took the screen closes, the screen goes back to what was on
 before it; a mode picked by hand (key 18 or MCDU MENU) stays, and when nothing is left to go back to the desktop pages come on. Over a

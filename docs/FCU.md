@@ -90,7 +90,7 @@ timer; AP1 mutes the microphone, AP2 deafens, A/THR starts the timer. The PC's s
 
 While a plugin's pages or a Game API program have the MCDU, they can have the FCU too: their numbers and lamps on it, every button and
 knob click to them. Key 18 (or MCDU MENU) going back to MSFS or the desktop pages gives the FCU back with the MCDU. The League plugin
-([plugins/league](../plugins/league)) and the Barotrauma mod ([game-mods/barotrauma](../game-mods/barotrauma)) use it; a program needs the
+([plugins/league](../plugins/league)) and the Barotrauma mod ([Sub Avionics](https://github.com/Kyr4l/barotrauma-sub-avionics)) use it; a program needs the
 `fcu` scope ([Game API](GAME_API.md#fcu)).
 
 ## Mode switch
