@@ -47,7 +47,7 @@ inline std::vector<std::string> splitCalcCode(const std::string& code, size_t li
         return digit;
     };
     auto registerOf = [](const std::string& w, size_t from) {
-        if (w.size() <= from) return -1;
+        if (w.size() <= from || w.size() - from > 3) return -1;  // registers are 0..49: a longer number is no register (and stoi would throw)
         for (size_t i = from; i < w.size(); ++i)
             if (!std::isdigit(static_cast<unsigned char>(w[i]))) return -1;
         return std::stoi(w.substr(from));
