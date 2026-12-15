@@ -9,6 +9,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <functional>
 #include <mutex>
 #include <set>
 #include <map>
@@ -167,6 +168,9 @@ public:
     // all owners are read together). The default owner is the app's profile and guides.
     void watchLVars(std::vector<std::string> names, const std::string& owner = {});
     std::optional<double> lvarValue(const std::string& name) const;
+    // Called on the bridge thread, without the bridge locked, after a watched value changed (not for the once-a-second
+    // snapshot that repeats them). Must be quick and must not call back into the bridge. {} to stop.
+    void setOnLVarChange(std::function<void()> fn);
     void execCalculatorCode(const std::string& code, const std::string& origin = {});
     // B: input events: cockpit switches exposed by the loaded aircraft (SimConnect input events, no add-on needed)
     void setInputEvent(const std::string& name, double value, const std::string& origin = {});
@@ -286,6 +290,7 @@ private:
     std::map<std::string, std::vector<std::string>> lvarOwners_;
     std::vector<std::string> lvarRegistered_;    // what the module currently has, index = datum id
     std::unordered_map<std::string, double> lvarValues_;
+    std::function<void()> onLVarChange_;  // under m_
     std::chrono::steady_clock::time_point lvarRegisteredAt_{};
     std::chrono::steady_clock::time_point lvarAcceptFrom_{};  // values before this are the old content of new slots
     bool lvarDefSent_ = false;   // the fixed SimConnect definition and requests exist on this connection

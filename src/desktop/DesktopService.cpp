@@ -69,6 +69,7 @@ DesktopService::DesktopService(sim::SimBridge& bridge, app::Engine& engine, hapt
           },
           [this](fcu::Button b) { mcdu_.fcuPress(b); }}) {
     mcdu_.setApi(&api_);
+    bridge_.setOnLVarChange([this] { fcu_.simValuesChanged(); });
     api_.setOnChange([this] { mcdu_.notifyApi(); });
 }
 
@@ -81,6 +82,7 @@ void DesktopService::stop() {
         stopped_ = true;
     }
     discord_.stop();  // clears the Discord status
+    bridge_.setOnLVarChange({});
     fcu_.stop();
     mcdu_.stop();
     api_.setOnChange(nullptr);

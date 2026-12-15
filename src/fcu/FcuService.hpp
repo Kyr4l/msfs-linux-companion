@@ -90,6 +90,8 @@ public:
     // What the owner of the MCDU's screen shows (fcu/FcuApp.hpp): it comes before the aircraft and the desktop, and gets every
     // press. nullopt gives the FCU back.
     void setApp(const std::string& owner, const std::optional<AppView>& view);
+    // A value read from the sim changed (any thread): the displays follow at once, at most every kChangedGap.
+    void simValuesChanged();
     void pressButton(Button b);    // a click on the page's picture: a press and release
     // Press-to-bind: the next button pressed on the unit is kept instead of acting; takeBoundButton() gives its id once ("" before).
     void bindButton(bool on);
@@ -128,6 +130,7 @@ private:
     mutable std::mutex m_;
     std::thread thread_;
     std::atomic<bool> running_{false};
+    std::atomic<bool> simChanged_{false};
     int wakeFd_ = -1;
 
     // set by other threads, read by the service thread under m_
@@ -175,6 +178,7 @@ private:
     bool automatic_ = false;  // the levels follow the room light now
     int room_ = -1;
     Clock::time_point nextRefresh_{};
+    Clock::time_point lastRefresh_{};
     // the desktop's sources, read only while a display or lamp shows them
     mcdu::SystemInfo systemInfo_;
     bool systemHeld_ = false;

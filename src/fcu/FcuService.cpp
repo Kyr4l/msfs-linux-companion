@@ -28,6 +28,7 @@ constexpr auto kSwitchHold = std::chrono::milliseconds(900);
 constexpr auto kBindTimeout = std::chrono::seconds(20);
 constexpr auto kSimRefresh = std::chrono::milliseconds(100);   // the aircraft's values: a knob's turn shows at once
 constexpr auto kDesktopRefresh = std::chrono::milliseconds(250);
+constexpr auto kChangedGap = std::chrono::milliseconds(25);   // a changed sim value is shown at once, but no more than 40 times a second
 constexpr auto kSourceInterval = std::chrono::seconds(2);      // PC load, temperatures, the microphone
 constexpr auto kTimerDoneFor = std::chrono::seconds(60);       // a finished timer blinks this long
 
@@ -130,6 +131,10 @@ void FcuService::setApp(const std::string& owner, const std::optional<AppView>& 
         appOwner_ = owner;
     }
     wake();
+}
+
+void FcuService::simValuesChanged() {
+    if (!simChanged_.exchange(true)) wake();
 }
 
 void FcuService::pressButton(Button b) {
@@ -663,6 +668,7 @@ void FcuService::refresh(Clock::time_point now) {
     sendDisplay(shown_, false);
     sendLamps(lamps_, false);
     sendLevels(false);
+    lastRefresh_ = now;
     nextRefresh_ = now + (activeApp_ && activeApp_->flash ? std::chrono::milliseconds(250) : simOwns() ? kSimRefresh : kDesktopRefresh);
 }
 
@@ -733,6 +739,8 @@ void FcuService::run() {
             nextRefresh_ = Clock::time_point{};
             LOG_INFO("FCU: %s has it", desktopInSim_ ? "the desktop" : "the aircraft");
         }
+        if (simChanged_.exchange(false) && simOwns() && active_cfg_.flightDisplays)
+            nextRefresh_ = std::min(nextRefresh_, std::max(lastRefresh_ + kChangedGap, Clock::now()));
         if (Clock::now() >= nextRefresh_) refresh(Clock::now());
         {
             std::lock_guard<std::mutex> lock(m_);

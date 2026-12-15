@@ -416,6 +416,11 @@ void SimBridge::watchLVars(std::vector<std::string> names, const std::string& ow
     wake();
 }
 
+void SimBridge::setOnLVarChange(std::function<void()> fn) {
+    std::lock_guard<std::mutex> lock(m_);
+    onLVarChange_ = std::move(fn);
+}
+
 std::optional<double> SimBridge::lvarValue(const std::string& name) const {
     std::lock_guard<std::mutex> lock(m_);
     auto it = lvarValues_.find(isRawCode(name) ? name : stripPrefix(name, "L:"));
@@ -971,23 +976,30 @@ void SimBridge::handleLVarData(const RecvClientData& d) {
     const uint8_t* p = d.data.data();
     const size_t n = d.data.size();
     size_t off = 0;
-    std::lock_guard<std::mutex> lock(m_);
-    if (clock::now() < lvarAcceptFrom_) return;
-    static bool first = true;
-    if (first) { LOG_INFO("MobiFlight: L: var values flowing (%u datum(s) in first update)", d.defineCount); first = false; }
-    if (lvarUpdatesLogged_ < 5) { ++lvarUpdatesLogged_; LOG_DEBUG("L: var update: %u datum(s), %zu byte(s), %zu registered", d.defineCount, n, lvarRegistered_.size()); }
-    for (uint32_t i = 0; i < d.defineCount && off + 8 <= n; ++i) {
-        uint32_t id;
-        float v;
-        std::memcpy(&id, p + off, 4);
-        std::memcpy(&v, p + off + 4, 4);
-        off += 8;
-        if (id < lvarRegistered_.size()) {
-            auto& slot = lvarValues_[lvarRegistered_[id]];
-            if (slot != v && lvarChangesLogged_ < 60) { ++lvarChangesLogged_; LOG_DEBUG("L:%s = %g", lvarRegistered_[id].c_str(), v); }
-            slot = v;
+    bool changed = false;
+    std::function<void()> notify;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (clock::now() < lvarAcceptFrom_) return;
+        static bool first = true;
+        if (first) { LOG_INFO("MobiFlight: L: var values flowing (%u datum(s) in first update)", d.defineCount); first = false; }
+        if (lvarUpdatesLogged_ < 5) { ++lvarUpdatesLogged_; LOG_DEBUG("L: var update: %u datum(s), %zu byte(s), %zu registered", d.defineCount, n, lvarRegistered_.size()); }
+        for (uint32_t i = 0; i < d.defineCount && off + 8 <= n; ++i) {
+            uint32_t id;
+            float v;
+            std::memcpy(&id, p + off, 4);
+            std::memcpy(&v, p + off + 4, 4);
+            off += 8;
+            if (id < lvarRegistered_.size()) {
+                auto& slot = lvarValues_[lvarRegistered_[id]];
+                if (slot != v && lvarChangesLogged_ < 60) { ++lvarChangesLogged_; LOG_DEBUG("L:%s = %g", lvarRegistered_[id].c_str(), v); }
+                if (slot != v) changed = true;
+                slot = v;
+            }
         }
+        if (changed && d.requestId == REQ_OUR_LVARS) notify = onLVarChange_;
     }
+    if (notify) notify();  // e.g. the FCU shows a knob's new value at once instead of at its next refresh
 }
 
 // An axis bound to a missing input event would repeat this at 25 Hz: say it once per event, and again after the next aircraft has loaded.
