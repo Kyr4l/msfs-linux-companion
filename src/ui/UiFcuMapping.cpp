@@ -183,6 +183,7 @@ void Ui::openFcuPart(const std::string& part) {
     page_ = "EFIS";
     pagePlugin_.clear();
     panelTab_ = 1;
+    panelLinked_ = true;  // shown even with the FCU unplugged
     fcuSub_ = kFcuMappingTab;
     fcuPart_ = part;
 }

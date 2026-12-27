@@ -169,7 +169,7 @@ inline std::string formatTime(std::chrono::system_clock::time_point tp) {
 
 // THE tab row of the program: the names side by side, the picked one in full text over a 2 px accent line, the others muted,
 // a 1 px line under the whole row. `greyed`: names drawn dimmer (an unplugged panel), still clickable. True when the pick changed.
-inline bool tabRow(const char* id, std::initializer_list<const char*> names, int& current, std::initializer_list<bool> greyed = {}) {
+inline bool tabRow(const char* id, const std::vector<const char*>& names, int& current, const std::vector<bool>& greyed = {}) {
     ImGui::PushID(id);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float fs = ImGui::GetFontSize(), padX = fs * 0.75f, h = fs * 2.0f;
@@ -186,7 +186,7 @@ inline bool tabRow(const char* id, std::initializer_list<const char*> names, int
         ImGui::PopID();
         const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
         const bool picked = current == i, hovered = ImGui::IsItemHovered();
-        const bool dim = static_cast<size_t>(i) < greyed.size() && greyed.begin()[i];
+        const bool dim = static_cast<size_t>(i) < greyed.size() && greyed[static_cast<size_t>(i)];
         ImVec4 col = picked ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : hovered ? withAlpha(ImGui::GetStyleColorVec4(ImGuiCol_Text), 0.85f) : kGrey;
         if (dim) col.w *= 0.55f;
         dl->AddText(ImVec2(a.x + padX, a.y + (h - ts.y) * 0.5f - fs * 0.1f), ImGui::GetColorU32(col), name, std::strstr(name, "##"));

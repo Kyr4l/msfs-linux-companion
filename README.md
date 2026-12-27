@@ -63,6 +63,12 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
   deafen, a voice (TX) lamp, headset / speakers and media on the buttons.
 * Its brightness follows the room light (the MCDU's sensors) on curves of its own. See [docs/FCU.md](docs/FCU.md).
 
+### Saitek X52 and X52 Pro
+* MFD pages controlled with the mini stick: autopilot, flight plan, radios, transponder, baro, fuel and lights in flight; CPU,
+  memory and volume on the desktop.
+* Local time and UTC clocks, LED brightness, and warning patterns on the i LED. Per-button LED colours on the X52 Pro.
+  See [docs/X52.md](docs/X52.md).
+
 ### And also
 * **Vibration** for Winwing URSA MINOR devices, from flight data, helicopter rotors included.
 * **Cockpit catalogs** to pick controls from, and **guides**: step-by-step procedures, with the steps the sim confirms ticked.
@@ -178,6 +184,7 @@ Details, command-line options and upgrading: [docs/INSTALL.md](docs/INSTALL.md).
 | [Lights](docs/LIGHTS.md) | colours, dynamic lights, and how to describe a device's lights in one shareable file |
 | [Desktop controls and MCDU](docs/MCDU.md) | joystick to mouse and keyboard, the HOTAS as a gamepad, tray, start at login, the WINCTRL MCDU |
 | [FCU](docs/FCU.md) | the WINCTRL 32 FCU in flight and on the desktop |
+| [X52](docs/X52.md) | Saitek X52 MFD pages, clocks and LEDs |
 | [Vibration](docs/VIBRATION.md) | how the Winwing motors are driven, supported devices |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | device permissions (udev), session logs when the sim crashes |
 | [What was tested](docs/TESTED.md) | what was checked on real hardware and aircraft, and what was not |

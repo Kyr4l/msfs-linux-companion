@@ -154,7 +154,7 @@ OutputList gOutputs, gInputs = [] {
 
 void Ui::previewPanels() {
     if (!ctx_.desktop) return;
-    ctx_.desktop->configure(ctx_.settings.desktop, mcduDraft_, fcuDraft_);
+    ctx_.desktop->configure(ctx_.settings.desktop, mcduDraft_, fcuDraft_, x52Draft_);
     panelsPreview_ = true;
 }
 
@@ -165,6 +165,7 @@ void Ui::drawPanelsTab() {
     if (!panelsInit_) {
         mcduDraft_ = mcduBase_ = ctx_.settings.mcdu;
         fcuDraft_ = fcuBase_ = ctx_.settings.fcu;
+        x52Draft_ = x52Base_ = ctx_.settings.x52;
         panelsInit_ = true;
     }
     if (!(ctx_.settings.mcdu == mcduBase_)) {
@@ -176,23 +177,56 @@ void Ui::drawPanelsTab() {
         if (fcuDraft_ == fcuBase_) fcuDraft_ = ctx_.settings.fcu;
         fcuBase_ = ctx_.settings.fcu;
     }
+    if (!(ctx_.settings.x52 == x52Base_)) {  // the fuel or baro unit changed on the unit itself
+        if (x52Draft_ == x52Base_) x52Draft_ = ctx_.settings.x52;
+        else x52Draft_.fuelUnit = ctx_.settings.x52.fuelUnit, x52Draft_.baroInHg = ctx_.settings.x52.baroInHg;
+        x52Base_ = ctx_.settings.x52;
+    }
     syncFcuMapping();
-    const int changes = mcduChanges(mcduDraft_, mcduBase_) + fcuChanges(fcuDraft_, fcuBase_) + fcuMappingChanges();
+    const int changes = mcduChanges(mcduDraft_, mcduBase_) + fcuChanges(fcuDraft_, fcuBase_) + fcuMappingChanges() + x52Changes(x52Draft_, x52Base_);
     if (!panelsPreview_ && changes) previewPanels();  // back on the page: the edits are shown again
 
-    const bool mcduThere = ctx_.desktop->mcdu().status().deviceOpen, fcuThere = ctx_.desktop->fcu().status().deviceOpen;
-    tabRow("panels", {"MCDU", "FCU"}, panelTab_, {!mcduThere, !fcuThere});
+    // a panel's tab shows while it is plugged in, while it has edits not saved yet, or when a link opened it (a binding's FCU part):
+    // a computer that never had a unit does not show its tab
+    const bool there[3] = {ctx_.desktop->mcdu().status().deviceOpen, ctx_.desktop->fcu().status().deviceOpen, ctx_.desktop->x52().status().deviceOpen};
+    const bool edited[3] = {mcduChanges(mcduDraft_, mcduBase_) > 0, fcuChanges(fcuDraft_, fcuBase_) + fcuMappingChanges() > 0, x52Changes(x52Draft_, x52Base_) > 0};
+    const char* const names[3] = {"MCDU", "FCU", "X52"};
+    std::vector<const char*> shownNames;
+    std::vector<bool> greyed;
+    std::vector<int> shownTabs;
+    for (int i = 0; i < 3; ++i)
+        if (ctx_.settings.allPanelTabs || there[i] || edited[i] || (panelLinked_ && panelTab_ == i)) {
+            shownNames.push_back(names[i]);
+            greyed.push_back(!there[i]);
+            shownTabs.push_back(i);
+        }
+    if (shownTabs.empty()) {
+        ImGui::Spacing();
+        ImGui::TextDisabled("No MCDU, FCU or X52 connected.");
+        ImGui::TextDisabled("Connect a device to show its tab, or turn on Show all EFIS tabs in Settings.");
+        return;
+    }
+    int pick = 0;
+    for (size_t i = 0; i < shownTabs.size(); ++i)
+        if (shownTabs[i] == panelTab_) pick = static_cast<int>(i);
+    panelTab_ = shownTabs[static_cast<size_t>(pick)];
+    if (tabRow("panels", shownNames, pick)) {
+        panelTab_ = shownTabs[static_cast<size_t>(pick)];
+        panelLinked_ = false;
+    }
     ImGui::Spacing();
     const float bar = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2;
     ImGui::BeginChild("##panel", ImVec2(0, -bar));
     if (panelTab_ == 0) drawMcduTab();
-    else drawFcuTab();
+    else if (panelTab_ == 1) drawFcuTab();
+    else drawX52Tab();
     ImGui::EndChild();
     ImGui::Separator();
     switch (saveBar("panels", changes)) {
         case 1:
             ctx_.settings.mcdu = mcduBase_ = mcduDraft_;
             ctx_.settings.fcu = fcuBase_ = fcuDraft_;
+            ctx_.settings.x52 = x52Base_ = x52Draft_;
             saveFcuMapping();
             ctx_.pushDesktopConfig();
             ctx_.save();
@@ -201,6 +235,7 @@ void Ui::drawPanelsTab() {
         case -1:
             mcduDraft_ = mcduBase_;
             fcuDraft_ = fcuBase_;
+            x52Draft_ = x52Base_;
             revertFcuMapping();
             ctx_.pushDesktopConfig();
             panelsPreview_ = false;

@@ -162,6 +162,7 @@ private:
         bool autoConnect = true;
         std::vector<std::string> disabledPlugins;  // sorted
         std::vector<std::string> hiddenTabs;       // sorted
+        bool allPanelTabs = false;
         desktop::DiscordConfig discord;
         bool operator==(const SettingsDraft&) const = default;
     };
@@ -208,6 +209,8 @@ private:
     void drawMcduTab();      // the WINCTRL MCDU and a panel on screen
     void drawFcuTab();       // the WINCTRL FCU and a picture of it
     void drawFcuPicture(float width);
+    void drawX52Tab();       // the Saitek X52: its MFD's pages, clock and LEDs (UiX52.cpp)
+    static int x52Changes(const desktop::X52Config& a, const desktop::X52Config& b);  // settings that differ (UiX52.cpp)
     // EFIS › FCU › Mapping (UiFcuMapping.cpp): the active profile's FCU readings and FCU bindings, kept by the EFIS page's Save
     static constexpr int kFcuMappingTab = 1;
     void drawFcuMapping();
@@ -272,7 +275,8 @@ private:
     int lightsDrawnFrame_ = -1;
     void drawLightPicture(const LightDevice& dev, const std::function<std::optional<LightRgb>(int)>& colorOf, float picW, float picH);
     void drawLightsDynamic(const LightDevice& dev, const std::string& key, bool usable);
-    void drawLightsLevel(const LightDevice& dev, const std::string& key);  // the stick's light: conditions and patterns
+    // a light with a level only, its conditions and patterns: the stick's (dev), or the X52's LEDs (dev null, key kX52LightsKey)
+    void drawLightsLevel(const LightDevice* dev, const std::string& key);
     std::string lightLevelKey_;                // the device and scope the edits below belong to
     LevelLights lightLevelEdit_;
     int lightLevelScope_ = 0;                  // 0 all profiles, 1 this profile only
@@ -313,6 +317,7 @@ private:
     std::vector<LightDevice> lightDevices_;
     bool lightsLoaded_ = false;
     size_t lightDevice_ = 0, lightState_ = 1;
+    bool lightX52_ = false;                          // the Saitek X52 is shown (it has no light file)
     int lightSelected_ = 0;                          // LED id shown in detail
     std::future<LightsRead> lightsReading_;          // a read runs off the UI thread (up to 36 requests to the device)
     std::optional<LightsRead> lightsRead_;
@@ -334,9 +339,12 @@ private:
     void listenForDesktopInput();
     bool mcduPanelDrawn_ = false, fcuPanelDrawn_ = false, panelsDrawn_ = false;
     int panelTab_ = 0, mcduSub_ = 0, fcuSub_ = 0;   // the EFIS page's panel tab and each panel's settings tab
+    bool panelLinked_ = false;                      // panelTab_ was opened by a link: shown though its panel is unplugged
     // The EFIS page's settings: edited here (the panels run them while the page is shown), kept by Save, undone by Revert
     desktop::McduConfig mcduDraft_, mcduBase_;
     desktop::FcuConfig fcuDraft_, fcuBase_;
+    desktop::X52Config x52Draft_, x52Base_;
+    int x52Sub_ = 0;
     bool panelsInit_ = false, panelsPreview_ = false;  // the services run the edits (not the saved settings)
     float fcuKnobDrag_ = 0;                            // mouse travel not yet turned into knob steps
     std::string fcuPart_;                              // Mapping: the selected part ("spd", "ap1", "hdg_push" ...)

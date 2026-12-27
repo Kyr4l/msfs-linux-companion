@@ -161,6 +161,10 @@ void AppContext::pushLights() {
         }
     // lights with a brightness only (the stick): the profile's own conditions, else everyone's, else the defaults
     std::vector<DynamicLights::LevelDevice> levels;
+    auto levelPrint = [&fp](const DynamicLights::LevelDevice& ld) {
+        fp += "|level:" + ld.key + ":" + ld.cfg.otherwise + std::to_string(ld.cfg.otherLevel) + (ld.cfg.followPanel ? "f" : "") + std::to_string(ld.cfg.lowest) + "s" + std::to_string(ld.cfg.strobeRate);
+        for (const auto& r : ld.cfg.rules) fp += "," + std::to_string(r.on) + r.variable + r.pattern + std::to_string(r.level) + r.name;
+    };
     for (const auto& d : lightDevices) {
         if (d.driver != "winwing" || d.levels.empty() || !d.keys.empty()) continue;
         char key[16];
@@ -174,9 +178,24 @@ void AppContext::pushLights() {
         auto own = p.levelLights.find(key);
         auto all = settings.levelLights.find(key);
         ld.cfg = own != p.levelLights.end() ? own->second : all != settings.levelLights.end() ? all->second : defaultLevelLights();
-        fp += "|level:" + ld.key + ":" + ld.cfg.otherwise + std::to_string(ld.cfg.otherLevel) + (ld.cfg.followPanel ? "f" : "") + std::to_string(ld.cfg.lowest) + "s" + std::to_string(ld.cfg.strobeRate);
-        for (const auto& r : ld.cfg.rules) fp += "," + std::to_string(r.on) + r.variable + r.pattern + std::to_string(r.level) + r.name;
+        levelPrint(ld);
         levels.push_back(ld);
+    }
+    // the Saitek X52's LEDs: one level and the clutch and hat LEDs' blink, set by its service (the desktop service outlives the lights)
+    if (desktop) {
+        DynamicLights::LevelDevice ld;
+        ld.key = kX52LightsKey;
+        auto own = p.levelLights.find(ld.key);
+        auto all = settings.levelLights.find(ld.key);
+        ld.cfg = own != p.levelLights.end() ? own->second : all != settings.levelLights.end() ? all->second : defaultX52LevelLights();
+        desktop::DesktopService* ds = desktop;
+        ld.isOpen = [ds] { return ds->x52().unitOpen(); };
+        ld.send = [ds](int level, bool blink) {
+            ds->x52().setLightLevel(level, blink);
+            return true;
+        };
+        levelPrint(ld);
+        levels.push_back(std::move(ld));
     }
     if (fp == pushedLights_) return;
     pushedLights_ = fp;
@@ -386,7 +405,7 @@ void AppContext::pushHapticsConfig() {
 }
 
 void AppContext::pushDesktopConfig() {
-    if (desktop) desktop->configure(settings.desktop, settings.mcdu, settings.fcu);
+    if (desktop) desktop->configure(settings.desktop, settings.mcdu, settings.fcu, settings.x52);
     if (desktop) desktop->configureApi(settings.api);
     if (desktop) {
         desktop::GamepadConfig pad = gamepadPreview ? *gamepadPreview : settings.gamepad;

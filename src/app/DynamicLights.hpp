@@ -58,6 +58,11 @@ public:
         uint32_t savedOffset = 0;
         int savedByte = 0;
         LevelLights cfg;
+        // A device that is not a Winwing one (the Saitek X52's LEDs): whether it is there, its level (0..255) and whether its i is
+        // dark; a level of -1 gives it its own back. Called on the lights' thread. The pattern plays on the i only, the level is
+        // steady (x52LevelFor).
+        std::function<bool()> isOpen;
+        std::function<bool(int level, bool iDark)> send;
     };
     // The panel lights' power (switch and dimmer together: the potentiometer's number differs between aircraft, this does not), and
     // whether they are on: off (by day) leaves every level as it is.
@@ -92,10 +97,13 @@ public:
     // A pattern's brightness at a time (0..1), and a level light's value (0..255) for the values given; `why` says which condition.
     static double patternAt(const std::string& pattern, double seconds, int strobeRate = 45);
     static int levelFor(const LevelLights& cfg, const std::map<std::string, double>& values, double seconds, std::string* why = nullptr);
+    // The X52: the level of the first true condition, steady, and whether its pattern has the i dark now (below half).
+    static int x52LevelFor(const LevelLights& cfg, const std::map<std::string, double>& values, double seconds, bool& iDark,
+                           std::string* why = nullptr);
 
 private:
     struct LevelRun {
-        bool live = false, wasOpen = false;
+        bool live = false, wasOpen = false, blink = false;
         int saved = 255, sent = -1;
     };
     std::vector<LevelDevice> levelDevices_;                 // guarded by m_
@@ -191,6 +199,20 @@ inline int DynamicLights::levelFor(const LevelLights& cfg, const std::map<std::s
         scale = std::max<double>(cfg.lowest, std::clamp(panel, 0.0, 100.0)) / 100.0;
     }
     return static_cast<int>(std::lround(255.0 * std::clamp(base * patternAt(pattern, seconds, cfg.strobeRate) * scale, 0.0, 1.0)));
+}
+
+inline int DynamicLights::x52LevelFor(const LevelLights& cfg, const std::map<std::string, double>& values, double seconds, bool& iDark,
+                                      std::string* why) {
+    auto value = [&](const std::string& v) { auto it = values.find(v); return it == values.end() ? 0.0 : it->second; };
+    iDark = false;
+    for (const auto& r : cfg.rules)  // the first true condition, as levelFor
+        if (r.on && !r.variable.empty() && value(r.variable) != 0.0) {
+            iDark = patternAt(r.pattern, seconds, cfg.strobeRate) < 0.5;
+            break;
+        }
+    LevelLights steady = cfg;
+    for (auto& r : steady.rules) r.pattern = "steady";
+    return levelFor(steady, values, 0.0, why);
 }
 
 }  // namespace lr::app

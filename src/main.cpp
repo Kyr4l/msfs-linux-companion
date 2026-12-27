@@ -119,7 +119,7 @@ void usage() {
         "  --headless             no window; run the active profile until SIGINT\n"
         "  --tray                 start in the system tray, without the window\n"
         "  --host HOST            SimConnect host (default from config, 127.0.0.1)\n"
-        "  --port PORT            SimConnect TCP port (default from config, 500)\n"
+        "  --port PORT            SimConnect TCP port (default from config; 0 = auto-detect)\n"
         "  --profile NAME         activate this profile for the session\n"
         "  --config FILE          config file (default $XDG_CONFIG_HOME/msfs-linux-companion/config.json)\n"
         "  --catalog FILE         extra action catalog JSON (all data/*_catalog.json are loaded automatically)\n"
@@ -473,7 +473,7 @@ int main(int argc, char** argv) {
             if (!pad.hEventPrefix.empty()) prefixes.emplace_back(pad.aircraft, pad.hEventPrefix);
         desktopService.setKeypads(std::move(prefixes));
     }
-    desktopService.configure(ctx.settings.desktop, ctx.settings.mcdu, ctx.settings.fcu);
+    desktopService.configure(ctx.settings.desktop, ctx.settings.mcdu, ctx.settings.fcu, ctx.settings.x52);
     desktopService.configureApi(ctx.settings.api);
     {   // the Discord status: one photo per aircraft type (data/discord_photos.json; the user's copy wins)
         const auto files = app::listDataFiles("discord_photos.json");
@@ -703,6 +703,7 @@ int main(int argc, char** argv) {
                 app::setPluginDataDirs(plugins.dataDirs());
             }
             if (desktopService.mcdu().applyRuntimePrefs(ctx.settings.mcdu)) ctx.dirty = true;
+            if (desktopService.x52().applyRuntimePrefs(ctx.settings.x52)) ctx.dirty = true;
             if (desktopService.api().takeConfig(ctx.settings.api)) ctx.save();  // a program was paired: its token must not be lost
             // The last line of defence for a program that runs all the time: leaking memory ends it, it never takes the machine down.
             static auto nextCheck = std::chrono::steady_clock::now();

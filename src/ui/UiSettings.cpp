@@ -88,6 +88,7 @@ Ui::SettingsDraft Ui::settingsFromSaved() const {
     d.disabledPlugins = s.disabledPlugins;
     std::sort(d.disabledPlugins.begin(), d.disabledPlugins.end());
     d.hiddenTabs = s.hiddenTabs;
+    d.allPanelTabs = s.allPanelTabs;
     d.discord = s.discord;
     std::sort(d.hiddenTabs.begin(), d.hiddenTabs.end());
     d.hiddenTabs.erase(std::unique(d.hiddenTabs.begin(), d.hiddenTabs.end()), d.hiddenTabs.end());
@@ -98,7 +99,8 @@ int Ui::settingsChanges() const {
     const SettingsDraft& a = settingsDraft_;
     const SettingsDraft& b = settingsBase_;
     int n = (std::fabs(a.uiScale - b.uiScale) > 1e-6) + (a.trayIcon != b.trayIcon) + (a.uiTheme != b.uiTheme) + (a.uiDensity != b.uiDensity) + (a.idleFps != b.idleFps) +
-            (a.themeFromProfile != b.themeFromProfile) + (a.host != b.host) + (a.port != b.port) + (a.autoConnect != b.autoConnect);
+            (a.themeFromProfile != b.themeFromProfile) + (a.host != b.host) + (a.port != b.port) + (a.autoConnect != b.autoConnect) +
+            (a.allPanelTabs != b.allPanelTabs);
     const desktop::DiscordConfig &da = a.discord, &db = b.discord;
     n += (da.enabled != db.enabled) + (da.aircraft != db.aircraft) + (da.altitude != db.altitude) + (da.speed != db.speed) +
          (da.landingRate != db.landingRate) + (da.callsign != db.callsign) + (da.timer != db.timer);
@@ -221,6 +223,12 @@ void Ui::drawSettingsTab() {
         }
         if (!d.hiddenTabs.empty() && ImGui::SmallButton("Show all")) d.hiddenTabs.clear();
         ImGui::PopID();
+        // the EFIS page: a panel's tab (and its live picture) only while the unit is plugged in, unless asked for all
+        fieldLabel("Show all EFIS tabs");
+        toggleSwitch("##all_panel_tabs", &d.allPanelTabs);
+        markChanged(d.allPanelTabs != b.allPanelTabs);
+        ImGui::SameLine();
+        ImGui::TextDisabled("Include devices that are not connected");
     }
 
     ImGui::SeparatorText("Connection");
@@ -232,7 +240,7 @@ void Ui::drawSettingsTab() {
     ImGui::SetNextItemWidth(fs * 9);
     if (ImGui::InputInt("##port", &d.port)) d.port = std::clamp(d.port, 0, 65535);
     markChanged(d.port != b.port);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("0: find the port");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("0: auto-detect");
     fieldLabel("Auto-connect");
     toggleSwitch("##auto_connect", &d.autoConnect);
     markChanged(d.autoConnect != b.autoConnect);
@@ -288,6 +296,7 @@ void Ui::drawSettingsTab() {
             s.autoConnect = d.autoConnect;
             s.disabledPlugins = d.disabledPlugins;
             s.hiddenTabs = d.hiddenTabs;
+            s.allPanelTabs = d.allPanelTabs;
             s.discord = d.discord;
             if (ctx_.desktop) ctx_.desktop->configureDiscord(s.discord);
             ctx_.bridge.setAutoConnect(s.autoConnect);

@@ -9,6 +9,8 @@ If the Log tab reports "permission denied":
 # evdev joystick nodes and Winwing hidraw nodes for the logged-in user
 SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="1", TAG+="uaccess"
 KERNEL=="hidraw*", ATTRS{idVendor}=="4098", TAG+="uaccess"
+# Saitek X52: MFD, clocks and LEDs (docs/X52.md)
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="06a3", ATTRS{idProduct}=="0255|075c|0762", TAG+="uaccess"
 ```
 
 then `sudo udevadm control --reload && sudo udevadm trigger` and re-plug the device.

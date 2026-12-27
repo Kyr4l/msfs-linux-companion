@@ -134,6 +134,11 @@ struct LevelLights {
 inline constexpr const char* kStallWarningCode = "(A:STALL WARNING, Bool) (A:SIM ON GROUND, Bool) ! and";
 inline constexpr const char* kStallWarningOld = "(A:STALL WARNING, Bool)";
 LevelLights defaultLevelLights();  // stall and overspeed warnings flash, strobes strobe, landing lights steady
+// The Saitek X52's LEDs, kept in levelLights under this key: the pattern of the first true condition plays on the i (and the stick's
+// hat), the other LEDs keep a steady level (DynamicLights::x52LevelFor).
+inline constexpr const char* kX52LightsKey = "x52";
+inline constexpr const char* kX52ApOffCode = "(A:AUTOPILOT MASTER, Bool) ! (A:SIM ON GROUND, Bool) ! and";
+LevelLights defaultX52LevelLights();
 
 struct Binding {
     std::string label;
@@ -202,7 +207,7 @@ enum class BindingsGroupBy { None, Device, InputType, Custom };
 struct Settings {
     int loadedVersion = kConfigVersion;  // schema version of the file this was read from
     std::string host = "127.0.0.1";
-    int port = 500;
+    int port = 0;  // 0: find the sim's port (under Proton MSFS cannot use 500 and picks a random one)
     bool autoConnect = true;
     bool guideAutodetect = true;  // guides: take the answer the simulator reports instead of asking
     double uiScale = 1.0;         // text and widget size, on top of the screen's own scale (Settings tab)
@@ -221,8 +226,10 @@ struct Settings {
     desktop::Config desktop;       // what the joysticks do while the simulator is not running
     desktop::GamepadConfig gamepad;  // the HOTAS as a virtual Xbox pad (Gamepad page)
     std::vector<std::string> hiddenTabs;  // pages left out of the sidebar, by name (Settings, Sidebar)
+    bool allPanelTabs = false;            // the EFIS page shows the MCDU, FCU and X52 tabs with no unit plugged in too
     desktop::McduConfig mcdu;      // the WINCTRL MCDU
     desktop::FcuConfig fcu;        // the WINCTRL FCU
+    desktop::X52Config x52;        // the Saitek X52's MFD and LEDs
     bool closeToTray = true;       // closing the window leaves the program running in the tray
     bool dynamicLights = true;     // the lights of bound buttons follow the simulator (Lights page, Dynamic)
     std::map<std::string, LevelLights> levelLights;  // by device: the dynamic light of every profile that has none of its own

@@ -73,8 +73,8 @@ and must contain an IPv4 block with a fixed port (the default file shipped by MS
 its "Dynamic IP4 port" entry and picks a random port on every launch (it does not record it
 anywhere Linux can read). The tool handles this: when the configured port refuses, it scans the
 loopback listeners owned by `wineserver`, sends the SimConnect Open handshake to each, and uses the
-one that answers (the status bar shows the detected port). Setting a fixed `<Port>` above 1024 in
-`SimConnect.xml` (e.g. 5500) and in the tool's settings skips the scan. The tool reconnects
+one that answers (the status bar shows the detected port). The default port setting is 0 (auto-detect), which scans
+straight away. Setting a fixed `<Port>` above 1024 in `SimConnect.xml` (e.g. 5500) and in the tool's settings skips the scan. The tool reconnects
 automatically whenever the sim is (re)started.
 
 ## Action kinds and the MobiFlight module

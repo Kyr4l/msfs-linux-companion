@@ -41,7 +41,9 @@ DynamicLights::~DynamicLights() {
     }
     for (const auto& d : levels) {
         auto it = levelRuns_.find(d.key);
-        if (it != levelRuns_.end() && it->second.live) winwing_.setLevel(d.key, d.device, d.family, d.index, it->second.saved);
+        if (it == levelRuns_.end() || !it->second.live) continue;
+        if (d.send) d.send(-1, false);
+        else winwing_.setLevel(d.key, d.device, d.family, d.index, it->second.saved);
     }
 }
 
@@ -126,16 +128,21 @@ void DynamicLights::levelStep(bool simReady, bool enabled, const std::map<std::s
     bool animating = false;
     for (const auto& d : devices) {
         LevelRun& r = levelRuns_[d.key];
-        const bool open = winwing_.isOpen(d.key);
+        const bool own = static_cast<bool>(d.send);  // the X52: no saved level to read, it keeps its own
+        const bool open = own ? (!d.isOpen || d.isOpen()) : winwing_.isOpen(d.key);
+        if (own && !open && r.live) d.send(-1, false);  // the X52 forgets the level: plugged in again, it shows the settings' one
         if (!open || !r.wasOpen) r = {};  // unplugged or new: it shows its own level again
         r.wasOpen = open;
         if (!open) continue;
         if (!(enabled && simReady)) {
             if (r.live) {  // its own level back: read again, it may have been saved meanwhile (Settings tab)
                 std::vector<uint8_t> bytes;
-                if (d.savedOffset && winwing_.readConfigBlock(d.key, d.savedDevice, d.savedFamily, d.savedOffset, 4, bytes) && bytes.size() == 4)
-                    r.saved = bytes[static_cast<size_t>(std::clamp(d.savedByte, 0, 3))];
-                winwing_.setLevel(d.key, d.device, d.family, d.index, r.saved);
+                if (own) d.send(-1, false);
+                else {
+                    if (d.savedOffset && winwing_.readConfigBlock(d.key, d.savedDevice, d.savedFamily, d.savedOffset, 4, bytes) && bytes.size() == 4)
+                        r.saved = bytes[static_cast<size_t>(std::clamp(d.savedByte, 0, 3))];
+                    winwing_.setLevel(d.key, d.device, d.family, d.index, r.saved);
+                }
                 LOG_INFO("Dynamic lights: %s back to its own level", d.key.c_str());
                 r.live = false;
                 r.sent = -1;
@@ -144,17 +151,22 @@ void DynamicLights::levelStep(bool simReady, bool enabled, const std::map<std::s
         }
         if (!r.live) {
             std::vector<uint8_t> bytes;
-            if (d.savedOffset && winwing_.readConfigBlock(d.key, d.savedDevice, d.savedFamily, d.savedOffset, 4, bytes) && bytes.size() == 4)
+            if (!own && d.savedOffset && winwing_.readConfigBlock(d.key, d.savedDevice, d.savedFamily, d.savedOffset, 4, bytes) && bytes.size() == 4)
                 r.saved = bytes[static_cast<size_t>(std::clamp(d.savedByte, 0, 3))];
             r.live = true;
             r.sent = -1;
             LOG_INFO("Dynamic lights: %s follows the simulator (level)", d.key.c_str());
         }
         std::string why;
-        const int v = levelFor(d.cfg, values, seconds, &why);
+        bool blink = false;  // the X52: its i dark
+        const int v = own ? x52LevelFor(d.cfg, values, seconds, blink, &why) : levelFor(d.cfg, values, seconds, &why);
         for (const auto& rule : d.cfg.rules)
             if (rule.on && rule.pattern != "steady" && why == rule.name) animating = true;
-        if (v != r.sent && winwing_.sendLevel(d.key, d.device, d.family, d.index, v)) r.sent = v;
+        if (own) {
+            if ((v != r.sent || blink != r.blink) && d.send(v, blink)) r.sent = v, r.blink = blink;
+        } else if (v != r.sent && winwing_.sendLevel(d.key, d.device, d.family, d.index, v)) {
+            r.sent = v;
+        }
         now[d.key] = {v, why};
     }
     std::lock_guard<std::mutex> lock(m_);

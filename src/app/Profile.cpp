@@ -424,6 +424,18 @@ LevelLights defaultLevelLights() {
     return l;
 }
 
+LevelLights defaultX52LevelLights() {
+    LevelLights l;
+    l.rules = {{true, "Stall warning", kStallWarningCode, "stall_airbus", 100},
+               {true, "Overspeed", "(A:OVERSPEED WARNING, Bool)", "warning_airbus", 100},
+               {true, "Master warning (A32NX)", "A32NX_MASTER_WARNING", "warning_airbus", 100},
+               {true, "Master warning (iniBuilds)", "INI_MASTER_WARNING_CAPT_TOP", "warning_airbus", 100},
+               {false, "Autopilot off (airborne)", kX52ApOffCode, "beacon", 100}};
+    l.otherwise = "steady";  // the buttons stay lit as usual
+    l.otherLevel = 100;
+    return l;
+}
+
 static json levelLightsJson(const std::map<std::string, LevelLights>& m) {
     json out = json::object();
     for (const auto& [dev, l] : m) {
@@ -601,6 +613,7 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
         }
         for (const auto& t : j.value("hidden_tabs", json::array()))
             if (t.is_string() && s.hiddenTabs.size() < 64) s.hiddenTabs.push_back(t.get<std::string>());
+        if (j.contains("all_panel_tabs") && j["all_panel_tabs"].is_boolean()) s.allPanelTabs = j["all_panel_tabs"].get<bool>();
         if (j.contains("gamepad") && j["gamepad"].is_object()) {
             const json& g = j["gamepad"];
             s.gamepad.enabled = g.value("enabled", false);
@@ -718,6 +731,45 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
             c.lightsPercent = std::clamp(f.value("lights_percent", c.lightsPercent), 0, 100);
             text("switch_button", c.switchButton);
             c.switchHold = f.value("switch_hold", c.switchHold);
+        }
+        if (const auto xit = j.find("x52"); xit != j.end() && xit->is_object()) {
+            const json& x = *xit;
+            desktop::X52Config& c = s.x52;
+            auto flag = [&x](const char* key, bool& out) {
+                if (const auto it = x.find(key); it != x.end() && it->is_boolean()) out = it->get<bool>();
+            };
+            auto text = [&x](const char* key, std::string& out) {
+                if (const auto it = x.find(key); it != x.end() && it->is_string()) out = it->get<std::string>();
+            };
+            auto percent = [&x](const char* key, int& out) {
+                if (const auto it = x.find(key); it != x.end() && it->is_number_integer()) out = std::clamp(it->get<int>(), 0, 100);
+            };
+            flag("enabled", c.enabled), flag("baro_inhg", c.baroInHg), flag("zulu_clock", c.zuluClock);
+            text("fuel_unit", c.fuelUnit), text("vfr_squawk", c.vfrSquawk);
+            if (c.fuelUnit != "gal" && c.fuelUnit != "l" && c.fuelUnit != "kg" && c.fuelUnit != "lb") c.fuelUnit = "gal";
+            percent("mfd_percent", c.mfdPercent), percent("led_percent", c.ledPercent);
+            if (const auto it = x.find("pages_off"); it != x.end() && it->is_array()) {
+                c.pagesOff.clear();
+                for (const auto& v : *it)
+                    if (v.is_string() && c.pagesOff.size() < 32) c.pagesOff.push_back(v.get<std::string>());
+            }
+            if (const auto it = x.find("led_colors"); it != x.end() && it->is_object()) {
+                c.ledColors.clear();
+                for (const auto& [id, color] : it->items())
+                    if (color.is_string() && c.ledColors.size() < 32) c.ledColors.emplace_back(id, color.get<std::string>());
+            }
+            if (const auto it = x.find("led_rules"); it != x.end() && it->is_array()) {
+                c.ledRules.clear();
+                for (const auto& r : *it) {
+                    if (!r.is_object() || c.ledRules.size() >= 32) continue;
+                    desktop::X52Config::LedRule rule;
+                    auto field = [&r](const char* key, std::string& out) {
+                        if (const auto f = r.find(key); f != r.end() && f->is_string()) out = f->get<std::string>();
+                    };
+                    field("led", rule.led), field("code", rule.code), field("on", rule.on), field("off", rule.off);
+                    if (!rule.led.empty()) c.ledRules.push_back(std::move(rule));
+                }
+            }
         }
         if (j.contains("mcdu") && j["mcdu"].is_object()) {
             const json& m = j["mcdu"];
@@ -928,6 +980,7 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
         j["desktop"] = json{{"enabled", s.desktop.enabled}, {"imported_from", s.desktop.importedFrom}, {"bindings", bindingsJ}};
     }
     if (!s.hiddenTabs.empty()) j["hidden_tabs"] = s.hiddenTabs;
+    if (s.allPanelTabs) j["all_panel_tabs"] = true;
     if (!s.gamepad.isDefault()) {
         json profiles = json::array();
         for (const auto& gp : s.gamepad.profiles) {
@@ -952,6 +1005,16 @@ bool saveSettings(const std::string& path, const Settings& s, std::string& err) 
                         {"auto_backlight", c.autoBacklight}, {"auto_screen", c.autoScreen}, {"auto_lights", c.autoLights},
                         {"backlight_percent", c.backlightPercent}, {"screen_percent", c.screenPercent}, {"lights_percent", c.lightsPercent},
                         {"switch_button", c.switchButton}, {"switch_hold", c.switchHold}};
+    }
+    if (!s.x52.isDefault()) {
+        const desktop::X52Config& c = s.x52;
+        json colors = json::object();
+        for (const auto& [id, color] : c.ledColors) colors[id] = color;
+        json rules = json::array();
+        for (const auto& r : c.ledRules) rules.push_back(json{{"led", r.led}, {"code", r.code}, {"on", r.on}, {"off", r.off}});
+        j["x52"] = json{{"enabled", c.enabled}, {"pages_off", c.pagesOff}, {"fuel_unit", c.fuelUnit}, {"baro_inhg", c.baroInHg},
+                        {"zulu_clock", c.zuluClock}, {"vfr_squawk", c.vfrSquawk}, {"mfd_percent", c.mfdPercent}, {"led_percent", c.ledPercent},
+                        {"led_colors", std::move(colors)}, {"led_rules", std::move(rules)}};
     }
     if (!s.mcdu.isDefault()) {
         auto shortcutList = [](const std::vector<desktop::Shortcut>& list) {

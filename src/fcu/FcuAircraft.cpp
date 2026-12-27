@@ -185,7 +185,7 @@ constexpr const char* kStd[] = {
     "(A:AUTOPILOT APPROACH HOLD, bool)", "(A:AUTOPILOT FLIGHT LEVEL CHANGE, bool)",
 };
 std::string digits(double v, int width) {
-    char buf[16];
+    char buf[24];  // a long has up to 19 digits
     std::snprintf(buf, sizeof buf, "%0*ld", width, std::lround(std::max(0.0, v)));
     return buf;
 }

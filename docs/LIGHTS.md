@@ -30,6 +30,8 @@ states, every other LED keeps its saved colour. When the simulator stops, the de
 swatch shows it on the device for a moment (while the lights do not run). While they run, the Colours tab edits and saves but
 shows no live preview.
 
+The Saitek X52 is listed while it is connected, with the same conditions; its patterns play on the i LED (see X52.md).
+
 A device with a brightness only (the Fighter Stick's backlight) has its own **Dynamic** tab: conditions checked from the top,
 each with a variable, a pattern (Steady, Breathing, Strobe single or double, Beacon, Fast flash, and the Airbus alerts' rhythms:
 Stall, "STALL STALL" then the cricket every 2.75 s, and Master warning, the continuous repetitive chime at 4 strikes a second) and
@@ -128,4 +130,4 @@ colour report (0xF0) may carry only functions 258 (set colours) and 259 (apply),
 | URSA MINOR Combat Throttle Metal.EX (4098:b970) | 3 states of 12 LEDs at 0x210 (start-up: the first seconds after plug-in) / 0x240 (normal) / 0x270 (game) of controller 0x40/0xb9; colours can be saved. The LEDs, from SimAppPro2's definition of this throttle: key backlight, panel labels, B8 to B1, mode selected, mode others. Live: overall brightness (light 3 of the base). Settings: three inputs set to key, axis or both (which controls they are is not known yet) |
 | URSA MINOR Fighter Flight Stick R (4098:bc2a) | from SimAppPro2's definition: backlight on the J5 base (controller 0x20/0xbb), light 0, stored in byte 0 of word 0xEC (0..255); breathing light in byte 0 of word 0xF8 (0 = on). The page reads both and sets the backlight live |
 | WINCTRL MCDU | 3 brightness levels and 9 lamps, set live by the companion (see MCDU.md) |
-| Saitek X52 Pro | not yet: 11 LEDs that are red, amber or green, set over USB as libx52 does |
+| Saitek X52 / X52 Pro | All models: LEDs on/off (brightness on the Pro); condition patterns play on the i and hat LEDs (see X52.md). X52 Pro: colour per button (not tested) |

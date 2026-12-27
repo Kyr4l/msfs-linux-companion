@@ -17,6 +17,7 @@
 #include "desktop/Uinput.hpp"
 #include "fcu/FcuService.hpp"
 #include "mcdu/McduService.hpp"
+#include "x52/X52Service.hpp"
 
 namespace lr::sim { class SimBridge; }
 namespace lr::app { class Engine; }
@@ -42,7 +43,7 @@ public:
     void setFcuInput(std::function<void(fcu::Button, bool)> fn) { fcuInput_ = std::move(fn); }
     // Which aircraft's MCDU keys are known: aircraft id and the prefix of its H events (data/*_keypads.json).
     void setKeypads(std::vector<std::pair<std::string, std::string>> prefixes);
-    void configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu);
+    void configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu, const X52Config& x52);
     void configureApi(const api::ApiConfig& cfg) { api_.configure(cfg); }
     void configureDiscord(const DiscordConfig& cfg) { discord_.configure(cfg); }
     // The Gamepad mode: on or off, and the profile it runs (the Gamepad page's unsaved edits while it is open).
@@ -57,6 +58,7 @@ public:
     ServiceStatus status() const;
     mcdu::McduService& mcdu() { return mcdu_; }
     fcu::FcuService& fcu() { return fcu_; }
+    x52::X52Service& x52() { return x52_; }
     api::GameApi& api() { return api_; }
     DiscordPresence& discord() { return discord_; }
 
@@ -75,12 +77,15 @@ private:
     mcdu::McduService mcdu_;
     api::GameApi api_;  // after mcdu_: gone before it (stop() stops the MCDU's thread first)
     fcu::FcuService fcu_;  // after mcdu_: its hooks press the MCDU's keys (stop() stops the FCU first)
+    x52::X52Service x52_;  // the Saitek X52's MFD
+    std::atomic<bool> mcduWaypoints_{false}, x52Waypoints_{false};  // who wants the GPS's waypoint names
+    void wantWaypoints();
     DiscordPresence discord_{bridge_};  // the Discord status while MSFS runs
     std::atomic<int> mcduRoom_{-1};  // the room light the MCDU reads, for the FCU's automatic brightness (-1: no unit)
     std::atomic<bool> mcduAsleep_{false};
 
     mutable std::mutex m_;
-    bool enabled_ = false, gamepadEnabled_ = false;
+    bool enabled_ = false, gamepadEnabled_ = false, x52Enabled_ = false;
     std::vector<std::pair<std::string, std::string>> prefixes_;
     bool simUp_ = false, processRunning_ = false, stopped_ = false;
     std::string iniCheckedFor_;  // the aircraft whose L: variables were looked at for the iniBuilds MCDU keys

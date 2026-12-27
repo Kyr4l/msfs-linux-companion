@@ -265,6 +265,35 @@ struct FcuConfig {
     }
 };
 
+// The Saitek X52 / X52 Pro (x52/X52Service.hpp): the pages of its MFD, its clock and its LEDs.
+struct X52Config {
+    bool enabled = true;  // drive the MFD of a plugged-in unit
+    // pages turned off, by id ("ap", "fpln", "radios", "xpdr", "baro", "fuel", "lights", "pc"); the rest are shown in that order
+    std::vector<std::string> pagesOff;
+    std::string fuelUnit = "gal";  // "gal", "l", "kg", "lb": changed on the FUEL page too
+    bool baroInHg = false;         // BARO in inHg instead of hPa: changed on the BARO page too
+    bool zuluClock = true;         // the unit's clock 2 shows UTC (START/STOP and RESET switch the clocks)
+    std::string vfrSquawk = "7000";  // the XPDR page's VFR line (four digits 0..7)
+    int mfdPercent = 100, ledPercent = 100;  // the LEDs' level when the dynamic lights do not draw them (Lights: conditions, "x52")
+    // The LEDs. Only the Pro sets them one by one: by led id (x52::proLeds()), "off" / "red" / "amber" / "green"; missing ones are left
+    // as the unit has them. In flight a LED can follow the sim instead: by led id, the calculator code whose value lights it (above 0.5)
+    // and the colours for lit and unlit.
+    std::vector<std::pair<std::string, std::string>> ledColors;
+    struct LedRule {
+        std::string led, code, on = "green", off = "red";
+        bool operator==(const LedRule&) const = default;
+    };
+    std::vector<LedRule> ledRules;
+    bool operator==(const X52Config&) const = default;
+    bool isDefault() const { return *this == X52Config{}; }
+    bool pageOn(const std::string& id) const { return std::find(pagesOff.begin(), pagesOff.end(), id) == pagesOff.end(); }
+    std::string ledColor(const std::string& id) const {
+        for (const auto& [l, c] : ledColors)
+            if (l == id) return c;
+        return {};
+    }
+};
+
 // The Discord status while MSFS runs (Settings, Discord): what it shows. Sent to the Discord client on this computer (its local socket).
 enum class DiscordTimer { Flight, Left, Off };  // time since the start of the flight, time left to the destination (the GPS's estimate), none
 struct DiscordConfig {

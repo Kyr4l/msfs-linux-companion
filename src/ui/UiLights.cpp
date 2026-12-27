@@ -20,6 +20,7 @@
 #include <set>
 
 #include "app/Paths.hpp"
+#include "desktop/DesktopService.hpp"
 
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -173,7 +174,9 @@ void Ui::drawLightsTab() {
         }
         ctx_.winwing.setWritableWords(std::move(words));
     }
-    if (lightDevices_.empty()) {
+    // the Saitek X52 has no light file: its dynamic lights are listed here while one is plugged in
+    const bool x52There = ctx_.desktop && ctx_.desktop->x52().status().deviceOpen;
+    if (lightDevices_.empty() && !x52There) {
         ImGui::TextDisabled("No light files");
         return;
     }
@@ -231,28 +234,42 @@ void Ui::drawLightsTab() {
         const bool away = k == lightRestartKey_ && (lightRestarting_.valid() || now < lightWaitUntil_);
         if (here || away) shown.push_back(i);
     }
-    if (shown.empty()) {
+    if (shown.empty() && !x52There) {
         if (emptyState("No WINCTRL devices", "Rescan")) ctx_.winwing.rescan();
         return;
     }
-    if (std::find(shown.begin(), shown.end(), lightDevice_) == shown.end()) {
+    if (!x52There) lightX52_ = false;
+    if (shown.empty()) lightX52_ = true;
+    if (!shown.empty() && std::find(shown.begin(), shown.end(), lightDevice_) == shown.end()) {
         lightDevice_ = shown.front();
         lightSelected_ = 0;
     }
-    if (shown.size() > 1) {
+    const std::string x52Name = x52There ? std::string("Saitek ") + x52::productLabel(ctx_.desktop->x52().status().productId) : "";
+    if (shown.size() + (x52There ? 1 : 0) > 1) {
         std::vector<const char*> names;
         int pick = 0;
         for (size_t n = 0; n < shown.size(); ++n) {
             names.push_back(lightDevices_[shown[n]].name.c_str());
-            if (shown[n] == lightDevice_) pick = static_cast<int>(n);
+            if (!lightX52_ && shown[n] == lightDevice_) pick = static_cast<int>(n);
+        }
+        if (x52There) {
+            if (lightX52_) pick = static_cast<int>(names.size());
+            names.push_back(x52Name.c_str());
         }
         if (segmented("light_device", names.data(), names.size(), pick)) {
-            lightDevice_ = shown[static_cast<size_t>(pick)];
+            lightX52_ = x52There && static_cast<size_t>(pick) == shown.size();
+            if (!lightX52_) lightDevice_ = shown[static_cast<size_t>(pick)];
             lightSelected_ = 0;
         }
     } else {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(lightDevices_[lightDevice_].name.c_str());
+        ImGui::TextUnformatted(lightX52_ ? x52Name.c_str() : lightDevices_[lightDevice_].name.c_str());
+    }
+    if (lightX52_) {  // the X52: its dynamic lights (brightness and colours are on EFIS, X52)
+        ImGui::SeparatorText("Dynamic lights");
+        ImGui::TextDisabled("Patterns play on the i and hat LEDs. LED settings: EFIS > X52.");
+        drawLightsLevel(nullptr, kX52LightsKey);
+        return;
     }
     const LightDevice& dev = lightDevices_[lightDevice_];
     const std::string key = deviceKey(dev);
@@ -338,7 +355,7 @@ void Ui::drawLightsTab() {
             tabRow("level_tabs", {"Settings", "Dynamic"}, lightTab_);
             ImGui::Spacing();
             if (lightTab_ == 1) {
-                drawLightsLevel(dev, key);
+                drawLightsLevel(&dev, key);
                 return;
             }
         }
@@ -1325,15 +1342,18 @@ const LevelLightRule kLevelPresets[] = {
 }  // namespace
 
 // The stick's light: conditions checked from the top, each with a pattern and a level; for every profile, or one profile.
-void Ui::drawLightsLevel(const LightDevice& dev, const std::string& key) {
+void Ui::drawLightsLevel(const LightDevice* dev, const std::string& key) {
     Profile& prof = ctx_.settings.ensureActive();
+    const bool x52 = key == kX52LightsKey;
+    // the X52's LEDs are on or off (06a3:0255); levels on the Pro (libx52)
+    const bool onOff = x52 && !(ctx_.desktop && ctx_.desktop->x52().status().deviceOpen && x52::isPro(ctx_.desktop->x52().status().productId));
     const float fs = ImGui::GetFontSize();
     const std::string editKey = key + "|" + prof.name;
     if (lightLevelKey_ != editKey || !lightLevelDirty_) {  // load what is in use
         auto own = prof.levelLights.find(key);
         auto all = ctx_.settings.levelLights.find(key);
         lightLevelScope_ = own != prof.levelLights.end() ? 1 : 0;
-        lightLevelEdit_ = own != prof.levelLights.end() ? own->second : all != ctx_.settings.levelLights.end() ? all->second : defaultLevelLights();
+        lightLevelEdit_ = own != prof.levelLights.end() ? own->second : all != ctx_.settings.levelLights.end() ? all->second : x52 ? defaultX52LevelLights() : defaultLevelLights();
         lightLevelKey_ = editKey;
         lightLevelDirty_ = false;
     }
@@ -1361,9 +1381,9 @@ void Ui::drawLightsLevel(const LightDevice& dev, const std::string& key) {
     fieldLabel("Applies to");
     if (segmented("scope", {"All profiles", "This profile"}, lightLevelScope_)) lightLevelDirty_ = true;
     // the stick's own breathing light animates the same light: say so when it is on
-    if (lightsRead_ && lightsRead_->key == key)
-        for (size_t i = 0; i < dev.settings.size() && i < lightsRead_->settings.size(); ++i)
-            if (dev.settings[i].kind == "off_on" && dev.settings[i].name.find("reath") != std::string::npos && lightsRead_->settings[i] == 0) {
+    if (dev && lightsRead_ && lightsRead_->key == key)
+        for (size_t i = 0; i < dev->settings.size() && i < lightsRead_->settings.size(); ++i)
+            if (dev->settings[i].kind == "off_on" && dev->settings[i].name.find("reath") != std::string::npos && lightsRead_->settings[i] == 0) {
                 ImGui::SameLine(0, fs * 1.5f);
                 ImGui::TextColored(kYellow, "Breathing light is on: it can hide the patterns (Settings tab)");
             }
@@ -1402,8 +1422,17 @@ void Ui::drawLightsLevel(const LightDevice& dev, const std::string& key) {
                 r.pattern = kPatternIds[pat];
                 lightLevelDirty_ = true;
             }
+            if (x52 && ImGui::IsItemHovered()) ImGui::SetTooltip("Plays on the i and hat LEDs");
             ImGui::TableNextColumn();
-            if (percentField("level", &r.level, fs * 6)) lightLevelDirty_ = true;
+            if (onOff) {
+                bool lit = r.level > 0;
+                if (ImGui::Checkbox("On##level", &lit)) {
+                    r.level = lit ? 100 : 0;
+                    lightLevelDirty_ = true;
+                }
+            } else if (percentField("level", &r.level, fs * 6)) {
+                lightLevelDirty_ = true;
+            }
             ImGui::TableNextColumn();
             if (ImGui::ArrowButton("##up", ImGuiDir_Up)) move = static_cast<int>(i), dir = -1;
             ImGui::SameLine(0, 2);
@@ -1436,6 +1465,10 @@ void Ui::drawLightsLevel(const LightDevice& dev, const std::string& key) {
                 l.rules.push_back(pr);
                 lightLevelDirty_ = true;
             }
+        if (x52 && ImGui::Selectable("Autopilot off (airborne)")) {
+            l.rules.push_back({true, "Autopilot off (airborne)", kX52ApOffCode, "beacon", 100});
+            lightLevelDirty_ = true;
+        }
         ImGui::EndPopup();
     }
 
@@ -1443,39 +1476,45 @@ void Ui::drawLightsLevel(const LightDevice& dev, const std::string& key) {
     ImGui::SeparatorText("Otherwise");
     fieldLabel("Light");
     if (segmented("otherwise", {{"off", "Off"}, {"steady", "Steady"}}, l.otherwise)) lightLevelDirty_ = true;
-    if (l.otherwise == "steady") {
+    if (l.otherwise == "steady" && !onOff) {
         ImGui::SameLine();
         if (percentField("other", &l.otherLevel, fs * 10)) lightLevelDirty_ = true;
     }
-    fieldLabel("Follow panel lights");
-    if (toggleSwitch("##follow_panel", &l.followPanel)) lightLevelDirty_ = true;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("While the panel lights are on, every level follows their brightness; alerts (fast flash, stall, master warning) stay at full brightness");
-    if (l.followPanel) {
-        ImGui::SameLine(0, fs * 1.5f);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("Lowest");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(fs * 6.5f);
-        if (ImGui::InputInt("##lowest", &l.lowest, 5, 10)) {
-            l.lowest = std::clamp(l.lowest, 0, 100);
-            lightLevelDirty_ = true;
+    if (!onOff) {
+        fieldLabel("Follow panel lights");
+        if (toggleSwitch("##follow_panel", &l.followPanel)) lightLevelDirty_ = true;
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip(x52 ? "Dim the LEDs with the panel lights"
+                                  : "While the panel lights are on, every level follows their brightness; alerts (fast flash, stall, master warning) stay at full brightness");
+        if (l.followPanel) {
+            ImGui::SameLine(0, fs * 1.5f);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextDisabled("Lowest");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(fs * 6.5f);
+            if (ImGui::InputInt("##lowest", &l.lowest, 5, 10)) {
+                l.lowest = std::clamp(l.lowest, 0, 100);
+                lightLevelDirty_ = true;
+            }
+            ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
+            ImGui::TextUnformatted("%");
         }
-        ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
-        ImGui::TextUnformatted("%");
     }
 
     // strobes as real anticollision lights: 40 to 100 flashes a minute
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Strobe rate");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(fs * 6.5f);
-    if (ImGui::InputInt("##strobe_rate", &l.strobeRate, 5, 10)) {
-        l.strobeRate = std::clamp(l.strobeRate, 40, 100);
-        lightLevelDirty_ = true;
+    {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Strobe rate");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(fs * 6.5f);
+        if (ImGui::InputInt("##strobe_rate", &l.strobeRate, 5, 10)) {
+            l.strobeRate = std::clamp(l.strobeRate, 40, 100);
+            lightLevelDirty_ = true;
+        }
+        ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
+        ImGui::TextUnformatted("/min");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("40 to 100 flashes a minute, as anticollision lights (14 CFR 25.1401)");
     }
-    ImGui::SameLine(0, ImGui::GetStyle().ItemInnerSpacing.x);
-    ImGui::TextUnformatted("/min");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("40 to 100 flashes a minute, as anticollision lights (14 CFR 25.1401)");
 
     // Save: into the settings (every profile) or this profile; Discard: back to what is in use
     ImGui::Spacing();

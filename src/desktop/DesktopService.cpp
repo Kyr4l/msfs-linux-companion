@@ -50,7 +50,10 @@ DesktopService::DesktopService(sim::SimBridge& bridge, app::Engine& engine, hapt
           },
           [this](const std::vector<std::string>& codes) { bridge_.watchLVars(codes, "mcdu-avionics"); },
           [this](const std::string& code) { return bridge_.lvarValue(code); },
-          [this](bool on) { bridge_.setWaypointsWanted(on); },
+          [this](bool on) {
+              mcduWaypoints_ = on;
+              wantWaypoints();
+          },
           [this] { return bridge_.waypoints(); },
           [this](const std::string& owner, const std::optional<fcu::AppView>& view) { fcu_.setApp(owner, view); }}),
       fcu_(fcu::FcuService::Hooks{
@@ -67,13 +70,32 @@ DesktopService::DesktopService(sim::SimBridge& bridge, app::Engine& engine, hapt
           [this](fcu::Button b, bool pressed) {
               if (fcuInput_) fcuInput_(b, pressed);
           },
-          [this](fcu::Button b) { mcdu_.fcuPress(b); }}) {
+          [this](fcu::Button b) { mcdu_.fcuPress(b); }}),
+      x52_(x52::X52Service::Hooks{
+          [this](const std::string& code) {
+              app::Action a;
+              a.kind = app::ActionKind::CalcCode;
+              a.name = code;
+              simEngine_.fire({a}, "X52");
+          },
+          [this](const std::vector<std::string>& codes) { bridge_.watchLVars(codes, "x52"); },
+          [this](const std::string& code) { return bridge_.lvarValue(code); },
+          [this](bool on) {
+              x52Waypoints_ = on;
+              wantWaypoints();
+          },
+          [this] { return bridge_.waypoints(); }}) {
     mcdu_.setApi(&api_);
-    bridge_.setOnLVarChange([this] { fcu_.simValuesChanged(); });
+    bridge_.setOnLVarChange([this] {
+        fcu_.simValuesChanged();
+        x52_.simValuesChanged();
+    });
     api_.setOnChange([this] { mcdu_.notifyApi(); });
 }
 
 DesktopService::~DesktopService() { stop(); }
+
+void DesktopService::wantWaypoints() { bridge_.setWaypointsWanted(mcduWaypoints_.load() || x52Waypoints_.load()); }
 
 void DesktopService::stop() {
     {
@@ -83,6 +105,7 @@ void DesktopService::stop() {
     }
     discord_.stop();  // clears the Discord status
     bridge_.setOnLVarChange({});
+    x52_.stop();
     fcu_.stop();
     mcdu_.stop();
     api_.setOnChange(nullptr);
@@ -99,12 +122,14 @@ void DesktopService::setKeypads(std::vector<std::pair<std::string, std::string>>
     prefixes_ = std::move(prefixes);
 }
 
-void DesktopService::configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu) {
+void DesktopService::configure(const Config& cfg, const McduConfig& mcdu, const FcuConfig& fcu, const X52Config& x52) {
     engine_.setBindings(cfg.bindings);
     mcdu_.configure(mcdu);
     fcu_.configure(fcu);
+    x52_.configure(x52);
     std::lock_guard<std::mutex> lock(m_);
     enabled_ = cfg.enabled;
+    x52Enabled_ = x52.enabled;
     nextPoll_ = Clock::time_point{};  // a switch takes effect now, not in a second
 }
 
@@ -220,6 +245,15 @@ void DesktopService::poll() {
     fcu_.setSim(fsim);
     const auto fcuUnit = winwing_.fcuDevice();
     fcu_.setDevice(fcuUnit.first, fcuUnit.second);
+
+    // the X52: found in sysfs (a few small files a second), its MFD follows the same aircraft as the FCU
+    bool x52On;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        x52On = x52Enabled_;
+    }
+    x52_.setSim(fsim);
+    x52_.setUnit(x52On ? x52::findUnit() : std::nullopt);
 
     // The virtual keyboard of the MCDU's pages: there before the first key (a new device takes the desktop a moment to notice), gone while
     // the aircraft has the unit (back while the switch key gives the desktop pages the unit in flight).

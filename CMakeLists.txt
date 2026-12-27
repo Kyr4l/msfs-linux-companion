@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kyr4l
 cmake_minimum_required(VERSION 3.20)
-project(msfs-linux-companion VERSION 0.9.40 LANGUAGES CXX)
+project(msfs-linux-companion VERSION 0.9.41 LANGUAGES CXX)
 # Version MAJOR.MINOR.FEATURE (MINOR up to 99, FEATURE one digit), plus a letter for a release with fixes only:
 # 0.9.0 -> fixes 0.9.0a, 0.9.0b -> next feature 0.9.1 (letter cleared). CMake's VERSION takes no letter, so it is here.
-set(COMPANION_VERSION_FIX "b")
+set(COMPANION_VERSION_FIX "")
 set(COMPANION_VERSION "${PROJECT_VERSION}${COMPANION_VERSION_FIX}")
 
 set(CMAKE_CXX_STANDARD 20)
@@ -92,6 +92,7 @@ add_executable(msfs-linux-companion
   src/ui/UiDesktop.cpp
   src/ui/UiMcdu.cpp
   src/ui/UiPanels.cpp
+  src/ui/UiX52.cpp
   src/ui/UiFcuMapping.cpp
   src/ui/UiLights.cpp
   src/ui/UiGamepad.cpp
@@ -126,6 +127,9 @@ add_executable(msfs-linux-companion
   src/fcu/FcuProtocol.cpp
   src/fcu/FcuAircraft.cpp
   src/fcu/FcuService.cpp
+  src/x52/X52Protocol.cpp
+  src/x52/X52Pages.cpp
+  src/x52/X52Service.cpp
   src/mcdu/Metar.cpp
   src/mcdu/WeatherClient.cpp
   src/util/Http.cpp
@@ -223,6 +227,10 @@ if(COMPANION_BUILD_TESTS)
   target_include_directories(fcu_protocol PRIVATE src)
   target_link_libraries(fcu_protocol PRIVATE Threads::Threads)
   add_test(NAME fcu_protocol COMMAND fcu_protocol)
+  # the Saitek X52: its vendor requests, the mini stick, finding a unit in a fake sysfs, the MFD's pages (no hardware)
+  add_executable(x52 tests/x52.cpp src/x52/X52Protocol.cpp src/x52/X52Pages.cpp src/fcu/FcuAircraft.cpp src/fcu/FcuProtocol.cpp)
+  target_include_directories(x52 PRIVATE src)
+  add_test(NAME x52 COMMAND x52)
   # the desktop FCU's sources: ping (on this machine only), voice level, sound outputs (no microphone, no sound server)
   add_executable(fcu_desktop tests/fcu_desktop.cpp src/desktop/Pinger.cpp src/desktop/VoiceLevel.cpp src/desktop/AudioControl.cpp)
   target_include_directories(fcu_desktop PRIVATE src third_party)

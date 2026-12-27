@@ -16,6 +16,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "app/DynamicLights.hpp"
 #include "app/Profile.hpp"
 
 namespace fs = std::filesystem;
@@ -326,6 +327,76 @@ int main(int argc, char** argv) {
         std::ifstream in(f);
         const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         CHECK(text.find("fcu_readings") == std::string::npos);
+    }
+    {  // the X52's LEDs: the first true condition's pattern plays on the i, the other LEDs keep a steady level
+        LevelLights l = defaultX52LevelLights();
+        const std::string panel = DynamicLights::kPanelLights, on = DynamicLights::kPanelOn;
+        bool dark = true;
+        CHECK(DynamicLights::x52LevelFor(l, {}, 0.0, dark) == 255 && !dark);
+        CHECK(DynamicLights::x52LevelFor(l, {{on, 1}, {panel, 40}}, 0.0, dark) == 102 && !dark);
+        // the master warning chime (a strike every 0.25 s): the i lit on the strike, dark before the next; the level stays
+        CHECK(DynamicLights::x52LevelFor(l, {{"A32NX_MASTER_WARNING", 1}, {on, 1}, {panel, 40}}, 0.0, dark) == 102 && !dark);
+        CHECK(DynamicLights::x52LevelFor(l, {{"A32NX_MASTER_WARNING", 1}, {on, 1}, {panel, 40}}, 0.24, dark) == 102 && dark);
+        // the stall: STALL, a dark gap, STALL, then the cricket (on 0.06 s, at 15 % 0.06 s: dark)
+        CHECK(DynamicLights::x52LevelFor(l, {{kStallWarningCode, 1}}, 0.0, dark) == 255 && !dark);
+        CHECK(DynamicLights::x52LevelFor(l, {{kStallWarningCode, 1}}, 0.5, dark) == 255 && dark);
+        CHECK(DynamicLights::x52LevelFor(l, {{kStallWarningCode, 1}}, 1.40, dark) == 255 && !dark);
+        CHECK(DynamicLights::x52LevelFor(l, {{kStallWarningCode, 1}}, 1.46, dark) == 255 && dark);
+        std::string why;
+        CHECK(DynamicLights::x52LevelFor(l, {{kX52ApOffCode, 1}}, 0.0, dark, &why) == 255 && !dark && why == "Otherwise");  // off by default
+        l.rules.back().on = true;
+        CHECK(DynamicLights::x52LevelFor(l, {{kX52ApOffCode, 1}}, 1.0, dark, &why) == 255 && dark && why == "Autopilot off (airborne)");  // beacon
+        l.rules.push_back({true, "Night", "(A:LIGHT PANEL, Bool)", "steady", 30});  // a steady condition: a level, the i lit
+        CHECK(DynamicLights::x52LevelFor(l, {{"(A:LIGHT PANEL, Bool)", 1}}, 0.5, dark) == 77 && !dark);
+        l.rules.insert(l.rules.begin(), {true, "Gear", "(A:GEAR HANDLE POSITION, Bool)", "steady", 100});  // the first true one decides
+        CHECK(DynamicLights::x52LevelFor(l, {{"(A:GEAR HANDLE POSITION, Bool)", 1}, {kX52ApOffCode, 1}}, 1.0, dark) == 255 && !dark);
+    }
+    {  // the X52: pages, units, clock, LEDs and their sim rules read back the same; a bad unit or level is mended
+        std::string err;
+        const fs::path f = tmp / "x52.json";
+        Settings s;
+        CHECK(s.x52.isDefault());
+        s.x52.pagesOff = {"lights", "pc"};
+        s.x52.fuelUnit = "kg";
+        s.x52.baroInHg = true;
+        s.x52.zuluClock = false;
+        s.x52.vfrSquawk = "1200";
+        s.x52.mfdPercent = 40;
+        s.x52.ledPercent = 70;
+        s.x52.ledColors = {{"a", "amber"}, {"fire", "red"}};  // sorted, as the file keeps them
+        s.x52.ledRules = {{"d", "(A:GEAR HANDLE POSITION, Bool)", "green", "off"}};
+        CHECK(saveSettings(f.string(), s, err));
+        Settings t;
+        CHECK(loadSettings(f.string(), t, err));
+        CHECK(t.x52 == s.x52);
+        CHECK(!t.allPanelTabs);
+        {
+            Settings a;
+            a.allPanelTabs = true;
+            CHECK(saveSettings(f.string(), a, err));
+            Settings b;
+            CHECK(loadSettings(f.string(), b, err) && b.allPanelTabs);
+        }
+        // its dynamic lights are kept with the stick's (levelLights)
+        Settings w;
+        w.levelLights[kX52LightsKey] = defaultX52LevelLights();
+        CHECK(saveSettings(f.string(), w, err));
+        Settings v;
+        CHECK(loadSettings(f.string(), v, err));
+        CHECK(v.levelLights[kX52LightsKey] == defaultX52LevelLights() && v.levelLights[kX52LightsKey].rules.front().pattern == "stall_airbus");
+        CHECK(saveSettings(f.string(), s, err));
+        {
+            std::ofstream out(f);
+            out << R"({"version": 5, "x52": {"fuel_unit": "barrels", "mfd_percent": 250, "enabled": "yes"}})";
+        }
+        Settings u;
+        CHECK(loadSettings(f.string(), u, err));
+        CHECK(u.x52.fuelUnit == "gal" && u.x52.mfdPercent == 100 && u.x52.enabled);
+        Settings none;
+        CHECK(saveSettings(f.string(), none, err));
+        std::ifstream in(f);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        CHECK(text.find("\"x52\"") == std::string::npos);  // nothing written while it is all default
     }
     {  // the desktop FCU's choices: ping host, sound outputs, voice level read back the same; the level kept in range
         std::string err;
