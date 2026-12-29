@@ -265,6 +265,11 @@ void InputManager::refreshSnapshot(Device& d) {
 void InputManager::closeDevice(size_t idx) {
     Device& d = devices_[idx];
     LOG_INFO("Joystick removed: %s", d.snap.name.c_str());
+    if (onDevice_) {  // not while an identical device (the same key) is still open
+        bool twin = false;
+        for (size_t i = 0; i < devices_.size(); ++i) twin |= i != idx && devices_[i].snap.key == d.snap.key;
+        if (!twin) onDevice_(d.snap.key, false);
+    }
     // Whatever was held when the cable came out is released now: a binding that repeats while held would otherwise go on forever, and a gate
     // button closed at that moment would still count as closed when the device comes back.
     if (onEvent_) {
@@ -341,7 +346,8 @@ void InputManager::scanDevices() {
     }
     closedir(dir);
     std::sort(paths.begin(), paths.end());
-    for (const auto& p : paths) openDevice(p);
+    const size_t before = devices_.size();
+    for (const auto& p : paths) openDevice(p);  // a device opened now is added at the end
     // Forget failures for paths that no longer exist so a re-plug is retried.
     failedPaths_.erase(std::remove_if(failedPaths_.begin(), failedPaths_.end(),
                                       [&](const std::string& p) { return std::find(paths.begin(), paths.end(), p) == paths.end(); }),
@@ -354,6 +360,9 @@ void InputManager::scanDevices() {
             snapshots_.push_back(d.snap);
         }
     }
+    // after the snapshots: what is read from them now is the new device's state
+    if (onDevice_)
+        for (size_t i = before; i < devices_.size(); ++i) onDevice_(devices_[i].snap.key, true);
     scans_++;
 }
 

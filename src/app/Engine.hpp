@@ -13,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "app/Profile.hpp"
@@ -44,6 +45,9 @@ public:
 
     // input-thread entry points
     void onInput(const input::InputEvent& ev);
+    // A joystick was removed or plugged in. Removed: the releases that follow do not move a lever out of its gate. Plugged in: the
+    // button and axis states seen before are forgotten (they are read from the device again), and a lever with gates is judged again.
+    void deviceChanged(const std::string& device, bool connected);
     // Runs what is due (key repeats, axis values held back by their minimum interval). Returns the milliseconds until it
     // has to run again, or -1 when nothing is waiting: the input thread sleeps exactly that long.
     int tick();
@@ -122,6 +126,7 @@ private:
     std::unordered_map<std::string, float> captureBase_;        // axis resting values seen since beginCapture()
     std::unordered_map<std::string, float> axisRaw_;            // last position seen of every axis ("device#code"), also while bindings are paused
     std::unordered_map<std::string, bool> buttonState_;         // last state seen of every button ("device#code")
+    std::unordered_set<std::string> gone_;                      // devices removed and not back yet
     std::function<bool(const std::string&, int)> buttonProbe_;
     std::function<float(const std::string&, int)> axisProbe_;
     struct GateLearning {

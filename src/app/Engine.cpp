@@ -653,6 +653,10 @@ void Engine::onInput(const input::InputEvent& ev) {
         }
     }
     if (ev.id.kind != input::InputKind::Button) return;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (gone_.count(ev.id.device)) return;  // a release sent because the device was removed: the lever is judged when it is back
+    }
     // a gate button of a lever with gates closed or opened: the lever is judged again, whether or not its axis moved
     for (size_t i = 0; i < profile->bindings.size(); ++i) {
         const Binding& b = profile->bindings[i];
@@ -661,6 +665,41 @@ void Engine::onInput(const input::InputEvent& ev) {
             if (cal.device == b.input.device && cal.code == b.input.code && cal.device == ev.id.device && cal.valid() &&
                 (cal.cutoffBtn == ev.id.code || cal.idleBtn == ev.id.code || cal.milBtn == ev.id.code || cal.abBtn == ev.id.code))
                 applyLever(b, i, cal, axisRawOf(cal));
+    }
+}
+
+void Engine::deviceChanged(const std::string& device, bool connected) {
+    std::shared_ptr<const Profile> profile;
+    std::shared_ptr<const std::vector<AxisCalibration>> calibrations;
+    std::vector<size_t> judged;
+    {
+        std::lock_guard<std::mutex> lock(m_);
+        if (!connected) {
+            gone_.insert(device);
+            return;
+        }
+        gone_.erase(device);
+        // A switch may have moved while the device was away (or stayed closed through a reconnect): ask the device again.
+        const std::string prefix = device + "#";
+        auto forget = [&prefix](auto& m) {
+            for (auto it = m.begin(); it != m.end();) it = it->first.rfind(prefix, 0) == 0 ? m.erase(it) : std::next(it);
+        };
+        forget(buttonState_);
+        forget(axisRaw_);
+        if (!enabled_ || !profile_ || !calibrations_) return;
+        profile = profile_;
+        calibrations = calibrations_;
+        for (const auto& [idx, st] : axisState_)
+            if (st.zoneKnown) judged.push_back(idx);  // a lever never judged yet waits for its first move, as at start
+    }
+    for (size_t i : judged) {
+        if (i >= profile->bindings.size()) continue;
+        const Binding& b = profile->bindings[i];
+        if (!b.enabled || b.input.kind != input::InputKind::Axis || b.input.device != device || b.axis.mode != AxisMode::Value ||
+            !b.axis.detents.enabled)
+            continue;
+        for (const auto& cal : *calibrations)
+            if (cal.device == device && cal.code == b.input.code && cal.valid()) applyLever(b, i, cal, axisRawOf(cal));
     }
 }
 

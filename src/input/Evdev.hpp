@@ -61,11 +61,14 @@ public:
     using EventCallback = std::function<void(const InputEvent&)>;
     // Called after every wake-up; returns the milliseconds until it wants to be called again (-1: only when input arrives).
     using TickCallback = std::function<int()>;
+    // A joystick was opened (true) or removed (false), on the input thread. Removed: before the releases of what it held.
+    using DeviceCallback = std::function<void(const std::string& deviceKey, bool connected)>;
 
     InputManager();
     ~InputManager();
 
     void start(EventCallback onEvent, TickCallback onTick);
+    void setDeviceCallback(DeviceCallback cb) { onDevice_ = std::move(cb); }  // before start()
     void stop();
     void rescan();
     int scanCount() const { return scans_.load(); }  // 0 until the first scan finished
@@ -100,6 +103,7 @@ private:
     std::atomic<int> scans_{0};
     EventCallback onEvent_;
     TickCallback onTick_;
+    DeviceCallback onDevice_;
     int inotifyFd_ = -1;
     int wakeFd_ = -1;  // stop() and rescan() wake the thread: it does not have to look every few milliseconds
     std::vector<std::string> failedPaths_;

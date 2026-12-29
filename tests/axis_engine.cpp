@@ -783,6 +783,38 @@ int main() {
             e.tick();
             CHECK(count(log, "THR", 0) == zeros);       // no repeat for a change of zone
         }
+        {   // unplugged and back while the lever rests in the cut-off (a USB reset): it never leaves the gate
+            Engine e(bridge);
+            std::vector<Seen> log;
+            std::map<int, bool> pressed;
+            setup(e, log, pressed);
+            pressed[300] = true;
+            e.onInput(axisEvent(dev, 3, 0.0f, 0.01f));
+            CHECK(count(log, "STOP", 1) == 1);
+            e.deviceChanged(dev, false);              // removed: the input manager releases what it held
+            pressed[300] = false;
+            e.onInput(buttonEvent(dev, 300, false));
+            CHECK(count(log, "STOP", 0) == 0);
+            pressed[300] = true;                      // back, the switch still closed (no press event: it never moved)
+            e.deviceChanged(dev, true);
+            CHECK(count(log, "STOP", 0) == 0 && count(log, "STOP", 1) == 1);
+            e.onInput(axisEvent(dev, 3, 0.01f, 0.015f));  // the gate reads closed again
+            CHECK(count(log, "STOP", 0) == 0);
+        }
+        {   // the lever left the cut-off while unplugged: judged again when it is back
+            Engine e(bridge);
+            std::vector<Seen> log;
+            std::map<int, bool> pressed;
+            setup(e, log, pressed);
+            pressed[300] = true;
+            e.onInput(axisEvent(dev, 3, 0.0f, 0.01f));
+            e.deviceChanged(dev, false);
+            pressed[300] = false;
+            e.onInput(buttonEvent(dev, 300, false));
+            CHECK(count(log, "STOP", 0) == 0);
+            e.deviceChanged(dev, true);
+            CHECK(count(log, "STOP", 0) == 1);
+        }
     }
 
     // ---- a value held back by the minimum interval: it is sent from tick(), and a lever that has come down onto idle gets its second 0 then too

@@ -484,6 +484,7 @@ int main(int argc, char** argv) {
         desktopService.discord().setPhotos(std::move(photos));
         desktopService.configureDiscord(ctx.settings.discord);
     }
+    input.setDeviceCallback([&engine](const std::string& key, bool connected) { engine.deviceChanged(key, connected); });
     input.start([&engine, &plugins, &desktopService](const input::InputEvent& ev) { plugins.onInput(ev); engine.onInput(ev); desktopService.onInput(ev); },
                 [&engine, &desktopService] {
                     const int a = engine.tick(), b = desktopService.tick();
@@ -652,10 +653,35 @@ int main(int argc, char** argv) {
         return exitCode;
     }
 
+    // What runs in every mode (window, tray, headless): the panels (MCDU, FCU, X52) and what they change in the settings.
+    // All of it returns at once when nothing is due.
+    auto backgroundTick = [&] {
+        ctx.adoptRenamedDevices();  // before the desktop service and the engine act on a button of a renamed device
+        desktopService.poll();
+        if (desktopService.mcdu().applyRuntimePrefs(ctx.settings.mcdu)) ctx.dirty = true;
+        if (desktopService.x52().applyRuntimePrefs(ctx.settings.x52)) ctx.dirty = true;
+        if (desktopService.api().takeConfig(ctx.settings.api)) ctx.save();  // a program was paired: its token must not be lost
+        // The last line of defence for a program that runs all the time: leaking memory ends it, it never takes the machine down.
+        static auto nextCheck = std::chrono::steady_clock::now();
+        if (std::chrono::steady_clock::now() >= nextCheck) {
+            nextCheck = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+            long pages = 0, resident = 0;
+            if (FILE* f = std::fopen("/proc/self/statm", "r")) {
+                if (std::fscanf(f, "%ld %ld", &pages, &resident) != 2) resident = 0;
+                std::fclose(f);
+            }
+            constexpr long long kMaxResidentBytes = 3LL << 30;
+            if (resident * sysconf(_SC_PAGESIZE) > kMaxResidentBytes) {
+                LOG_ERROR("Using %ld MB of memory: quitting to protect the system", resident * sysconf(_SC_PAGESIZE) / (1024 * 1024));
+                ctx.quitRequested = true;
+            }
+        }
+    };
+
     if (headless) {
         LOG_INFO("Headless mode: press Ctrl+C to quit");
-        while (!g_signalled) {
-            ctx.adoptRenamedDevices();
+        while (!g_signalled && !ctx.quitRequested) {
+            backgroundTick();
             if (ctx.dirty) ctx.save();
             ctx.autoSwitchProfile();
             if (g_reloadPlugins) {  // SIGUSR1, as with the window
@@ -682,8 +708,7 @@ int main(int argc, char** argv) {
         }
         // What runs with or without the window. All of it returns at once when nothing is due.
         auto serviceTick = [&] {
-            ctx.adoptRenamedDevices();  // before the desktop service and the engine act on a button of a renamed device
-            desktopService.poll();
+            backgroundTick();
             {
                 desktop::Tray::HotasState hs;
                 hs.simRunning = ctx.simRunning();
@@ -702,24 +727,6 @@ int main(int argc, char** argv) {
             if (plugins.takeReloadRequest()) {  // here, between two frames: no plugin code is running on this thread
                 plugins.reload();
                 app::setPluginDataDirs(plugins.dataDirs());
-            }
-            if (desktopService.mcdu().applyRuntimePrefs(ctx.settings.mcdu)) ctx.dirty = true;
-            if (desktopService.x52().applyRuntimePrefs(ctx.settings.x52)) ctx.dirty = true;
-            if (desktopService.api().takeConfig(ctx.settings.api)) ctx.save();  // a program was paired: its token must not be lost
-            // The last line of defence for a program that runs all the time: leaking memory ends it, it never takes the machine down.
-            static auto nextCheck = std::chrono::steady_clock::now();
-            if (std::chrono::steady_clock::now() >= nextCheck) {
-                nextCheck = std::chrono::steady_clock::now() + std::chrono::seconds(30);
-                long pages = 0, resident = 0;
-                if (FILE* f = std::fopen("/proc/self/statm", "r")) {
-                    if (std::fscanf(f, "%ld %ld", &pages, &resident) != 2) resident = 0;
-                    std::fclose(f);
-                }
-                constexpr long long kMaxResidentBytes = 3LL << 30;
-                if (resident * sysconf(_SC_PAGESIZE) > kMaxResidentBytes) {
-                    LOG_ERROR("Using %ld MB of memory: quitting to protect the system", resident * sysconf(_SC_PAGESIZE) / (1024 * 1024));
-                    ctx.quitRequested = true;
-                }
             }
         };
 
