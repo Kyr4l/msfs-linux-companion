@@ -94,13 +94,6 @@ void GameApi::setOnChange(std::function<void()> onChange) {
     onChange_ = std::move(onChange);
 }
 
-void GameApi::setPlayReport(PlayReport report) {
-    report.complete = false;  // the companion never sees every game
-    std::lock_guard<std::mutex> lock(m_);
-    play_ = std::move(report);
-    play_.playing = !play_.games.empty();
-}
-
 void GameApi::changed() {
     ++version_;
     notifyPending_ = true;
@@ -411,15 +404,6 @@ void GameApi::handleMessage(Client& c, const json& msg) {
         else if (parseFcu(msg, view, err) && view != c.fcu) {
             c.fcu = view;
             if (shown) changed();
-        }
-    } else if (t == "games") {
-        const ApiApp* a = appOf(c);
-        if (!a || !a->has(kScopeGames)) err = "the \"games\" scope is not allowed";
-        else {
-            json games = json::array();
-            for (const PlayGame& g : play_.games) games.push_back(json{{"name", g.name}, {"source", g.source}});
-            send(c, json{{"t", "games"}, {"playing", play_.playing}, {"complete", false}, {"games", games}});
-            return;
         }
     }  // anything else is from a newer protocol: ignored
     if (!err.empty()) send(c, json{{"t", "error"}, {"msg", err}});

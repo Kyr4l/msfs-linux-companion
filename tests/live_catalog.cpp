@@ -415,9 +415,6 @@ int main() {
         CHECK(!lr::sim::steamAppRunning(quit, {"1250410", "2537590"}));             // the sim has quit
         CHECK(lr::sim::steamAppRunning(quit + "[2026-11-07 14:00:00] AppID 2537590 adding PID 9 as a tracked process\n", {"2537590"}));
         CHECK(!lr::sim::steamAppRunning(log + "[2026-11-07 15:00:00] Client version: 1792618285\n", {"2537590"}));  // Steam restarted
-        const auto ids = lr::sim::steamRunningAppIds(log);
-        CHECK(ids.size() == 2 && ids[0] == "2537590" && ids[1] == "440");
-        CHECK(lr::sim::steamRunningAppIds(quit).size() == 1 && lr::sim::steamRunningAppIds(quit)[0] == "440");
     }
 
     std::printf(failures ? "\n%d check(s) FAILED\n" : "all live catalog checks passed\n", failures);

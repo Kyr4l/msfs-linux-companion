@@ -44,17 +44,6 @@ struct ApiStatus {
     std::optional<PairRequest> pending;
 };
 
-struct PlayGame {  // one game the companion can see
-    std::string name;
-    std::string source;  // "sim" or "steam"
-};
-
-struct PlayReport {  // what a program with the "games" scope is told. complete stays false: some games are invisible here
-    bool playing = false;
-    bool complete = false;
-    std::vector<PlayGame> games;
-};
-
 class GameApi {
 public:
     GameApi();
@@ -66,8 +55,6 @@ public:
     // (a program removed from the list is disconnected). Apps paired since the last takeConfig() are kept even when `cfg` lacks them.
     void configure(const ApiConfig& cfg);
     void stop();
-    // What the companion can see running. Called from the desktop poll; a "games" query reads the last report.
-    void setPlayReport(PlayReport report);
     // Called on the API's thread when what the MCDU shows may have changed (a source came or went, the shown page changed, a request).
     void setOnChange(std::function<void()> onChange);
 
@@ -125,7 +112,6 @@ private:
 
     mutable std::mutex m_;
     ApiConfig cfg_;
-    PlayReport play_;
     std::vector<ApiApp> pairedSinceTake_;
     bool configChanged_ = false;
     std::map<int, Client> clients_;  // by id; ids only grow, so the map is in the order of connection

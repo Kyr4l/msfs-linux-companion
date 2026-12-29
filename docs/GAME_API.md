@@ -47,9 +47,8 @@ A program removed in Settings receives `{"t":"revoked"}` and is disconnected.
 | `screen` | its pages on the MCDU (key 18 and MCDU MENU switch to it) |
 | `keys`   | the MCDU keys pressed while its pages are on screen       |
 | `fcu`    | values and lamps on the WINCTRL FCU, and its buttons and knobs, while its pages are on screen |
-| `games`  | ask which games the companion can see running |
 
-`fcu` and `games` are only given when the program asks for them (`want`), or when the user ticks them in Settings.
+`fcu` is only given when the program asks for it (`want`), or when the user ticks it in Settings.
 
 ## Pages
 
@@ -148,22 +147,6 @@ Its buttons and knob clicks:
 
 `SPD_MACH`, `LOC`, `HDG_TRK`, `AP1`, `AP2`, `ATHR`, `EXPED`, `METRIC`, `APPR`, and for each knob (`SPD`, `HDG`, `ALT`, `VS`): `_DEC` and
 `_INC` (one click left or right), `_PUSH`, `_PULL`. The ALT 100 / 1000 switch sends `ALT_100` or `ALT_1000` when it moves to that side.
-
-## Games
-
-With the `games` scope, a program can ask what the companion can see running. The companion always runs, so this works even when no game mod is connected.
-
-```json
-{"t":"games"}
-```
-
-```json
-{"t":"games","playing":true,"complete":false,"games":[{"name":"MSFS","source":"sim"},{"name":"Steam 440","source":"steam"}]}
-```
-
-- `playing`: at least one game was seen.
-- `games`: `MSFS` when the simulator is running (`source` `sim`), and other Steam games as `Steam` plus the AppID (`source` `steam`). Steam's log has no titles.
-- `complete`: always `false`. A game that is not Steam, or that Steam does not log, can be running without appearing here. `playing: false` means none of the games the companion can see are running. It does not prove that nothing is being played.
 
 ## Other messages
 
