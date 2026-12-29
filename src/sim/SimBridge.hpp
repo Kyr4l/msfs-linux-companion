@@ -230,6 +230,8 @@ private:
     void handleInputEventList(const RecvInputEventList& l);
     void handleInputEventValue(const RecvInputEventValue& v);
     void abandonToggles(const std::string& name);  // the sim could not tell the position of this input event
+    void runNextToggle(const std::string& name);    // the next toggle of this input event that waited for the one before
+    void expireToggles(std::chrono::steady_clock::time_point now);  // a toggle whose position read was never answered
     void handleMobiFlightResponse(const std::string& text);
     void rememberSend(uint32_t sendId, std::string desc);
     std::string describeSend(uint32_t sendId);
@@ -316,7 +318,7 @@ private:
     std::vector<std::string> lvarNamesPending_;
     std::chrono::steady_clock::time_point lvarListSentAt_{};
     uint32_t nextGetRequest_ = 5000;
-    struct PendingToggle { std::string name; uint64_t hash; int positions; std::string origin; };
+    struct PendingToggle { std::string name; uint64_t hash; int positions; std::string origin; std::chrono::steady_clock::time_point sentAt; };
     std::unordered_map<uint32_t, PendingToggle> pendingToggles_;
     // cockpit trace (bridge thread unless noted)
     std::atomic<bool> traceInputs_{false};

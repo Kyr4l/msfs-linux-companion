@@ -80,4 +80,14 @@ echo "$tr" | grep -q '^ok:   trace saw B:TRIM_AILERON change 0.25 -> 0.75' && ok
 echo "$tr" | grep -q '[1-9][0-9]* announced' && ok "the sim's announcement of the change arrived" || bad "no announcement: $tr"
 grep -q 'INPUT EVENT SUBSCRIBE all' "$TMP/mock.log" && ok "the trace subscribed to all input events" || bad "no subscription in the mock log"
 grep -q 'INPUT EVENT SET LIGHTING_LANDING_1=1' "$TMP/mock.log" && ok "the simulator received the writes" || bad "mock log"
+
+# A toggle whose position read is never answered: dropped after 3 s, and the press queued behind it goes ahead (and is dropped in turn).
+PORT2=$((PORT + 1))
+python3 -I -B "$ROOT/tools/mock_simconnect.py" --port "$PORT2" --aircraft Asobo_CJ4 --ignore-get FUEL_BOOST_PUMP_1 >"$TMP/mock2.log" 2>&1 &
+MOCK2PID=$!
+for _ in $(seq 1 50); do grep -q listening "$TMP/mock2.log" 2>/dev/null && break; sleep 0.1; done
+printf 'toggle FUEL_BOOST_PUMP_1\ntoggle FUEL_BOOST_PUMP_1\nsleep 7500\n' >"$TMP/unanswered.script"
+un="$(timeout 90 "$BIN" --config "$TMP/none.json" --port "$PORT2" --script "$TMP/unanswered.script" 2>&1)"
+kill "$MOCK2PID" 2>/dev/null
+[ "$(echo "$un" | grep -c 'B:FUEL_BOOST_PUMP_1: no answer to the position read')" = "2" ] && ok "an unanswered toggle is dropped and the next one goes ahead" || bad "unanswered toggle: $un"
 exit $fail

@@ -58,6 +58,7 @@ def name_hash(name):
 
 class Config:
     flips = []  # input events the mock flips between 0 and 1 every few seconds, as if somebody clicked them in the cockpit
+    ignore_gets = []  # input events whose position reads are never answered (no reply, no exception)
     clients = []
     aircraft = "FlyByWire_A320_NEO"
     late = 0
@@ -261,7 +262,9 @@ class Client(threading.Thread):
         elif t == 0x50:  # GetInputEvent
             rid, h = struct.unpack_from("<IQ", b, 0)
             n = self.input_by_hash.get(h)
-            if n is None:
+            if n in Config.ignore_gets:
+                self.log(f"INPUT EVENT GET {n} ignored")
+            elif n is None:
                 self.send(RECV_EXCEPTION, struct.pack("<III", 42, send_id, 0))  # GET_INPUT_EVENT_FAILED
             else:
                 self.send(35, struct.pack("<IId", rid, 0, self.input_values[n]))
@@ -319,8 +322,11 @@ def main():
     ap.add_argument("--late", type=int, default=0)
     ap.add_argument("--flip", action="append", default=[], metavar="NAME",
                     help="flip this input event between 0 and 1 every 4 s, as if it was clicked in the cockpit (repeatable)")
+    ap.add_argument("--ignore-get", action="append", default=[], metavar="NAME",
+                    help="never answer a read of this input event's position (repeatable)")
     args = ap.parse_args()
     Config.flips = args.flip
+    Config.ignore_gets = args.ignore_get
     Config.aircraft, Config.late = args.aircraft, args.late
     srv = socket.socket()
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

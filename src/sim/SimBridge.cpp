@@ -1075,7 +1075,7 @@ void SimBridge::execute(const SimCommand& cmd) {
             if (busy) { deferredToggles_.push_back(cmd); break; }
             // read the current position from the sim, then write the next one when the answer arrives
             const uint32_t req = nextGetRequest_++;
-            pendingToggles_[req] = {name, it->second, cmd.value >= 2 ? static_cast<int>(cmd.value) : 2, cmd.origin};
+            pendingToggles_[req] = {name, it->second, cmd.value >= 2 ? static_cast<int>(cmd.value) : 2, cmd.origin, clock::now()};
             rememberSend(client_.getInputEvent(req, it->second), "get input event " + name);
             break;
         }
@@ -1408,6 +1408,29 @@ void SimBridge::abandonToggles(const std::string& name) {
     LOG_WARN("B:%s could not be read, so it cannot be toggled%s", name.c_str(), dropped ? " (the presses queued behind it were dropped)" : "");
 }
 
+void SimBridge::runNextToggle(const std::string& name) {
+    for (auto it = deferredToggles_.begin(); it != deferredToggles_.end(); ++it) {
+        if (stripPrefix(it->name, "B:") != name) continue;
+        SimCommand again = *it;
+        deferredToggles_.erase(it);
+        execute(again);
+        return;
+    }
+}
+
+// A read that is never answered (and raised no exception) would keep the toggle in flight for the whole connection, and every later
+// press of that button queued behind it. After a few seconds it is dropped, and the next press waiting for it goes ahead.
+void SimBridge::expireToggles(clock::time_point now) {
+    std::vector<std::string> expired;
+    for (auto it = pendingToggles_.begin(); it != pendingToggles_.end();) {
+        if (now - it->second.sentAt < std::chrono::seconds(3)) { ++it; continue; }
+        LOG_WARN("B:%s: no answer to the position read, the toggle was dropped", it->second.name.c_str());
+        expired.push_back(it->second.name);
+        it = pendingToggles_.erase(it);
+    }
+    for (const auto& name : expired) runNextToggle(name);
+}
+
 void SimBridge::handleInputEventValue(const RecvInputEventValue& v) {
     if (auto t = pendingTraceGets_.find(v.requestId); t != pendingTraceGets_.end()) {
         if (v.type == 0) traceValue(t->second, v.number, false);
@@ -1432,14 +1455,7 @@ void SimBridge::handleInputEventValue(const RecvInputEventValue& v) {
             status_.commandsSent++;
             status_.lastActivity = clock::now();
         }
-        // the next waiting toggle of this event can read the new position now
-        for (auto it = deferredToggles_.begin(); it != deferredToggles_.end(); ++it) {
-            if (stripPrefix(it->name, "B:") != pt.name) continue;
-            SimCommand again = *it;
-            deferredToggles_.erase(it);
-            execute(again);
-            break;
-        }
+        runNextToggle(pt.name);  // the next waiting toggle of this event can read the new position now
         return;
     }
     if (auto w = pendingWatchGets_.find(v.requestId); w != pendingWatchGets_.end()) {
@@ -1638,6 +1654,7 @@ void SimBridge::threadMain() {
                 status_.mobiflight = ModuleState::NotFound;
                 LOG_WARN("MobiFlight WASM module not detected: H: events, L: vars and calculator code are unavailable until it is installed in the Community folder");
             }
+            if (!pendingToggles_.empty()) expireToggles(now);
             const bool probe = forceProbe_.exchange(false);
             if (probe || (mf == ModuleState::NotFound && now - mfPingSentAt_ > std::chrono::seconds(15))) {
                 {
