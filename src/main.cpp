@@ -879,6 +879,7 @@ int main(int argc, char** argv) {
             }
             if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
                 if (ctx.dirty) ctx.save();
+                ctx.autoSwitchProfile();  // ui.draw() does it otherwise: a new aircraft still gets its profile while minimised
                 glfwWaitEventsTimeout(0.5);
                 continue;
             }
