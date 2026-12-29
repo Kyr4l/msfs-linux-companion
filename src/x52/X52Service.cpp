@@ -431,6 +431,21 @@ void X52Service::refresh(Clock::time_point now, bool force) {
             pc_.cpuTempC = s.cpuTempC;
             pc_.memUsedGb = s.memUsedGb;
             pc_.memTotalGb = s.memTotalGb;
+            pc_.swapUsedGb = s.swapUsedGb;
+            pc_.swapTotalGb = s.swapTotalGb;
+            pc_.uptimeSeconds = s.uptimeSeconds;
+            if (!s.gpus.empty()) {
+                pc_.gpuLoadPercent = s.gpus[0].loadPercent;
+                pc_.gpuTempC = s.gpus[0].tempC;
+                pc_.gpuMemUsedGb = s.gpus[0].memUsedGb;
+                pc_.gpuMemTotalGb = s.gpus[0].memTotalGb;
+            }
+            if (!s.disks.empty()) {
+                pc_.diskFreeGb = s.disks[0].freeGb;
+                pc_.diskTotalGb = s.disks[0].totalGb;
+            }
+            pc_.netDownMbps = s.downBytesPerSecond >= 0 ? s.downBytesPerSecond / (1024.0 * 1024.0) : -1;
+            pc_.netUpMbps = s.upBytesPerSecond >= 0 ? s.upBytesPerSecond / (1024.0 * 1024.0) : -1;
             const desktop::PcSound snd = audio_.pcSound();
             pc_.volume = snd.known ? snd.volume : -1;
             pc_.muted = snd.muted;

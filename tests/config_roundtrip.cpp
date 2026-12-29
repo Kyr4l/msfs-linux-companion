@@ -356,7 +356,7 @@ int main(int argc, char** argv) {
         const fs::path f = tmp / "x52.json";
         Settings s;
         CHECK(s.x52.isDefault());
-        s.x52.pagesOff = {"lights", "pc"};
+        s.x52.pagesOff = {"lights", "pc_sys"};
         s.x52.fuelUnit = "kg";
         s.x52.baroInHg = true;
         s.x52.zuluClock = false;

@@ -3,6 +3,7 @@
 // msfs-linux-companion (formerly msfs-linuxrebind): HOTAS bindings, cockpit catalogs, guides and haptics for MSFS 2020, on Linux.
 #include <algorithm>
 #include <cerrno>
+#include <cmath>
 #include <csignal>
 #include <ctime>
 #include <filesystem>
@@ -819,6 +820,7 @@ int main(int argc, char** argv) {
         double lastFrameAt = 0;
         double statStart = glfwGetTime();
         unsigned frames = 0;
+        float lastDpiScale = xs;  // track DPI scale changes (window moved to a different monitor, display settings changed)
         while (!glfwWindowShouldClose(window) && !g_signalled && !ctx.quitRequested) {
             serviceTick();
             if (wantWindow) {  // started again, or the tray icon was clicked, while the window is open
@@ -826,8 +828,8 @@ int main(int argc, char** argv) {
                 if (plat == GLFW_PLATFORM_X11) glfwFocusWindow(window);
                 else glfwRequestWindowAttention(window);
             }
-            // Bindings run on their own threads; the window only has to look current. Full rate while the user interacts
-            // (and a second after, for hover and tooltips), the idle rate of Settings otherwise (4 by default), none while minimised.
+            // Bindings run on their own threads; the window only has to look current. Full rate while focused or while the user
+            // interacts (and a second after, for hover and tooltips), the idle rate of Settings otherwise (4 by default), none while minimised.
             {   // a line in the session log every 10 s: how many frames were drawn and what woke the window
                 ++frames;
                 const double now = glfwGetTime();
@@ -840,12 +842,14 @@ int main(int argc, char** argv) {
                 }
             }
             const double idleFor = glfwGetTime() - g_lastActivity;
-            const bool lively = idleFor < 1.0 || glfwGetTime() < 4.0;  // the first seconds: devices and the sim are being found
+            const bool focused = glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE;
+            const bool lively = focused || idleFor < 1.0 || glfwGetTime() < 4.0;  // focused, recent input, or the first seconds: devices and the sim are being found
             // Frames are paced by the clock. A wait also returns for the compositor's own events (on Wayland, every frame shown),
             // which kept the window drawing at the screen's rate with nothing happening; only input ends the wait early.
             {
                 const double idleFrame = 1.0 / std::clamp(ctx.settings.idleFps, 1, 30);
-                const double until = std::min(lastFrameAt + (lively ? 1.0 / 30.0 : idleFrame), glfwGetTime() + idleFrame);  // never longer than a frame
+                const double fullFrame = 1.0 / std::min<double>(g_screenHz, 60.0);  // focused: full rate, capped at 60
+                const double until = std::min(lastFrameAt + (lively ? fullFrame : idleFrame), glfwGetTime() + idleFrame);  // never longer than a frame
                 const double activityBefore = g_lastActivity;
                 double end = until;
                 for (double t = glfwGetTime(); t < end; t = glfwGetTime()) {
@@ -870,6 +874,14 @@ int main(int argc, char** argv) {
                 if (ctx.dirty) ctx.save();
                 glfwWaitEventsTimeout(0.5);
                 continue;
+            }
+            {  // DPI scale may have changed (window moved to a different monitor, display settings changed)
+                float cx = 1.f, cy = 1.f;
+                glfwGetWindowContentScale(window, &cx, &cy);
+                if (std::abs(cx - lastDpiScale) > 0.01f) {
+                    lastDpiScale = cx;
+                    ui::applyTheme(cx, static_cast<float>(ctx.settings.uiScale));
+                }
             }
             ImGui_ImplOpenGL3_NewFrame();
             ImGui_ImplGlfw_NewFrame();

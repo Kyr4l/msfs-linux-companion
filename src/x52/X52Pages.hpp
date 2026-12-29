@@ -6,9 +6,10 @@
 //   stick up / down     the cursor (a page longer than three lines scrolls); held, it repeats
 //   stick left / right  the line under the cursor, like a knob: a value changes at once (held, it repeats, and after 1.5 s in big
 //                       steps); an action line (swap, ident, a light ...) acts once per push; an on/off line is on to the right
-//   button              next page; held half a second, the previous one
+//   button              page select: a short press lists the pages (stick up / down picks one), a second short press shows it;
+//                       held half a second, the previous page
 //
-// In flight: AP, flight plan, radios, transponder, baro, fuel, lights, then the PC. Without the sim: the PC page only.
+// In flight: AP, flight plan, radios, transponder, baro, fuel, lights, then the PC pages. Without the sim: the PC pages only.
 // Values are read as calculator code (through the MobiFlight module, like the FCU's); a change is calculator code too: the FCU's
 // own knob events for the autopilot (fcu/FcuAircraft.hpp: A32NX, iniBuilds, standard), standard K: events for the rest.
 // Pure logic: the service gives it the time, the sim's values and the PC's, and sends what it returns.
@@ -25,18 +26,24 @@
 
 namespace lr::x52 {
 
-enum class PageId { Ap, Fpln, Radios, Xpdr, Baro, Fuel, Lights, Pc };
+enum class PageId { Ap, Fpln, Radios, Xpdr, Baro, Fuel, Lights, PcSys, PcAudio, PcNet };
 const std::vector<PageId>& allPages();
 const char* pageId(PageId p);     // "ap", "fpln" ... (the settings file)
 const char* pageTitle(PageId p);  // "AUTOPILOT", "FLIGHT PLAN" ...
 const char* pageLabel(PageId p);  // for the settings page
 bool isFlightPage(PageId p);
-
 struct PcInfo {
     int cpuPercent = -1, cpuTempC = -1;
     double memUsedGb = 0, memTotalGb = 0;
+    double swapUsedGb = 0, swapTotalGb = 0;
+    long uptimeSeconds = 0;
     int volume = -1;  // -1: the sound server did not answer
     bool muted = false;
+    // PC 3/3
+    int gpuLoadPercent = -1, gpuTempC = -1;
+    double gpuMemUsedGb = -1, gpuMemTotalGb = -1;
+    double diskFreeGb = -1, diskTotalGb = -1;
+    double netDownMbps = -1, netUpMbps = -1;
 };
 
 using Clock = std::chrono::steady_clock;
@@ -82,7 +89,7 @@ public:
     Effects pageButton(bool pressed, const Context& c);
     Effects tick(const Context& c);                    // held keys repeat, the held page button goes back
     std::optional<Clock::time_point> nextDue() const;  // when tick() has something to do (a held key), nullopt: nothing
-    bool pcShown(const Context& c) const { return current(c) == PageId::Pc; }
+    bool pcShown(const Context& c) const;              // any PC sub-page is shown
 
 private:
     enum class Kind { Info, Value, Action, Toggle };
@@ -93,6 +100,7 @@ private:
     std::vector<Item> items(PageId p, const Context& c);
     Effects turn(PageId p, int index, int dir, bool fast, const Context& c);
     void turnPage(int dir, const Context& c);
+    void setSelectMode(bool on);
     std::optional<double> value(const std::string& code, const Context& c);  // what was sent last, until the sim shows it
     void expect(const std::string& code, double v, const Context& c);
 
@@ -106,6 +114,8 @@ private:
     std::map<Nav, Held> held_;
     std::optional<Clock::time_point> pageDown_;
     bool pageWentBack_ = false;
+    bool selectMode_ = false;                        // the page button entered page-select mode: the stick picks a page
+    long selectIdx_ = 0;                             // index in visible() of the highlighted page
     std::map<std::string, std::pair<double, Clock::time_point>> pending_;
     bool stdByUs_ = false;  // STD set from the BARO page while the setting reads 1013.25 (the G1000 shows STD without the flag)
     std::optional<double> qnhBeforeStd_;

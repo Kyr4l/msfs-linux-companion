@@ -60,10 +60,20 @@ Effects push(Pages& pages, Nav n, const Context& c) {
 }
 
 void toPage(Pages& pages, PageId want, const Context& c) {
-    for (int i = 0; i < 10 && pages.current(c) != want; ++i) {
-        pages.pageButton(true, c);
-        pages.pageButton(false, c);
-    }
+    const auto v = pages.visible(c);
+    const auto cur = pages.current(c);
+    if (!cur || v.empty()) return;
+    const long from = static_cast<long>(std::find(v.begin(), v.end(), *cur) - v.begin());
+    const long to = static_cast<long>(std::find(v.begin(), v.end(), want) - v.begin());
+    if (from >= static_cast<long>(v.size()) || to >= static_cast<long>(v.size())) return;
+    if (from == to) return;
+    // enter page-select mode, move the highlight, confirm
+    pages.pageButton(true, c);
+    pages.pageButton(false, c);
+    const long diff = (to - from + static_cast<long>(v.size())) % static_cast<long>(v.size());
+    for (long i = 0; i < diff; ++i) push(pages, Nav::Down, c);
+    pages.pageButton(true, c);
+    pages.pageButton(false, c);
 }
 
 void toLine(Pages& pages, int line, const Context& c) {
@@ -185,12 +195,15 @@ int main() {
         CHECK(alt.codes.size() == 1 && alt.codes[0].find("AP_ALT_VAR_SET_ENGLISH") != std::string::npos);
         pages.nav({Nav::Right, false}, later);
     }
-    {  // a page change shows the page's name for a second
+    {  // a page change shows the page's name for a second; the button enters select mode, the stick picks, the button confirms
         pages.pageButton(true, c);
-        pages.pageButton(false, c);
+        pages.pageButton(false, c);  // enter select mode (still on AP)
+        push(pages, Nav::Down, c);   // highlight FPLN
+        pages.pageButton(true, c);
+        pages.pageButton(false, c);  // confirm
         CHECK(pages.current(c) == PageId::Fpln);
         const auto title = pages.render(c);
-        CHECK(title[1].find("FLIGHT PLAN") != std::string::npos && title[2].find("2/8") != std::string::npos);
+        CHECK(title[1].find("FLIGHT PLAN") != std::string::npos && title[2].find("2/10") != std::string::npos);
         Context after = c;
         after.now = c.now + 1100ms;
         sim.v["(A:GPS IS ACTIVE FLIGHT PLAN, Bool)"] = 1;
@@ -207,6 +220,68 @@ int main() {
         pages.tick(held);
         pages.pageButton(false, held);
         CHECK(pages.current(held) == PageId::Ap);
+    }
+    {  // page select and a held stick: no repeat left in the past (a busy loop in the service), no value changed by a confirm
+        Pages p;
+        p.setPages(allPages());
+        auto enterOrConfirm = [&](const Context& at) {
+            p.pageButton(true, at);
+            p.pageButton(false, at);
+        };
+        enterOrConfirm(c);  // select mode
+        p.nav({Nav::Left, true}, c);
+        Context later = c;
+        later.now = c.now + 500ms;
+        CHECK(p.tick(later).empty());
+        CHECK(!p.nextDue() || *p.nextDue() > later.now);
+        // held Left across the confirm: the confirmed page sees no repeat
+        push(p, Nav::Down, later);  // highlight FPLN
+        enterOrConfirm(later);
+        CHECK(p.current(later) == PageId::Fpln);
+        Context after = later;
+        after.now = later.now + 2s;
+        CHECK(p.tick(after).empty());
+        p.nav({Nav::Left, false}, after);
+        // Right held on a value, then the button: select mode does not keep it
+        toPage(p, PageId::Radios, after);
+        toLine(p, 1, after);  // COM1 STBY, a value
+        p.nav({Nav::Right, true}, after);
+        enterOrConfirm(after);
+        Context much = after;
+        much.now = after.now + 2s;
+        CHECK(p.tick(much).empty());
+        CHECK(!p.nextDue() || *p.nextDue() > much.now);
+        enterOrConfirm(much);  // confirm RADIOS again, Right still held
+        Context last = much;
+        last.now = much.now + 2s;
+        CHECK(p.tick(last).empty());
+        p.nav({Nav::Right, false}, last);
+    }
+    {  // page select: the list shrinks while a late page is highlighted (the sim stops): confirm takes the last page shown
+        Pages p;
+        p.setPages(allPages());
+        p.pageButton(true, c);
+        p.pageButton(false, c);                           // select mode, AP highlighted
+        for (int i = 0; i < 6; ++i) push(p, Nav::Down, c);  // LIGHTS (index 6)
+        Context desk = c;
+        desk.simUp = false;  // 3 PC pages left
+        CHECK(p.render(desk)[2].rfind(">PC 3/3", 0) == 0);
+        p.pageButton(true, desk);
+        p.pageButton(false, desk);
+        CHECK(p.current(desk) == PageId::PcNet);
+        CHECK(p.render(desk)[1].find("PC 3/3") != std::string::npos);  // with its title
+    }
+    {  // PC 3/3: a GPU with a load and no temperature
+        Pages p;
+        p.setPages({PageId::PcNet});
+        Context desk = c;
+        desk.simUp = false;
+        desk.now = c.now + 10s;
+        desk.pc.gpuLoadPercent = 45;
+        desk.pc.gpuTempC = -1;
+        CHECK(p.render(desk)[0] == ">GPU         45%");
+        desk.pc.gpuTempC = 61;
+        CHECK(p.render(desk)[0] == ">GPU     45% 61C");
     }
     {  // radios: the standby's own step events, big steps when held, the swap once a push
         toPage(pages, PageId::Radios, c);
@@ -298,19 +373,26 @@ int main() {
         CHECK(pages.render(c)[0] == ">LANDING      ON");  // shown at once
         CHECK(push(pages, Nav::Right, c).empty());
     }
-    {  // without the sim: the PC page only
+    {  // without the sim: the PC pages only
         Context desk = c;
         desk.simUp = false;
         desk.pc.cpuPercent = 12, desk.pc.cpuTempC = 54, desk.pc.memUsedGb = 6.2, desk.pc.memTotalGb = 16, desk.pc.volume = 35;
-        CHECK(pages.visible(desk).size() == 1 && pages.current(desk) == PageId::Pc);
+        CHECK(pages.visible(desk).size() == 3 && pages.current(desk) == PageId::PcSys);
         desk.now = c.now + 10s;
         toLine(pages, 0, desk);
         auto lines = pages.render(desk);
         CHECK(lines[0] == ">CPU  12%    54C");
-        CHECK(lines[2] == " VOLUME      35%");
-        toLine(pages, 2, desk);
+        // volume/mute are on PC 2/3 now: select it via page-select mode
+        pages.pageButton(true, desk);
+        pages.pageButton(false, desk);  // enter select mode
+        push(pages, Nav::Down, desk);   // highlight PC 2/3
+        pages.pageButton(true, desk);
+        pages.pageButton(false, desk);  // confirm
+        CHECK(pages.current(desk) == PageId::PcAudio);
+        toLine(pages, 0, desk);
+        CHECK(pages.render(desk)[0] == ">VOLUME      35%");
         CHECK(push(pages, Nav::Right, desk).volumeDelta == 1);
-        toLine(pages, 3, desk);
+        toLine(pages, 1, desk);
         CHECK(push(pages, Nav::Left, desk).toggleMute);
         Pages none;
         none.setPages({PageId::Ap});

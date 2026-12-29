@@ -99,7 +99,7 @@ void Ui::drawX52Tab() {
     ImGui::Spacing();
 
     drawMfd(st, std::min(ImGui::GetContentRegionAvail().x - fs * 1.2f, fs * 22));
-    ImGui::TextDisabled("Mini stick: up/down to select, left/right to change. Button: next page (hold for previous).");
+    ImGui::TextDisabled("Mini stick: up/down to select, left/right to change. Button: choose a page (hold for previous page).");
     ImGui::Spacing();
     tabRow("x52_sub", {"Pages", "Display", "LEDs"}, x52Sub_);
     ImGui::Spacing();
@@ -110,7 +110,7 @@ void Ui::drawX52Tab() {
         if (toggleSwitch("##x52_on", &cfg.enabled)) apply();
         markChanged(cfg.enabled != base.enabled);
         ImGui::Spacing();
-        ImGui::TextDisabled("Pages in display order. Without MSFS, only PC is shown.");
+        ImGui::TextDisabled("Pages in display order. Without MSFS, only the PC pages are shown.");
         for (x52::PageId p : x52::allPages()) {
             const std::string id = x52::pageId(p);
             bool on = cfg.pageOn(id);

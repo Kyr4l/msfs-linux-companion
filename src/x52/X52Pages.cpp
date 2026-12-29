@@ -109,7 +109,8 @@ void Effects::add(Effects e) {
 }
 
 const std::vector<PageId>& allPages() {
-    static const std::vector<PageId> pages = {PageId::Ap, PageId::Fpln, PageId::Radios, PageId::Xpdr, PageId::Baro, PageId::Fuel, PageId::Lights, PageId::Pc};
+    static const std::vector<PageId> pages = {PageId::Ap, PageId::Fpln, PageId::Radios, PageId::Xpdr, PageId::Baro, PageId::Fuel, PageId::Lights,
+                                               PageId::PcSys, PageId::PcAudio, PageId::PcNet};
     return pages;
 }
 
@@ -122,7 +123,9 @@ const char* pageId(PageId p) {
         case PageId::Baro: return "baro";
         case PageId::Fuel: return "fuel";
         case PageId::Lights: return "lights";
-        case PageId::Pc: return "pc";
+        case PageId::PcSys: return "pc_sys";
+        case PageId::PcAudio: return "pc_audio";
+        case PageId::PcNet: return "pc_net";
     }
     return "";
 }
@@ -136,7 +139,9 @@ const char* pageTitle(PageId p) {
         case PageId::Baro: return "BARO";
         case PageId::Fuel: return "FUEL";
         case PageId::Lights: return "LIGHTS";
-        case PageId::Pc: return "PC";
+        case PageId::PcSys: return "PC 1/3";
+        case PageId::PcAudio: return "PC 2/3";
+        case PageId::PcNet: return "PC 3/3";
     }
     return "";
 }
@@ -150,12 +155,14 @@ const char* pageLabel(PageId p) {
         case PageId::Baro: return "Baro (QNH, STD, unit)";
         case PageId::Fuel: return "Fuel (quantity, flow, endurance, range)";
         case PageId::Lights: return "Lights (landing, taxi, nav, beacon, strobe, panel)";
-        case PageId::Pc: return "PC (CPU, memory, volume, mute)";
+        case PageId::PcSys: return "PC 1/3 (CPU, RAM, swap)";
+        case PageId::PcAudio: return "PC 2/3 (volume, mute, uptime)";
+        case PageId::PcNet: return "PC 3/3 (GPU, disk, network)";
     }
     return "";
 }
 
-bool isFlightPage(PageId p) { return p != PageId::Pc; }
+bool isFlightPage(PageId p) { return p != PageId::PcSys && p != PageId::PcAudio && p != PageId::PcNet; }
 
 std::string Pages::fuelFlowCode() {
     return "(A:ENG FUEL FLOW GPH:1, Gallons per hour) (A:ENG FUEL FLOW GPH:2, Gallons per hour) + "
@@ -163,6 +170,10 @@ std::string Pages::fuelFlowCode() {
 }
 
 std::vector<std::string> Pages::codes(fcu::AircraftKind kind) {
+    // cached per aircraft kind: the service calls this every loop to compare with what it watches
+    static std::map<fcu::AircraftKind, std::vector<std::string>> cache;
+    const auto it = cache.find(kind);
+    if (it != cache.end()) return it->second;
     std::vector<std::string> out = fcu::watchedCodes(kind);
     for (const char* c : {kFplActive, kWpDist, kWpEte, kWpDtk, kWpIndex, kWpCount, kDestEte, kGs, kSquawk, kXpdrState, kXpdrIdent, kBaroMb,
                           kBaroStd, kAltInd, kFuelTotal, kFuelLeft, kFuelRight, kFuelDensity})
@@ -171,7 +182,7 @@ std::vector<std::string> Pages::codes(fcu::AircraftKind kind) {
         for (const char* c : {kComA[i], kComS[i], kNavA[i], kNavS[i]}) out.emplace_back(c);
     for (const Light& l : kLights) out.emplace_back(l.read);
     out.push_back(fuelFlowCode());
-    return out;
+    return cache.emplace(kind, std::move(out)).first->second;
 }
 
 std::vector<PageId> Pages::visible(const Context& c) const {
@@ -203,6 +214,11 @@ void Pages::expect(const std::string& code, double v, const Context& c) { pendin
 bool Pages::apEngaged(const Context& c) const {
     if (!c.simUp || !c.read) return false;
     return fcu::aircraftLamps(c.kind, c.read).ap1;
+}
+
+bool Pages::pcShown(const Context& c) const {
+    const auto p = current(c);
+    return p && (*p == PageId::PcSys || *p == PageId::PcAudio || *p == PageId::PcNet);
 }
 
 // ---------------------------------------------------------------- the pages' lines
@@ -330,11 +346,22 @@ std::vector<Pages::Item> Pages::items(PageId p, const Context& c) {
         case PageId::Lights:
             for (const Light& l : kLights) toggle(l.label, get(l.read));
             break;
-        case PageId::Pc:
+        case PageId::PcSys:
             info(format("CPU %3d%%", std::max(0, c.pc.cpuPercent)), c.pc.cpuTempC >= 0 ? format("%dC", c.pc.cpuTempC) : "");
             info("RAM", c.pc.memTotalGb > 0 ? format("%.1f/%.0fG", c.pc.memUsedGb, c.pc.memTotalGb) : "---");
+            info("SWAP", c.pc.swapTotalGb > 0 ? format("%.1fG", c.pc.swapUsedGb) : "off");
+            break;
+        case PageId::PcAudio:
             val("VOLUME", c.pc.volume >= 0 ? format("%d%%", c.pc.volume) : "---");
             out.push_back({Kind::Action, lr("MUTE", c.pc.volume < 0 ? "---" : c.pc.muted ? "ON" : "OFF")});
+            info("UP", c.pc.uptimeSeconds > 0 ? format("%ldH%02ldM", c.pc.uptimeSeconds / 3600, c.pc.uptimeSeconds / 60 % 60) : "---");
+            break;
+        case PageId::PcNet:
+            info("GPU", c.pc.gpuLoadPercent < 0 ? "---"
+                        : c.pc.gpuTempC >= 0  ? format("%3d%% %dC", c.pc.gpuLoadPercent, c.pc.gpuTempC)
+                                              : format("%3d%%", c.pc.gpuLoadPercent));
+            info("DSK", c.pc.diskTotalGb > 0 ? format("%.0fG free", c.pc.diskFreeGb) : "---");
+            info("NET", c.pc.netDownMbps >= 0 ? format("D%.1fU%.1f", c.pc.netDownMbps, c.pc.netUpMbps) : "---");
             break;
     }
     return out;
@@ -465,10 +492,13 @@ Effects Pages::turn(PageId p, int index, int dir, bool fast, const Context& c) {
                 }
             }
             break;
-        case PageId::Pc:
-            if (index == 2) e.volumeDelta = dir * (fast ? 5 : 1);
-            else if (index == 3) e.toggleMute = true;
+        case PageId::PcAudio:
+            if (index == 0) e.volumeDelta = dir * (fast ? 5 : 1);
+            else if (index == 1) e.toggleMute = true;
             break;
+        case PageId::PcSys:
+        case PageId::PcNet:
+            break;  // read-only
         case PageId::Fpln: break;
     }
     return e;
@@ -479,10 +509,15 @@ Effects Pages::turn(PageId p, int index, int dir, bool fast, const Context& c) {
 void Pages::turnPage(int dir, const Context& c) {
     const auto v = visible(c);
     if (v.empty()) return;
-    const auto cur = current(c);
-    const long i = std::find(v.begin(), v.end(), *cur) - v.begin();
+    const auto curIt = std::find(v.begin(), v.end(), page_);
+    const long i = curIt != v.end() ? curIt - v.begin() : 0;
     page_ = v[(i + dir + v.size()) % v.size()];
     titleUntil_ = c.now + kTitleFor;
+}
+
+void Pages::setSelectMode(bool on) {
+    selectMode_ = on;
+    held_.clear();  // a key held across the change would repeat in the other mode (a value changed on the confirmed page)
 }
 
 Effects Pages::nav(const NavEvent& ev, const Context& c) {
@@ -491,8 +526,20 @@ Effects Pages::nav(const NavEvent& ev, const Context& c) {
         return {};
     }
     titleUntil_ = {};
+    const bool sideways = ev.nav == Nav::Left || ev.nav == Nav::Right;
+    if (selectMode_ && sideways) return {};  // not kept as held: select mode never repeats it, and nextDue() would stay in the past
     held_[ev.nav] = {c.now, c.now + kRepeatAfter};
-    const auto p = current(c);
+    const auto v = visible(c);
+    if (v.empty()) return {};
+    if (selectMode_) {
+        // page-select mode: up/down moves the highlight
+        const long dir = ev.nav == Nav::Down ? 1 : -1;
+        selectIdx_ = (selectIdx_ + dir + static_cast<long>(v.size())) % static_cast<long>(v.size());
+        return {};
+    }
+    // find current page in v we already have (avoids a second visible() call)
+    const auto curIt = std::find(v.begin(), v.end(), page_);
+    const auto p = curIt != v.end() ? std::optional<PageId>(*curIt) : std::optional<PageId>(v.front());
     if (!p) return {};
     auto& [sel, top] = cursor_[*p];
     const auto list = items(*p, c);
@@ -510,7 +557,23 @@ Effects Pages::pageButton(bool pressed, const Context& c) {
         pageWentBack_ = false;
         return {};
     }
-    if (pageDown_ && !pageWentBack_) turnPage(1, c);
+    if (pageDown_ && !pageWentBack_) {
+        const auto v = visible(c);
+        if (selectMode_) {
+            // confirm the highlighted page; the list may have shrunk since (the sim stopped): the last page, as render() shows it
+            if (!v.empty()) {
+                page_ = v[std::clamp(selectIdx_, 0L, static_cast<long>(v.size()) - 1)];
+                titleUntil_ = c.now + kTitleFor;
+            }
+            setSelectMode(false);
+        } else if (!v.empty()) {
+            // enter page-select mode, highlighting the current page
+            setSelectMode(true);
+            const auto cur = current(c);
+            const long i = std::find(v.begin(), v.end(), *cur) - v.begin();
+            selectIdx_ = i;
+        }
+    }
     pageDown_.reset();
     return {};
 }
@@ -519,15 +582,30 @@ Effects Pages::tick(const Context& c) {
     Effects e;
     if (pageDown_ && !pageWentBack_ && c.now - *pageDown_ >= kPageBack) {
         pageWentBack_ = true;
+        setSelectMode(false);
         turnPage(-1, c);
+    }
+    const auto v = visible(c);
+    if (v.empty()) return e;
+    if (selectMode_) {
+        // in select mode, up/down repeats through the page list; items() is not needed
+        for (auto& [nav, h] : held_) {
+            if (c.now < h.next) continue;
+            if (nav == Nav::Up || nav == Nav::Down) {
+                const long dir = nav == Nav::Down ? 1 : -1;
+                selectIdx_ = (selectIdx_ + dir + static_cast<long>(v.size())) % static_cast<long>(v.size());
+                h.next = c.now + kRepeatCursor;
+            }
+        }
+        return e;
     }
     const auto p = current(c);
     if (!p) return e;
+    auto& [sel, top] = cursor_[*p];
+    const auto list = items(*p, c);  // built once per tick, not per held key
     for (auto& [nav, h] : held_) {
         if (c.now < h.next) continue;
         const bool sideways = nav == Nav::Left || nav == Nav::Right;
-        auto& [sel, top] = cursor_[*p];
-        const auto list = items(*p, c);
         if (!sideways) {
             sel = std::clamp(sel + (nav == Nav::Down ? 1 : -1), 0, std::max(0, static_cast<int>(list.size()) - 1));
             h.next = c.now + kRepeatCursor;
@@ -552,13 +630,29 @@ std::optional<Clock::time_point> Pages::nextDue() const {
 
 std::array<std::string, kLines> Pages::render(const Context& c) {
     std::array<std::string, kLines> out;
-    const auto p = current(c);
+    const auto v = visible(c);
+    if (v.empty()) {
+        out = {"", c.simUp ? "    NO PAGES" : " MSFS COMPANION", c.simUp ? "" : "WAITING FOR MSFS"};
+        return out;
+    }
+    if (selectMode_) {
+        // page-select mode: show up to 3 page titles, cursor on the highlighted one
+        const long sel = std::clamp(selectIdx_, 0L, static_cast<long>(v.size()) - 1);
+        long top = std::clamp(sel - 1, 0L, std::max(0L, static_cast<long>(v.size()) - kLines));
+        for (int i = 0; i < kLines; ++i) {
+            const long n = top + i;
+            if (n < static_cast<long>(v.size())) out[i] = (n == sel ? ">" : " ") + std::string(pageTitle(v[n]), 0, kText);
+        }
+        return out;
+    }
+    // current() calls visible() again; find it in v we already have
+    const auto curIt = std::find(v.begin(), v.end(), page_);
+    const auto p = curIt != v.end() ? std::optional<PageId>(*curIt) : (v.empty() ? std::nullopt : std::optional<PageId>(v.front()));
     if (!p) {
         out = {"", c.simUp ? "    NO PAGES" : " MSFS COMPANION", c.simUp ? "" : "WAITING FOR MSFS"};
         return out;
     }
     if (c.now < titleUntil_) {
-        const auto v = visible(c);
         const long i = std::find(v.begin(), v.end(), *p) - v.begin();
         auto centred = [](const std::string& s) { return std::string((kColumns - std::min<size_t>(s.size(), kColumns)) / 2, ' ') + s; };
         out = {"", centred(pageTitle(*p)), centred(format("%ld/%zu", i + 1, v.size()))};

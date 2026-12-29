@@ -268,7 +268,7 @@ struct FcuConfig {
 // The Saitek X52 / X52 Pro (x52/X52Service.hpp): the pages of its MFD, its clock and its LEDs.
 struct X52Config {
     bool enabled = true;  // drive the MFD of a plugged-in unit
-    // pages turned off, by id ("ap", "fpln", "radios", "xpdr", "baro", "fuel", "lights", "pc"); the rest are shown in that order
+    // pages turned off, by id ("ap", "fpln", "radios", "xpdr", "baro", "fuel", "lights", "pc_sys", "pc_audio", "pc_net"); the rest are shown in that order
     std::vector<std::string> pagesOff;
     std::string fuelUnit = "gal";  // "gal", "l", "kg", "lb": changed on the FUEL page too
     bool baroInHg = false;         // BARO in inHg instead of hPa: changed on the BARO page too

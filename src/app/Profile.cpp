@@ -752,6 +752,12 @@ bool loadSettings(const std::string& path, Settings& out, std::string& err) {
                 c.pagesOff.clear();
                 for (const auto& v : *it)
                     if (v.is_string() && c.pagesOff.size() < 32) c.pagesOff.push_back(v.get<std::string>());
+                // 0.9.41a: the PC page split into three; an old "pc" turns all three off
+                if (std::find(c.pagesOff.begin(), c.pagesOff.end(), "pc") != c.pagesOff.end()) {
+                    c.pagesOff.erase(std::remove(c.pagesOff.begin(), c.pagesOff.end(), "pc"), c.pagesOff.end());
+                    for (const char* id : {"pc_sys", "pc_audio", "pc_net"})
+                        if (std::find(c.pagesOff.begin(), c.pagesOff.end(), id) == c.pagesOff.end()) c.pagesOff.push_back(id);
+                }
             }
             if (const auto it = x.find("led_colors"); it != x.end() && it->is_object()) {
                 c.ledColors.clear();
