@@ -137,6 +137,7 @@ void GameApi::configure(const ApiConfig& wanted) {
             send(clients_[id], json{{"t", "revoked"}});
             drop(id, "removed in Settings");
         }
+        pushStatus();  // a "status" scope given or taken away
         changed();
         if (notifyPending_) notify = onChange_;
         notifyPending_ = false;
@@ -263,7 +264,9 @@ void GameApi::drop(int id, const char* why) {
     if (c.state != State::Hello) LOG_INFO("Game API: %s disconnected (%s)", c.name.empty() ? "a program" : c.name.c_str(), why);
     if (pendingId_ == id) pendingId_ = 0;
     if (shownId_ == id) shownId_ = 0;
+    const bool wasReady = c.state == State::Ready;
     clients_.erase(it);
+    if (wasReady) pushStatus();  // the others no longer list it
     changed();
 }
 
@@ -314,6 +317,51 @@ bool GameApi::canShow(const Client& c) const {
 void GameApi::sendScopes(Client& c) {
     const ApiApp* a = appOf(c);
     send(c, json{{"t", "scopes"}, {"scopes", a ? a->scopes : std::vector<std::string>{}}});
+}
+
+json GameApi::statusFor(const Client& c) const {
+    json programs = json::array();
+    for (const auto& [id, other] : clients_)
+        if (id != c.id && other.state == State::Ready) programs.push_back(other.name);
+    json plugins = json::array();
+    for (const PluginInfo& p : plugins_) plugins.push_back({{"id", p.id}, {"name", p.name}, {"version", p.version}});
+    return json{{"t", "status"},
+                {"msfs", {{"running", simRunning_}, {"connected", simConnected_}}},
+                {"programs", programs},
+                {"plugins", plugins},
+                {"devices", devices_}};
+}
+
+void GameApi::pushStatus() {
+    for (auto& [id, c] : clients_) {
+        if (c.state != State::Ready) continue;
+        const ApiApp* a = appOf(c);
+        if (!a || !a->has(kScopeStatus)) {
+            c.lastStatus.clear();  // sent in full again if the scope comes back
+            continue;
+        }
+        const json msg = statusFor(c);
+        std::string line = msg.dump(-1, ' ', false, json::error_handler_t::replace);
+        if (line == c.lastStatus) continue;
+        c.lastStatus = std::move(line);
+        send(c, msg);
+    }
+}
+
+void GameApi::setSim(bool running, bool connected, std::vector<std::string> devices) {
+    std::lock_guard<std::mutex> lock(m_);
+    if (running == simRunning_ && connected == simConnected_ && devices == devices_) return;
+    simRunning_ = running;
+    simConnected_ = connected;
+    devices_ = std::move(devices);
+    pushStatus();
+}
+
+void GameApi::setPlugins(std::vector<PluginInfo> plugins) {
+    std::lock_guard<std::mutex> lock(m_);
+    if (plugins == plugins_) return;
+    plugins_ = std::move(plugins);
+    pushStatus();
 }
 
 void GameApi::readClient(Client& c) {
@@ -427,6 +475,7 @@ void GameApi::handleHello(Client& c, const json& msg) {
             c.state = State::Ready;
             send(c, json{{"t", "ok"}, {"v", kProtocol}, {"scopes", a.scopes}});
             LOG_INFO("Game API: %s connected", c.name.c_str());
+            pushStatus();  // its own first "status", and the others now list it
             if (a.has(kScopeScreen)) changed();
             return;
         }
@@ -557,6 +606,7 @@ void GameApi::answer(bool allow) {
                 c.state = State::Ready;
                 send(c, json{{"t", "paired"}, {"v", kProtocol}, {"token", app.token}, {"scopes", app.scopes}});
                 LOG_INFO("Game API: %s paired", c.name.c_str());
+                pushStatus();
             }
         }
         changed();

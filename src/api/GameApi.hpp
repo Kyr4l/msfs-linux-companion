@@ -36,6 +36,11 @@ struct PairRequest {  // a program that is not paired yet asks for access
     std::vector<std::string> scopes;
 };
 
+struct PluginInfo {  // a loaded plugin, as the "status" message lists it
+    std::string id, name, version;
+    bool operator==(const PluginInfo&) const = default;
+};
+
 struct ApiStatus {
     bool listening = false;
     int port = 0;
@@ -57,6 +62,11 @@ public:
     void stop();
     // Called on the API's thread when what the MCDU shows may have changed (a source came or went, the shown page changed, a request).
     void setOnChange(std::function<void()> onChange);
+
+    // What is connected to the companion, for the programs with the "status" scope: they are sent it again whenever it changes.
+    // MSFS (running: the process or the connection, connected: SimConnect) and the units that are open ("mcdu", "fcu", "x52").
+    void setSim(bool running, bool connected, std::vector<std::string> devices);
+    void setPlugins(std::vector<PluginInfo> plugins);  // the plugins loaded now
 
     // For the MCDU (any thread).
     uint64_t version() const { return version_.load(); }
@@ -91,6 +101,7 @@ private:
         std::string shownPage;
         std::optional<fcu::AppView> fcu;  // its last "fcu" message
         bool writing = false;  // waiting for room to send the rest of `out`
+        std::string lastStatus;  // the "status" message sent last (empty: none yet, or no "status" scope)
     };
 
     void run();
@@ -109,9 +120,14 @@ private:
     const ApiApp* appOf(const Client& c) const;
     bool canShow(const Client& c) const;
     void sendScopes(Client& c);
+    nlohmann::json statusFor(const Client& c) const;
+    void pushStatus();  // sends "status" to each program with the scope whose view of it changed
 
     mutable std::mutex m_;
     ApiConfig cfg_;
+    bool simRunning_ = false, simConnected_ = false;
+    std::vector<std::string> devices_;
+    std::vector<PluginInfo> plugins_;
     std::vector<ApiApp> pairedSinceTake_;
     bool configChanged_ = false;
     std::map<int, Client> clients_;  // by id; ids only grow, so the map is in the order of connection

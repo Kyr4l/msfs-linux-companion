@@ -47,8 +47,9 @@ A program removed in Settings receives `{"t":"revoked"}` and is disconnected.
 | `screen` | its pages on the MCDU (key 18 and MCDU MENU switch to it) |
 | `keys`   | the MCDU keys pressed while its pages are on screen       |
 | `fcu`    | values and lamps on the WINCTRL FCU, and its buttons and knobs, while its pages are on screen |
+| `status` | a `status` message each time MSFS, another program, a plugin or a unit connects or goes away |
 
-`fcu` is only given when the program asks for it (`want`), or when the user ticks it in Settings.
+`fcu` and `status` are only given when the program asks for them (`want`), or when the user ticks them in Settings.
 
 ## Pages
 
@@ -147,6 +148,25 @@ Its buttons and knob clicks:
 
 `SPD_MACH`, `LOC`, `HDG_TRK`, `AP1`, `AP2`, `ATHR`, `EXPED`, `METRIC`, `APPR`, and for each knob (`SPD`, `HDG`, `ALT`, `VS`): `_DEC` and
 `_INC` (one click left or right), `_PUSH`, `_PULL`. The ALT 100 / 1000 switch sends `ALT_100` or `ALT_1000` when it moves to that side.
+
+## Status
+
+With the `status` scope, the companion sends what is connected to it: once after `ok` or `paired` (or when the user gives the scope), then
+again each time something in it changes. Each message is complete and replaces the last one.
+
+```json
+{"t":"status","msfs":{"running":true,"connected":true},"programs":["Barotrauma"],"plugins":[{"id":"league","name":"League","version":"1.0"}],"devices":["mcdu","fcu"]}
+```
+
+| Field      | |
+|------------|---|
+| `msfs`     | `running`: MSFS is running. `connected`: the companion is connected to it (SimConnect) |
+| `programs` | the other Game API programs connected now, in the order they connected. The program itself is not listed |
+| `plugins`  | the companion plugins loaded now |
+| `devices`  | the units the companion has open: `mcdu`, `fcu`, `x52` |
+
+Changes to MSFS and the units are seen within about a second, programs at once, plugins when they are loaded again. Fields may be added
+later: ignore the ones you don't know.
 
 ## Other messages
 

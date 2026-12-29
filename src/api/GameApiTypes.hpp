@@ -13,7 +13,8 @@ namespace lr::api {
 inline constexpr const char* kScopeScreen = "screen";  // show its pages on the MCDU
 inline constexpr const char* kScopeKeys = "keys";      // be told the MCDU keys pressed while its pages are on screen
 inline constexpr const char* kScopeFcu = "fcu";        // show values and lamps on the FCU, and be told its buttons, while on screen
-inline constexpr const char* kScopes[] = {kScopeScreen, kScopeKeys, kScopeFcu};
+inline constexpr const char* kScopeStatus = "status";  // be told what is connected to the companion: MSFS, other programs, plugins, devices
+inline constexpr const char* kScopes[] = {kScopeScreen, kScopeKeys, kScopeFcu, kScopeStatus};
 
 inline constexpr int kDefaultPort = 52200;
 inline constexpr size_t kMaxApps = 16;

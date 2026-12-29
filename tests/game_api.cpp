@@ -258,7 +258,49 @@ static void server() {
         CHECK(m.closed());
     }
 
-    // 3. refused, and a wrong token is a new request, not a way in
+    // 3. the "status" scope: told what is connected, at once and on every change, and only that program
+    {
+        const std::string watcherToken(32, 'b'), gameToken(32, 'c');
+        cfg.apps = {api::ApiApp{"Watcher", watcherToken, "", {"status"}}, api::ApiApp{"Game", gameToken, "", {"screen"}}};
+        api.configure(cfg);
+        Mod w(port);
+        w.send({{"t", "hello"}, {"v", 1}, {"app", "Watcher"}, {"token", watcherToken}});
+        CHECK(w.nextOf("ok").is_object());
+        json st = w.nextOf("status");
+        CHECK(st.is_object() && st["msfs"].value("running", true) == false && st["programs"].empty() && st["devices"].empty());
+        api.setSim(true, true, {"mcdu"});
+        st = w.nextOf("status");
+        CHECK(st["msfs"].value("running", false) && st["msfs"].value("connected", false) && st["devices"] == json({"mcdu"}));
+        api.setSim(true, true, {"mcdu"});  // nothing changed: nothing sent
+        w.send({{"t", "ping"}});
+        CHECK(w.next().value("t", "") == "pong");
+        api.setPlugins({{"league", "League", "1.0"}});
+        st = w.nextOf("status");
+        CHECK(st["plugins"].size() == 1 && st["plugins"][0].value("id", "") == "league");
+        {
+            Mod g(port);
+            g.send({{"t", "hello"}, {"v", 1}, {"app", "Game"}, {"token", gameToken}});
+            CHECK(g.nextOf("ok").is_object());
+            st = w.nextOf("status");
+            CHECK(st["programs"] == json({"Game"}));
+            g.send({{"t", "ping"}});
+            CHECK(g.next().value("t", "") == "pong");  // no "status" without the scope
+            g.send({{"t", "bye"}});
+        }
+        st = w.nextOf("status");
+        CHECK(st["programs"].empty());
+        cfg.apps[0].scopes.clear();  // the scope taken away: no more messages
+        api.configure(cfg);
+        CHECK(w.nextOf("scopes").is_object());
+        api.setSim(false, false, {});
+        w.send({{"t", "ping"}});
+        CHECK(w.next().value("t", "") == "pong");
+        cfg.apps.clear();
+        api.configure(cfg);
+        CHECK(w.nextOf("revoked").is_object());
+    }
+
+    // 4. refused, and a wrong token is a new request, not a way in
     {
         Mod m(port);
         m.send({{"t", "hello"}, {"v", 1}, {"app", "Other"}, {"token", std::string(32, 'a')}});
@@ -273,7 +315,7 @@ static void server() {
         CHECK(!api.pending().has_value());
     }
 
-    // 4. bad input: dropped, never a crash
+    // 5. bad input: dropped, never a crash
     {
         Mod m(port);
         m.sendRaw("this is not json\n");
@@ -297,7 +339,7 @@ static void server() {
         m.sendRaw(std::string(200 * 1024, 'x'));  // a line that never ends
         CHECK(m.closed());
     }
-    // 5. at most kMaxClients at a time
+    // 6. at most kMaxClients at a time
     {
         Mod a(port), b(port), c(port), d(port);
         for (Mod* m : {&a, &b, &c, &d}) m->send({{"t", "ping"}});

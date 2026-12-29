@@ -271,6 +271,14 @@ void DesktopService::poll() {
             tapOpen_ = false;
         }
     }
+    // What Game API programs with the "status" scope are told (sent only when it changed)
+    {
+        std::vector<std::string> devices;
+        if (mcduStatus.deviceOpen) devices.emplace_back("mcdu");
+        if (fcu_.status().deviceOpen) devices.emplace_back("fcu");
+        if (x52_.status().deviceOpen) devices.emplace_back("x52");
+        api_.setSim(simUp, connected, std::move(devices));
+    }
     std::lock_guard<std::mutex> lock(m_);
     simUp_ = simUp;
 }

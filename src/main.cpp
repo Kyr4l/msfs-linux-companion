@@ -397,6 +397,14 @@ int main(int argc, char** argv) {
     // before the data files are read (a plugin may bring aircraft) and before the threads start (a plugin may add vibration rules)
     plugins.load(ctx, pluginPaths, !noPlugins && !isolatedRun());  // a test run only loads the plugins it names
     app::setPluginDataDirs(plugins.dataDirs());
+    // The plugins in use, for Game API programs with the "status" scope: after the first load and after each reload
+    auto publishPlugins = [&plugins, &desktopService] {
+        std::vector<api::PluginInfo> list;
+        for (const plugin::PluginRecord& r : plugins.plugins())
+            if (r.state == plugin::PluginState::Loaded) list.push_back({r.id, r.name, r.version});
+        desktopService.api().setPlugins(std::move(list));
+    };
+    publishPlugins();
     engine.setPluginRunner([&plugins](const std::string& name, double value, const std::string& origin) { return plugins.runCommand(name, value, origin); });
     {
         std::vector<std::string> paths = app::listDataFiles("_catalog.json");
@@ -691,6 +699,7 @@ int main(int argc, char** argv) {
             if (plugins.takeReloadRequest()) {
                 plugins.reload();
                 app::setPluginDataDirs(plugins.dataDirs());
+                publishPlugins();
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(250));
         }
@@ -727,6 +736,7 @@ int main(int argc, char** argv) {
             if (plugins.takeReloadRequest()) {  // here, between two frames: no plugin code is running on this thread
                 plugins.reload();
                 app::setPluginDataDirs(plugins.dataDirs());
+                publishPlugins();
             }
         };
 
