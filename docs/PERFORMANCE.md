@@ -14,9 +14,11 @@ and two Winwing devices; one thread's wake-ups counted per second):
 
 What changed, and why it matters to the sim:
 
-* **Nothing polls.** The bridge thread sleeps until the sim sends something or a command arrives (an eventfd wakes it at once),
-  the input thread sleeps until a device moves or a held button needs its next repeat, and the vibration thread runs at about 30 Hz
-  only while something vibrates or flight data arrives, otherwise four times a second.
+* **Threads sleep until there is work.** The bridge thread wakes when the sim sends something or a command arrives (an eventfd
+  wakes it at once), and at least every 100 ms while connected, for its own deadlines (input event reads, retries). The input thread
+  sleeps until a device moves or a held button needs its next repeat. The vibration thread runs at about 30 Hz only while something
+  vibrates or flight data arrives, otherwise four times a second. A plugged-in MCDU's light sensors report all the time: they are
+  read in batches, about 40 wake-ups a second.
 * **Flight data only when it is used.** Vibration telemetry (20 variables) is requested only while vibration is enabled *and* a device
   is plugged in, and stopped again otherwise. It used to be every third sim frame, which is about 60 updates a second at 180 fps;
   it now adapts to about 20 updates a second whatever the frame rate.

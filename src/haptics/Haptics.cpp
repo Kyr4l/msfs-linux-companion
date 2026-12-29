@@ -244,7 +244,7 @@ void HapticsEngine::threadMain() {
             cfg = cfg_;
             pulses = pulses_;
         }
-        // The sim is asked for flight data (every third frame) only while vibration is enabled and a device is plugged in.
+        // The sim is asked for flight data (about 20 times a second) only while vibration is enabled and a device is plugged in.
         const auto devices = hid_.devices();
         const bool haveDevice = !devices.empty();
         // a plugin's output counts as a device, and it gets the flight data even while vibration is off (it may not be about vibration)
