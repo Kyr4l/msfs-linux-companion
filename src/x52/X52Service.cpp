@@ -144,6 +144,8 @@ bool X52Service::openUnit(const Unit& u) {
     }
     open_ = u;
     stick_ = Stick{};
+    pageHeld_ = false;
+    inputDropped_ = false;
     shownValid_ = false;
     shift_.reset(), blink_.reset();
     ledsSent_.clear();
@@ -320,7 +322,19 @@ void X52Service::readInput(Context& ctx) {
         }
         for (size_t i = 0; i < static_cast<size_t>(got) / sizeof(input_event); ++i) {
             const input_event& e = ev[i];
+            if (e.type == EV_SYN && e.code == SYN_DROPPED) {  // the kernel's buffer for us overflowed: events were lost
+                inputDropped_ = true;
+                continue;
+            }
+            if (inputDropped_) {  // partial up to the next report: read the state from the device instead
+                if (e.type == EV_SYN && e.code == SYN_REPORT) {
+                    inputDropped_ = false;
+                    resyncInput(ctx);
+                }
+                continue;
+            }
             if (e.type == EV_KEY && e.code == kKeyPage && (e.value == 0 || e.value == 1)) {
+                pageHeld_ = e.value == 1;
                 apply(pages_.pageButton(e.value == 1, ctx));
                 nextRefresh_ = {};
             } else if (e.type == EV_ABS && (e.code == kAbsStickX || e.code == kAbsStickY)) {
@@ -331,6 +345,27 @@ void X52Service::readInput(Context& ctx) {
             }
         }
     }
+}
+
+void X52Service::resyncInput(Context& ctx) {
+    unsigned char keys[KEY_MAX / 8 + 1]{};
+    if (::ioctl(eventFd_, EVIOCGKEY(sizeof keys), keys) >= 0) {
+        const bool down = keys[kKeyPage / 8] & (1 << (kKeyPage % 8));
+        if (down != pageHeld_) {
+            pageHeld_ = down;
+            apply(pages_.pageButton(down, ctx));
+            nextRefresh_ = {};
+        }
+    }
+    for (const int axis : {kAbsStickX, kAbsStickY}) {
+        input_absinfo ai{};
+        if (::ioctl(eventFd_, EVIOCGABS(axis), &ai) != 0) continue;
+        for (const NavEvent& nav : stick_.update(axis, ai.value)) {  // only a change makes an event
+            apply(pages_.nav(nav, ctx));
+            nextRefresh_ = {};
+        }
+    }
+    LOG_INFO("X52: input events were dropped, state read again");
 }
 
 void X52Service::apply(const Effects& e) {

@@ -79,6 +79,7 @@ private:
         return true;
     }
     void readInput(Context& ctx);
+    void resyncInput(Context& ctx);  // after SYN_DROPPED: the page button and the mini stick as the device has them
     void apply(const Effects& e);
     void refresh(Clock::time_point now, bool force);
     void sendClock(bool force);
@@ -114,6 +115,8 @@ private:
     Clock::time_point retryAt_{};
     Pages pages_;
     Stick stick_;
+    bool pageHeld_ = false;      // the page button, as last read
+    bool inputDropped_ = false;  // SYN_DROPPED seen: events are skipped up to the next SYN_REPORT
     std::array<std::string, kLines> shown_{};
     bool shownValid_ = false;
     std::array<bool, kLines> lineFailed_{};  // a line whose last write failed part way: sent again at the next refresh

@@ -75,6 +75,7 @@ struct InputManager::Device {
     std::array<bool, 16> hasAxis{};
     std::array<int, 16> axisMin{}, axisMax{};
     std::array<float, 16> axisReported{};  // last position reported to listeners (normalised)
+    bool dropped = false;                  // SYN_DROPPED seen: events are skipped up to the next SYN_REPORT, then the state is read again
 };
 
 InputManager::InputManager() { wakeFd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC); }
@@ -368,6 +369,89 @@ void InputManager::scanDevices() {
 
 void InputManager::readDevice(size_t idx) {
     Device& d = devices_[idx];
+    // One event; true when the device's state changed. Also fed the state read back after a drop (SYN_DROPPED).
+    auto handle = [this, &d](const input_event& ev) -> bool {
+        bool changed = false;
+        if (ev.type == EV_KEY) {
+            if (ev.value == 2) return false;  // key repeat
+            if (!isJoystickButton(ev.code)) return false;
+            const bool pressed = ev.value != 0;
+            if (d.keyState[ev.code] == pressed) return false;
+            d.keyState[ev.code] = pressed;
+            changed = true;
+            if (onEvent_) {
+                InputEvent ie;
+                ie.id = {d.snap.key, InputKind::Button, ev.code, 0};
+                ie.pressed = pressed;
+                ie.time = std::chrono::steady_clock::now();
+                onEvent_(ie);
+            }
+        } else if (ev.type == EV_ABS && ev.code < ABS_HAT0X && d.hasAxis[ev.code]) {
+            const size_t c = ev.code;
+            float norm = static_cast<float>(ev.value - d.axisMin[c]) / static_cast<float>(d.axisMax[c] - d.axisMin[c]);
+            norm = std::clamp(norm, 0.0f, 1.0f);
+            const float prev = d.axisReported[c];
+            // Report real movement only; always report arriving at either end so full travel is reachable.
+            const bool atEnd = (norm == 0.0f || norm == 1.0f) && norm != prev;
+            if (std::fabs(norm - prev) < kAxisReportStep && !atEnd) return false;
+            d.axisReported[c] = norm;
+            changed = true;
+            if (onEvent_) {
+                InputEvent ie;
+                ie.id = {d.snap.key, InputKind::Axis, ev.code, 0};
+                ie.axis = norm;
+                ie.axisPrev = prev;
+                ie.time = std::chrono::steady_clock::now();
+                onEvent_(ie);
+            }
+        } else if (ev.type == EV_ABS && ev.code >= ABS_HAT0X && ev.code <= ABS_HAT3Y) {
+            const int hat = (ev.code - ABS_HAT0X) / 2;
+            const bool isX = ((ev.code - ABS_HAT0X) % 2) == 0;
+            int& cur = isX ? d.hatX[hat] : d.hatY[hat];
+            const int newVal = ev.value < 0 ? -1 : (ev.value > 0 ? 1 : 0);
+            if (cur == newVal) return false;
+            const int negDir = isX ? 3 : 0;  // left / up
+            const int posDir = isX ? 1 : 2;  // right / down
+            auto emit = [&](int dir, bool pressed) {
+                if (!onEvent_) return;
+                InputEvent ie;
+                ie.id = {d.snap.key, InputKind::Hat, hat, dir};
+                ie.pressed = pressed;
+                ie.time = std::chrono::steady_clock::now();
+                onEvent_(ie);
+            };
+            if (cur == -1) emit(negDir, false);
+            if (cur == 1) emit(posDir, false);
+            cur = newVal;
+            if (cur == -1) emit(negDir, true);
+            if (cur == 1) emit(posDir, true);
+            changed = true;
+        }
+        return changed;
+    };
+    // After a drop: the buttons, hats and axes as the device has them now, handed to handle() as events (a change is reported as any event).
+    auto resync = [&d, &handle]() -> bool {
+        bool changed = false;
+        unsigned char cur[NBITS(KEY_MAX)]{};
+        if (ioctl(d.fd, EVIOCGKEY(sizeof cur), cur) >= 0)
+            for (int code : d.snap.buttonCodes) {
+                input_event e{};
+                e.type = EV_KEY, e.code = static_cast<__u16>(code), e.value = testBit(cur, code) ? 1 : 0;
+                changed |= handle(e);
+            }
+        auto abs = [&](int code) {
+            input_absinfo ai{};
+            if (ioctl(d.fd, EVIOCGABS(code), &ai) != 0) return;
+            input_event e{};
+            e.type = EV_ABS, e.code = static_cast<__u16>(code), e.value = ai.value;
+            changed |= handle(e);
+        };
+        for (int h = 0; h < d.snap.hatCount && h < 4; ++h) abs(ABS_HAT0X + 2 * h), abs(ABS_HAT0Y + 2 * h);
+        for (int c = 0; c < 16; ++c)
+            if (d.hasAxis[static_cast<size_t>(c)]) abs(c);
+        LOG_INFO("Joystick %s: events were dropped, state read again", d.snap.name.c_str());
+        return changed;
+    };
     input_event evs[64];
     for (;;) {
         ssize_t n = ::read(d.fd, evs, sizeof evs);
@@ -383,61 +467,18 @@ void InputManager::readDevice(size_t idx) {
         bool stateChanged = false;
         for (size_t i = 0; i < count; ++i) {
             const input_event& ev = evs[i];
-            if (ev.type == EV_KEY) {
-                if (ev.value == 2) continue;  // key repeat
-                if (!isJoystickButton(ev.code)) continue;
-                const bool pressed = ev.value != 0;
-                if (d.keyState[ev.code] == pressed) continue;
-                d.keyState[ev.code] = pressed;
-                stateChanged = true;
-                if (onEvent_) {
-                    InputEvent ie;
-                    ie.id = {d.snap.key, InputKind::Button, ev.code, 0};
-                    ie.pressed = pressed;
-                    ie.time = std::chrono::steady_clock::now();
-                    onEvent_(ie);
-                }
-            } else if (ev.type == EV_ABS && ev.code < ABS_HAT0X && d.hasAxis[ev.code]) {
-                const size_t c = ev.code;
-                float norm = static_cast<float>(ev.value - d.axisMin[c]) / static_cast<float>(d.axisMax[c] - d.axisMin[c]);
-                norm = std::clamp(norm, 0.0f, 1.0f);
-                const float prev = d.axisReported[c];
-                // Report real movement only; always report arriving at either end so full travel is reachable.
-                const bool atEnd = (norm == 0.0f || norm == 1.0f) && norm != prev;
-                if (std::fabs(norm - prev) < kAxisReportStep && !atEnd) continue;
-                d.axisReported[c] = norm;
-                stateChanged = true;
-                if (onEvent_) {
-                    InputEvent ie;
-                    ie.id = {d.snap.key, InputKind::Axis, ev.code, 0};
-                    ie.axis = norm;
-                    ie.axisPrev = prev;
-                    ie.time = std::chrono::steady_clock::now();
-                    onEvent_(ie);
-                }
-            } else if (ev.type == EV_ABS && ev.code >= ABS_HAT0X && ev.code <= ABS_HAT3Y) {
-                const int hat = (ev.code - ABS_HAT0X) / 2;
-                const bool isX = ((ev.code - ABS_HAT0X) % 2) == 0;
-                int& cur = isX ? d.hatX[hat] : d.hatY[hat];
-                const int newVal = ev.value < 0 ? -1 : (ev.value > 0 ? 1 : 0);
-                if (cur == newVal) continue;
-                const int negDir = isX ? 3 : 0;  // left / up
-                const int posDir = isX ? 1 : 2;  // right / down
-                auto emit = [&](int dir, bool pressed) {
-                    if (!onEvent_) return;
-                    InputEvent ie;
-                    ie.id = {d.snap.key, InputKind::Hat, hat, dir};
-                    ie.pressed = pressed;
-                    ie.time = std::chrono::steady_clock::now();
-                    onEvent_(ie);
-                };
-                if (cur == -1) emit(negDir, false);
-                if (cur == 1) emit(posDir, false);
-                cur = newVal;
-                if (cur == -1) emit(negDir, true);
-                if (cur == 1) emit(posDir, true);
-                stateChanged = true;
+            if (ev.type == EV_SYN && ev.code == SYN_DROPPED) {  // the kernel's buffer for us overflowed: events were lost
+                d.dropped = true;
+                continue;
             }
+            if (d.dropped) {  // what follows up to the next report is partial: read the state from the device instead
+                if (ev.type == EV_SYN && ev.code == SYN_REPORT) {
+                    d.dropped = false;
+                    stateChanged |= resync();
+                }
+                continue;
+            }
+            stateChanged |= handle(ev);
         }
         if (stateChanged) {
             std::lock_guard<std::mutex> lock(m_);
