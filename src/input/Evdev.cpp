@@ -292,6 +292,11 @@ void InputManager::closeDevice(size_t idx) {
         }
     }
     ::close(devices_[idx].fd);
+    {  // gone from devices() and buttonDown() now, not at the rescan a moment later
+        std::lock_guard<std::mutex> lock(m_);
+        const std::string path = devices_[idx].path;
+        snapshots_.erase(std::remove_if(snapshots_.begin(), snapshots_.end(), [&](const DeviceSnapshot& s) { return s.path == path; }), snapshots_.end());
+    }
     devices_.erase(devices_.begin() + static_cast<long>(idx));
 }
 
