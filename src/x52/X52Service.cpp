@@ -467,9 +467,9 @@ void X52Service::refresh(Clock::time_point now, bool force) {
     const auto lines = pages_.render(ctx);
     for (int i = 0; i < kLines && open_; ++i) {
         const std::string text = mfdText(lines[i]);
-        if (shownValid_ && shown_[i] == text) continue;
-        sendAll(encodeLine(i, text));
-        shown_[i] = text;
+        if (shownValid_ && !lineFailed_[i] && shown_[i] == text) continue;
+        lineFailed_[i] = !sendAll(encodeLine(i, text));  // a timeout leaves the line blank or cut: not taken as shown
+        if (!lineFailed_[i]) shown_[i] = text;
     }
     if (!open_) return;
     shownValid_ = true;

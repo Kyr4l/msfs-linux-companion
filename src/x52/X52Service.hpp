@@ -73,9 +73,10 @@ private:
     bool openUnit(const Unit& u);
     void closeUnit(const char* reason);
     bool send(const Command& c);
-    void sendAll(const std::vector<Command>& cs) {
+    bool sendAll(const std::vector<Command>& cs) {
         for (const Command& c : cs)
-            if (!send(c)) return;
+            if (!send(c)) return false;
+        return true;
     }
     void readInput(Context& ctx);
     void apply(const Effects& e);
@@ -115,6 +116,7 @@ private:
     Stick stick_;
     std::array<std::string, kLines> shown_{};
     bool shownValid_ = false;
+    std::array<bool, kLines> lineFailed_{};  // a line whose last write failed part way: sent again at the next refresh
     std::optional<bool> shift_, blink_;
     Clock::time_point blinkSince_{};  // the blink was last started: the i is dark only in its first part
     std::map<int, bool> ledsSent_;  // LED number -> on
