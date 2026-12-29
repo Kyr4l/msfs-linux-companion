@@ -161,8 +161,12 @@ std::vector<std::vector<uint8_t>> WinwingHidManager::collect(Dev& d, int opcode,
         if (now >= deadline) break;
         pollfd pfd{d.fd, POLLIN, 0};
         const int rem = static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now).count());
-        if (::poll(&pfd, 1, rem > 0 ? rem : 0) <= 0) continue;
+        const int rc = ::poll(&pfd, 1, rem > 0 ? rem : 0);
+        if (rc < 0 && errno != EINTR) break;
+        if (rc <= 0) continue;
+        if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) break;  // unplugged: poll returns at once, waiting out the deadline would spin
         ssize_t n = ::read(d.fd, buf, sizeof buf);
+        if (n < 0 && errno != EAGAIN && errno != EINTR) break;
         if (n <= 0) continue;
         if (buf[0] != REPORT_ID || n < 7) continue;  // joystick report 1 stream
         if (opcode >= 0 && buf[6] != opcode) continue;
