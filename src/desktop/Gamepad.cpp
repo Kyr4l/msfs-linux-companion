@@ -138,12 +138,15 @@ void UinputPad::send(const PadState& s) {
     const int hx = hat(s, PadControl::DpadLeft, PadControl::DpadRight), hy = hat(s, PadControl::DpadUp, PadControl::DpadDown);
     if (hx != hat(sent_, PadControl::DpadLeft, PadControl::DpadRight)) push(EV_ABS, ABS_HAT0X, hx);
     if (hy != hat(sent_, PadControl::DpadUp, PadControl::DpadDown)) push(EV_ABS, ABS_HAT0Y, hy);
-    sent_ = s;
-    if (evs.empty()) return;
+    if (evs.empty()) {
+        sent_ = s;
+        return;
+    }
     push(EV_SYN, SYN_REPORT, 0);
-    // Non-blocking: when the kernel's queue is full the frame is dropped, the input thread never waits here.
-    const ssize_t n = ::write(fd_, evs.data(), evs.size() * sizeof(input_event));
-    (void)n;
+    // A write to uinput goes straight to the input core: there is no queue to fill (O_NONBLOCK only concerns reads), and it fails only on a
+    // signal or a bad frame. Then the state is not taken as sent: the next frame sends the difference again.
+    const size_t size = evs.size() * sizeof(input_event);
+    if (::write(fd_, evs.data(), size) == static_cast<ssize_t>(size)) sent_ = s;
 }
 
 // ---------------------------------------------------------------- the engine

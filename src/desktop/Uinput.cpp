@@ -96,7 +96,7 @@ void UinputSink::send(Queue& q) {
     syn = input_event{};
     syn.type = EV_SYN;
     syn.code = SYN_REPORT;
-    // Non-blocking: when the kernel's queue is full the frame is dropped, the input thread never waits here.
+    // A write to uinput goes straight to the input core, it never waits (O_NONBLOCK only concerns reads); it fails only on a signal.
     const ssize_t n = ::write(q.fd, q.events.data(), q.count * sizeof(input_event));
     (void)n;
     q.count = 0;
