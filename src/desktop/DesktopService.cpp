@@ -11,6 +11,7 @@
 #include "haptics/WinwingHid.hpp"
 #include "sim/AircraftId.hpp"
 #include "sim/SimBridge.hpp"
+#include "sim/SteamLog.hpp"
 #include "util/Log.hpp"
 
 namespace lr::desktop {
@@ -173,6 +174,18 @@ void DesktopService::poll() {
     if (simUp != simUp_) LOG_INFO("Desktop: MSFS %s", simUp ? "is running, the simulator has the controls" : "has stopped, the desktop has the controls");
 
     discord_.setSimUp(simUp);
+
+    // Game API programs with the "games" scope can ask what the companion sees. Steam titles are not in the log, and some
+    // games never appear there, so the report is never marked complete.
+    {
+        api::PlayReport report;
+        if (simUp) report.games.push_back({"MSFS", "sim"});
+        for (const std::string& id : sim::steamRunningApps()) {
+            if (id == "1250410" || id == "2537590") continue;
+            report.games.push_back({"Steam " + id, "steam"});
+        }
+        api_.setPlayReport(std::move(report));
+    }
 
     // The desktop controls and the pad never run together (the HOTAS selector keeps one of them on at most; a hand-edited file may not).
     engine_.setActive(enabled && !gamepad && !simUp);

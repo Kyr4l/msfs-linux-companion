@@ -433,12 +433,13 @@ void Ui::drawGameApiSection() {
     if (apiDraft_.apps.empty()) {
         fieldLabel("Apps");
         emptyState("None yet");
-    } else if (ImGui::BeginTable("api_apps", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
+    } else if (ImGui::BeginTable("api_apps", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableSetupColumn("App", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Status");
         ImGui::TableSetupColumn("MCDU screen");
         ImGui::TableSetupColumn("MCDU keys");
         ImGui::TableSetupColumn("FCU");
+        ImGui::TableSetupColumn("Games");
         ImGui::TableSetupColumn("##actions");
         ImGui::TableHeadersRow();
         for (api::ApiApp& a : apiDraft_.apps) {
@@ -469,7 +470,7 @@ void Ui::drawGameApiSection() {
                 markChanged(base && on != base->has(scope));
             }
             ImGui::EndDisabled();
-            ImGui::TableSetColumnIndex(5);
+            ImGui::TableSetColumnIndex(6);
             if (apiConfirmRemove_ == a.name) {
                 ImGui::AlignTextToFramePadding();
                 ImGui::Text("Remove \"%s\"?", a.name.c_str());

@@ -66,4 +66,30 @@ inline bool steamAppRunning(const std::string& log, const std::vector<std::strin
     return !running.empty();
 }
 
+// Every Steam AppID the log still lists as running. Titles are not in the log, only the numbers.
+inline std::vector<std::string> steamRunningAppIds(const std::string& log) {
+    std::set<std::string> running;
+    std::istringstream in(log);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.find("] Client version:") != std::string::npos) {
+            running.clear();
+            continue;
+        }
+        const auto add = line.find("] AppID ");
+        if (add != std::string::npos && line.find(" adding PID ", add) != std::string::npos) {
+            size_t start = add + 8, end = start;
+            while (end < line.size() && line[end] >= '0' && line[end] <= '9') ++end;
+            if (end > start) running.insert(line.substr(start, end - start));
+        }
+        const auto rem = line.find("] Remove ");
+        if (rem != std::string::npos && line.find(" from running list", rem) != std::string::npos) {
+            size_t start = rem + 9, end = start;
+            while (end < line.size() && line[end] >= '0' && line[end] <= '9') ++end;
+            if (end > start) running.erase(line.substr(start, end - start));
+        }
+    }
+    return {running.begin(), running.end()};
+}
+
 }  // namespace lr::sim

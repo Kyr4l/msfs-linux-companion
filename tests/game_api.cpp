@@ -172,7 +172,7 @@ static void server() {
         CHECK(waitFor([&] { return api.pending().has_value(); }));
         const auto req = api.pending();
         CHECK(req && req->name == "Barotrauma" && req->code == "4721");
-        CHECK(req && req->scopes == std::vector<std::string>({"screen", "keys"}));  // "lights" does not exist yet
+        CHECK(req && req->scopes == std::vector<std::string>({"screen", "keys"}));  // "lights" does not exist
         CHECK(api.sources().empty());  // not before it is allowed
         api.answer(true);
         const json paired = m.nextOf("paired");
@@ -218,6 +218,8 @@ static void server() {
         m.send({{"t", "fcu"}, {"spd", "42"}});
         CHECK(m.nextOf("error").is_object());
         CHECK(!api.fcuView(id));
+        m.send({{"t", "games"}});
+        CHECK(m.nextOf("error").is_object());  // the games scope is not allowed yet
         cfg.apps[0].scopes.push_back("fcu");
         api.configure(cfg);
         CHECK(m.nextOf("scopes").is_object());
@@ -229,6 +231,14 @@ static void server() {
         api.sendFcu(id, fcu::Button::HdgInc);
         const json fcuKey = m.nextOf("fcu_key");
         CHECK(fcuKey.value("k", "") == "HDG_INC");
+        cfg.apps[0].scopes.push_back("games");
+        api.configure(cfg);
+        CHECK(m.nextOf("scopes").is_object());
+        api.setPlayReport(api::PlayReport{true, true, {{"MSFS", "sim"}, {"Steam 440", "steam"}}});
+        m.send({{"t", "games"}});
+        const json games = m.nextOf("games");
+        CHECK(games.value("playing", false) && !games.value("complete", true));
+        CHECK(games["games"].size() == 2 && games["games"][0].value("name", "") == "MSFS");
         m.send({{"t", "fcu"}, {"off", true}});
         m.send({{"t", "ping"}});
         CHECK(m.nextOf("pong").is_object());
