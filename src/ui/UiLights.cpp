@@ -80,9 +80,11 @@ void trimBackups() {  // the newest 20 are kept
     const fs::path dir = fs::path(stateDir()) / "winwing-backups";
     std::error_code ec;
     std::vector<fs::path> files;
+    // only this program's backups, "<device>_<time stamp>.bin": any other file in the folder is left alone (and never throws below)
     for (const auto& e : fs::directory_iterator(dir, ec))
-        if (e.path().extension() == ".bin") files.push_back(e.path());
-    std::sort(files.begin(), files.end(), [](const fs::path& a, const fs::path& b) { return a.filename().string().substr(a.filename().string().rfind('_')) < b.filename().string().substr(b.filename().string().rfind('_')); });
+        if (e.path().extension() == ".bin" && e.path().filename().string().find('_') != std::string::npos) files.push_back(e.path());
+    auto stamp = [](const fs::path& p) { const std::string name = p.filename().string(); return name.substr(name.rfind('_')); };
+    std::sort(files.begin(), files.end(), [&](const fs::path& a, const fs::path& b) { return stamp(a) < stamp(b); });
     for (size_t i = 0; i + 20 < files.size(); ++i) fs::remove(files[i], ec);
 }
 }  // namespace

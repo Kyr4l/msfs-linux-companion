@@ -117,6 +117,15 @@ int main(int argc, char** argv) {
         CHECK(!r.title.empty() && !r.checked.empty());
     }
     CHECK(airbus && hornet && recipes.size() >= 4);
+    {   // a hand-edited file with a value of the wrong type: that recipe is skipped, the others load
+        const auto path = std::filesystem::temp_directory_path() / "lr_lever_zones_bad_type.json";
+        std::ofstream(path) << R"({"recipes": [{"id": "bad", "title": "Bad", "verified": "yes"}, {"id": "good", "title": "Good"}]})";
+        std::vector<LeverRecipe> mine;
+        std::string why;
+        CHECK(loadLeverRecipes(path.string(), true, mine, why));
+        CHECK(mine.size() == 1 && mine[0].id == "good");
+        std::filesystem::remove(path);
+    }
     if (airbus) {
         Binding b;
         b.input.kind = lr::input::InputKind::Axis;

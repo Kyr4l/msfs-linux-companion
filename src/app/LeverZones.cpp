@@ -10,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include "util/AtomicFile.hpp"
+#include "util/Log.hpp"
 
 namespace lr::app {
 
@@ -185,55 +186,59 @@ bool loadLeverRecipes(const std::string& path, bool userMade, std::vector<LeverR
     if (!j.contains("recipes") || !j["recipes"].is_array()) { err = path + ": no \"recipes\" list"; return false; }
     for (const auto& rj : j["recipes"]) {
         if (!rj.is_object() || !rj.contains("id") || !rj.contains("title")) continue;
-        LeverRecipe r;
-        r.userMade = userMade;
-        r.id = rj.value("id", "");
-        r.title = rj.value("title", "");
-        r.checked = rj.value("checked", "");
-        r.verified = rj.value("verified", false);
-        if (rj.contains("aircraft") && rj["aircraft"].is_array())
-            for (const auto& a : rj["aircraft"]) if (a.is_string()) r.aircraft.push_back(a.get<std::string>());
-        readActions(rj.value("press", json::array()), r.press);
-        r.keepPress = rj.value("keep_press", false);
-        r.integer = rj.value("integer", true);
-        const json lever = rj.value("lever", json::object());
-        AxisDetents& d = r.detents;
-        d.top = lever.value("top", "full") == "full" ? LeverTop::Full : LeverTop::Max;
-        d.outCutoff = lever.value("out_cutoff", 0.0);
-        d.outIdle = lever.value("out_idle", 0.0);
-        d.outMil = lever.value("out_mil", 1.0);
-        if (lever.contains("stages") && lever["stages"].is_array())
-            for (const auto& sj : lever["stages"]) {
-                if (!sj.is_object()) continue;
-                LeverStage st;
-                st.name = sj.value("name", "");
-                st.at = std::clamp(sj.value("at", 0.5), 0.0, 1.0);
-                st.value = sj.value("value", 0.0);
-                st.band = std::clamp(sj.value("band", 0.03), 0.0, 0.5);
-                d.stages.push_back(st);
-                r.atGate.push_back(std::max(0.0, sj.value("at_gate", 0.0)));
+        try {  // a value of the wrong type (a hand-edited file) throws: that recipe is skipped, not the program
+            LeverRecipe r;
+            r.userMade = userMade;
+            r.id = rj.value("id", "");
+            r.title = rj.value("title", "");
+            r.checked = rj.value("checked", "");
+            r.verified = rj.value("verified", false);
+            if (rj.contains("aircraft") && rj["aircraft"].is_array())
+                for (const auto& a : rj["aircraft"]) if (a.is_string()) r.aircraft.push_back(a.get<std::string>());
+            readActions(rj.value("press", json::array()), r.press);
+            r.keepPress = rj.value("keep_press", false);
+            r.integer = rj.value("integer", true);
+            const json lever = rj.value("lever", json::object());
+            AxisDetents& d = r.detents;
+            d.top = lever.value("top", "full") == "full" ? LeverTop::Full : LeverTop::Max;
+            d.outCutoff = lever.value("out_cutoff", 0.0);
+            d.outIdle = lever.value("out_idle", 0.0);
+            d.outMil = lever.value("out_mil", 1.0);
+            if (lever.contains("stages") && lever["stages"].is_array())
+                for (const auto& sj : lever["stages"]) {
+                    if (!sj.is_object()) continue;
+                    LeverStage st;
+                    st.name = sj.value("name", "");
+                    st.at = std::clamp(sj.value("at", 0.5), 0.0, 1.0);
+                    st.value = sj.value("value", 0.0);
+                    st.band = std::clamp(sj.value("band", 0.03), 0.0, 0.5);
+                    d.stages.push_back(st);
+                    r.atGate.push_back(std::max(0.0, sj.value("at_gate", 0.0)));
+                }
+            if (rj.contains("cutoff") && rj["cutoff"].is_object()) {
+                const json& z = rj["cutoff"];
+                if (z.value("mode", "") == "reverse") {
+                    r.cutoffMode = ZoneMode::Reverse;
+                    r.reverse.toggleEvent = z.value("toggle_event", r.reverse.toggleEvent);
+                    r.reverse.reversedCode = z.value("reversed", "");
+                    r.reverse.axisEvent = z.value("axis_event", "");
+                    r.reverse.amount = z.value("amount", r.reverse.amount);
+                    r.reverse.idle = z.value("idle", r.reverse.idle);
+                    r.reverse.groundOnly = z.value("ground_only", true);
+                    r.reverseShared = z.value("shared", false);
+                } else {
+                    readActions(z.value("enter", json::array()), r.onCutoff);
+                    readActions(z.value("leave", json::array()), r.onCutoffLeave);
+                }
             }
-        if (rj.contains("cutoff") && rj["cutoff"].is_object()) {
-            const json& z = rj["cutoff"];
-            if (z.value("mode", "") == "reverse") {
-                r.cutoffMode = ZoneMode::Reverse;
-                r.reverse.toggleEvent = z.value("toggle_event", r.reverse.toggleEvent);
-                r.reverse.reversedCode = z.value("reversed", "");
-                r.reverse.axisEvent = z.value("axis_event", "");
-                r.reverse.amount = z.value("amount", r.reverse.amount);
-                r.reverse.idle = z.value("idle", r.reverse.idle);
-                r.reverse.groundOnly = z.value("ground_only", true);
-                r.reverseShared = z.value("shared", false);
-            } else {
-                readActions(z.value("enter", json::array()), r.onCutoff);
-                readActions(z.value("leave", json::array()), r.onCutoffLeave);
+            if (rj.contains("afterburner") && rj["afterburner"].is_object()) {
+                readActions(rj["afterburner"].value("enter", json::array()), r.onAfterburner);
+                readActions(rj["afterburner"].value("leave", json::array()), r.onAfterburnerLeave);
             }
+            out.push_back(std::move(r));
+        } catch (const json::exception& e) {
+            LOG_WARN("Lever recipes %s: recipe \"%s\" skipped: %s", path.c_str(), rj["id"].is_string() ? rj["id"].get<std::string>().c_str() : "?", e.what());
         }
-        if (rj.contains("afterburner") && rj["afterburner"].is_object()) {
-            readActions(rj["afterburner"].value("enter", json::array()), r.onAfterburner);
-            readActions(rj["afterburner"].value("leave", json::array()), r.onAfterburnerLeave);
-        }
-        out.push_back(std::move(r));
     }
     return true;
 }
