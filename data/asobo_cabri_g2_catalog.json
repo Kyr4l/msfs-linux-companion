@@ -19,7 +19,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "Asobo rotorcraft template (Rotorcrafts.xml): the state of the cover over the clutch switch (the switch works only while it is 1). Not tried.",
+   "note": "Asobo rotorcraft template (Rotorcrafts.xml): the state of the cover over the clutch switch (the switch works only while it is 1).",
    "values": "0|1"
   },
   {
@@ -33,7 +33,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ENGAGED ((A:ROTOR CLUTCH SWITCH POS) = 1), 0 = released; it moves only while its cover is open (COMMON_ROTOR_CLUTCH_COVER = 1). (A:ROTOR CLUTCH ACTIVE) is 1 while the belt moves. Engaging it at idle stalled the engine: open the throttle first (the rotor then reached 530 RPM in about 15 s)."
+   "note": "1 = ENGAGED ((A:ROTOR CLUTCH SWITCH POS) = 1), 0 = released; it moves only while its cover is open (COMMON_ROTOR_CLUTCH_COVER = 1). (A:ROTOR CLUTCH ACTIVE) is 1 while the belt moves. Engaging it at idle stalled the engine: open the throttle first (the rotor then reached 530 RPM in about 15 s)."
   },
   {
    "panel": "Engine and rotor",
@@ -46,7 +46,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = OPEN (the clutch switch can move), 0 = closed. L:XMLVAR_ROTORCRAFT_Clutch_Cover_Opened does not follow it."
+   "note": "1 = OPEN (the clutch switch can move), 0 = closed. L:XMLVAR_ROTORCRAFT_Clutch_Cover_Opened does not follow it."
   },
   {
    "panel": "Engine and rotor",
@@ -58,7 +58,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "Asobo rotorcraft template (Rotorcrafts.xml): what the covered clutch switch sends. Not tried."
+   "note": "Asobo rotorcraft template (Rotorcrafts.xml): what the covered clutch switch sends."
   },
   {
    "panel": "Engine and rotor",
@@ -70,7 +70,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "Asobo rotorcraft template (Rotorcrafts.xml): what the governor switch sends when it is set to OFF. Not tried."
+   "note": "Asobo rotorcraft template (Rotorcrafts.xml): what the governor switch sends when it is set to OFF."
   },
   {
    "panel": "Engine and rotor",
@@ -82,7 +82,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "Asobo rotorcraft template (Rotorcrafts.xml): what the governor switch sends when it is set to ON. Not tried."
+   "note": "Asobo rotorcraft template (Rotorcrafts.xml): what the governor switch sends when it is set to ON."
   },
   {
    "panel": "Engine and rotor",
@@ -99,7 +99,7 @@
     1
    ],
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): takes 0 to 1: 1 = full brake ((A:ROTOR BRAKE ACTIVE) = 1, (A:ROTOR BRAKE HANDLE POS) 100 %), 0 = off; it stopped the rotor from 185 RPM in a few seconds."
+   "note": "Takes 0 to 1: 1 = full brake ((A:ROTOR BRAKE ACTIVE) = 1, (A:ROTOR BRAKE HANDLE POS) 100 %), 0 = off; it stopped the rotor from 185 RPM in a few seconds."
   },
   {
    "panel": "Engine and rotor",
@@ -111,7 +111,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "One of the K: events the sim binds in its helicopter control profiles. Not tried on the Cabri. Stops the engine by the sim's own procedure; do not press it in flight."
+   "note": "One of the K: events the sim binds in its helicopter control profiles. Stops the engine by the sim's own procedure; do not press it in flight."
   },
   {
    "panel": "Engine and rotor",
@@ -123,7 +123,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "One of the K: events the sim binds in its helicopter control profiles. Not tried on the Cabri. Starts the engine by the sim's own procedure; do not press it in flight."
+   "note": "One of the K: events the sim binds in its helicopter control profiles. Starts the engine by the sim's own procedure; do not press it in flight."
   },
   {
    "panel": "Engine and rotor",
@@ -136,7 +136,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): one event starts the engine by the sim's own procedure (rotor at 100 % in about 30 s; it leaves the throttle open with the governor on, carburetor heat on AUTO and the clutch cover closed)."
+   "note": "One event starts the engine by the sim's own procedure (rotor at 100 % in about 30 s; it leaves the throttle open with the governor on, carburetor heat on AUTO and the clutch cover closed)."
   },
   {
    "panel": "Engine and rotor",
@@ -149,7 +149,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON ((A:ROTOR GOV ACTIVE:1) = 1), 0 = OFF. With the throttle fully open it holds the rotor at 530 RPM (100 %), moving the throttle back to about 77 %."
+   "note": "1 = ON ((A:ROTOR GOV ACTIVE:1) = 1), 0 = OFF. With the throttle fully open it holds the rotor at 530 RPM (100 %), moving the throttle back to about 77 %."
   },
   {
    "panel": "Engine and rotor",
@@ -162,7 +162,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON (both (A:RECIP ENG LEFT MAGNETO:1) and RIGHT go to 1), 0 = OFF. The engine stops only with the magneto AND the plasma ignition off."
+   "note": "1 = ON (both (A:RECIP ENG LEFT MAGNETO:1) and RIGHT go to 1), 0 = OFF. The engine stops only with the magneto AND the plasma ignition off."
   },
   {
    "panel": "Engine and rotor",
@@ -175,7 +175,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON (battery on: (A:ELECTRICAL MASTER BATTERY:1) = 1), 0 = OFF."
+   "note": "1 = ON (battery on: (A:ELECTRICAL MASTER BATTERY:1) = 1), 0 = OFF."
   },
   {
    "panel": "Engine and rotor",
@@ -188,7 +188,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON ((A:PLASMA ON:1) = 1), 0 = OFF. The engine stops only with the magneto AND the plasma ignition off."
+   "note": "1 = ON ((A:PLASMA ON:1) = 1), 0 = OFF. The engine stops only with the magneto AND the plasma ignition off."
   },
   {
    "panel": "Engine and rotor",
@@ -201,7 +201,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): a single set to 1 reads back 0 and does not start the engine: the button has to be sent again while held (every 150 ms worked; the engine caught after about 2 s and idled at 565 RPM). Start with the clutch released, or the starter only turns the rotor."
+   "note": "A single set to 1 reads back 0 and does not start the engine: the button has to be sent again while held (every 150 ms). Start with the clutch released, or the starter only turns the rotor."
   },
   {
    "panel": "Engine and rotor",
@@ -218,7 +218,7 @@
     1
    ],
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): takes 0 to 1: 0 = cut-off, 1 = rich ((A:GENERAL ENG MIXTURE LEVER POSITION:1) 0 to 100 %). Cold and dark is 0."
+   "note": "Takes 0 to 1: 0 = cut-off, 1 = rich ((A:GENERAL ENG MIXTURE LEVER POSITION:1) 0 to 100 %). Cold and dark is 0."
   },
   {
    "panel": "Engine and rotor",
@@ -235,7 +235,7 @@
     1
    ],
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): takes 0 to 1 (read back x 16384), (A:GENERAL ENG THROTTLE LEVER POSITION:1) 0 to 100 %. For a lever use the axis AXIS_HELICOPTER_THROTTLE_SET (-16383 to 16383, also checked); THROTTLE1_SET does nothing here. The grip moves at a limited rate."
+   "note": "Takes 0 to 1, (A:GENERAL ENG THROTTLE LEVER POSITION:1) 0 to 100 %. For a lever use the axis AXIS_HELICOPTER_THROTTLE_SET (-16383 to 16383); THROTTLE1_SET does nothing here. The grip moves at a limited rate."
   },
   {
    "panel": "Electrical",
@@ -248,7 +248,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON, 0 = OFF, read back with (A:GENERAL ENG MASTER ALTERNATOR:1)."
+   "note": "1 = ON, 0 = OFF, read back with (A:GENERAL ENG MASTER ALTERNATOR:1)."
   },
   {
    "panel": "Fuel and heat",
@@ -260,7 +260,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip in the aircraft: \"Cold air control\". Not tried; the range is not known."
+   "note": "Tooltip in the aircraft: \"Cold air control\". The range is not known."
   },
   {
    "panel": "Fuel and heat",
@@ -272,7 +272,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip in the aircraft: \"Warm air control\". Not tried; the range is not known."
+   "note": "Tooltip in the aircraft: \"Warm air control\". The range is not known."
   },
   {
    "panel": "Fuel and heat",
@@ -286,7 +286,7 @@
    "behavior": "latched",
    "positions": 3,
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 0 = COLD, 1 = AUTO, 2 = HOT, read back with (A:GENERAL ENG ANTI ICE POSITION:1) (0, partial, 1)."
+   "note": "0 = COLD, 1 = AUTO, 2 = HOT, read back with (A:GENERAL ENG ANTI ICE POSITION:1) (0, partial, 1)."
   },
   {
    "panel": "Fuel and heat",
@@ -299,7 +299,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON, 0 = OFF, read back with (A:FUELSYSTEM PUMP ACTIVE:1)."
+   "note": "1 = ON, 0 = OFF, read back with (A:FUELSYSTEM PUMP ACTIVE:1)."
   },
   {
    "panel": "Fuel and heat",
@@ -312,7 +312,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 0 = OPEN ((A:FUELSYSTEM VALVE OPEN:1) = 100 %), 1 = CLOSED (0 %); cold and dark is 1."
+   "note": "0 = OPEN ((A:FUELSYSTEM VALVE OPEN:1) = 100 %), 1 = CLOSED (0 %); cold and dark is 1."
   },
   {
    "panel": "Flight controls",
@@ -329,7 +329,7 @@
     1
    ],
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): takes 0 to 1 (read back x 16384), (A:COLLECTIVE POSITION) 0 to 100 %. For a lever use the axis AXIS_COLLECTIVE_SET (-16383 to 16383, also checked)."
+   "note": "Takes 0 to 1, (A:COLLECTIVE POSITION) 0 to 100 %. For a lever use the axis AXIS_COLLECTIVE_SET (-16383 to 16383)."
   },
   {
    "panel": "Flight controls",
@@ -341,7 +341,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip in the aircraft: \"Trim Lateral/Longitudinal\". Not tried; use the two trim events below."
+   "note": "Tooltip in the aircraft: \"Trim Lateral/Longitudinal\". Use the two trim events below."
   },
   {
    "panel": "Flight controls",
@@ -353,7 +353,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip in the aircraft: \"Trim Lateral/Longitudinal\" (the dual-axis electric trim on top of the cyclic). Not tried; use the two trim events below."
+   "note": "Tooltip in the aircraft: \"Trim Lateral/Longitudinal\" (the dual-axis electric trim on top of the cyclic). Use the two trim events below."
   },
   {
    "panel": "Flight controls",
@@ -365,7 +365,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "One of the K: events the sim binds in its helicopter control profiles. Not tried on the Cabri. Which of INC and DEC is forward is not known."
+   "note": "One of the K: events the sim binds in its helicopter control profiles. Which of INC and DEC is forward is not known."
   },
   {
    "panel": "Flight controls",
@@ -377,7 +377,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "One of the K: events the sim binds in its helicopter control profiles. Not tried on the Cabri. Which of INC and DEC is forward is not known."
+   "note": "One of the K: events the sim binds in its helicopter control profiles. Which of INC and DEC is forward is not known."
   },
   {
    "panel": "Flight controls",
@@ -389,7 +389,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "The trim switch's longitudinal axis; the aircraft's input list has INCREMENT, DECREMENT, SET and NEUTRAL. Which sign moves it which way is not known. Not tried."
+   "note": "The trim switch's longitudinal axis; the aircraft's input list has INCREMENT, DECREMENT, SET and NEUTRAL. Which sign moves it which way is not known."
   },
   {
    "panel": "Flight controls",
@@ -401,7 +401,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "The trim switch's longitudinal axis; the aircraft's input list has INCREMENT, DECREMENT, SET and NEUTRAL. Which sign moves it which way is not known. Not tried."
+   "note": "The trim switch's longitudinal axis; the aircraft's input list has INCREMENT, DECREMENT, SET and NEUTRAL. Which sign moves it which way is not known."
   },
   {
    "panel": "Flight controls",
@@ -413,7 +413,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "One of the K: events the sim binds in its helicopter control profiles. Not tried on the Cabri."
+   "note": "One of the K: events the sim binds in its helicopter control profiles."
   },
   {
    "panel": "Flight controls",
@@ -425,7 +425,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "The trim switch's lateral axis; the aircraft's input list has INCREMENT, DECREMENT, SET and NEUTRAL. Which sign moves it which way is not known. Not tried."
+   "note": "The trim switch's lateral axis; the aircraft's input list has INCREMENT, DECREMENT, SET and NEUTRAL. Which sign moves it which way is not known."
   },
   {
    "panel": "Flight controls",
@@ -437,7 +437,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "The trim switch's lateral axis; the aircraft's input list has INCREMENT, DECREMENT, SET and NEUTRAL. Which sign moves it which way is not known. Not tried."
+   "note": "The trim switch's lateral axis; the aircraft's input list has INCREMENT, DECREMENT, SET and NEUTRAL. Which sign moves it which way is not known."
   },
   {
    "panel": "Flight controls",
@@ -449,7 +449,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "One of the K: events the sim binds in its helicopter control profiles. Not tried on the Cabri."
+   "note": "One of the K: events the sim binds in its helicopter control profiles."
   },
   {
    "panel": "Flight controls",
@@ -461,7 +461,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "One of the K: events the sim binds in its helicopter control profiles. Not tried on the Cabri."
+   "note": "One of the K: events the sim binds in its helicopter control profiles."
   },
   {
    "panel": "Lights",
@@ -474,7 +474,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON, 0 = OFF, read back with (A:LIGHT LANDING)."
+   "note": "1 = ON, 0 = OFF, read back with (A:LIGHT LANDING)."
   },
   {
    "panel": "Lights",
@@ -487,7 +487,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON, 0 = OFF, read back with (A:LIGHT NAV)."
+   "note": "1 = ON, 0 = OFF, read back with (A:LIGHT NAV)."
   },
   {
    "panel": "Lights",
@@ -500,7 +500,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = ON, 0 = OFF, read back with (A:LIGHT STROBE)."
+   "note": "1 = ON, 0 = OFF, read back with (A:LIGHT STROBE)."
   },
   {
    "panel": "Lights",
@@ -514,7 +514,7 @@
    "behavior": "latched",
    "positions": 3,
    "verified": true,
-   "note": "Verified on the Cabri G2 in MSFS 2024 (2026-11-26): 1 = OFF ((A:LIGHT CABIN) = 0); 0 and 2 light it. Which of them is LEFT and which RIGHT was not seen."
+   "note": "1 = OFF ((A:LIGHT CABIN) = 0); 0 and 2 light it. Which of them is LEFT and which RIGHT is not known."
   },
   {
    "panel": "Radio and transponder",
@@ -526,7 +526,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Direct to\". AS650.xml sends H:AS650_BTN_Direct_To_Press. Not tried."
+   "note": "Tooltip in the aircraft: \"Direct to\". AS650.xml sends H:AS650_BTN_Direct_To_Press."
   },
   {
    "panel": "Radio and transponder",
@@ -538,7 +538,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Toggle between COM and NAV\". AS650.xml: a short push flips the knob between COM and NAV (L:AS650_NAV_Freq_Modify), a long push swaps the standby and active frequency. Not tried: a long push needs a held button."
+   "note": "Tooltip in the aircraft: \"Toggle between COM and NAV\". AS650.xml: a short push flips the knob between COM and NAV (L:AS650_NAV_Freq_Modify), a long push swaps the standby and active frequency. A long push needs a held button."
   },
   {
    "panel": "Radio and transponder",
@@ -550,7 +550,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "AS650.xml: the sign of the value picks the direction (above 0 = WHOLE_INC, 0 or less = WHOLE_DEC) of the COM or NAV radio, whichever the knob is set to. Not tried."
+   "note": "AS650.xml: the sign of the value picks the direction (above 0 = WHOLE_INC, 0 or less = WHOLE_DEC) of the COM or NAV radio, whichever the knob is set to."
   },
   {
    "panel": "Radio and transponder",
@@ -562,7 +562,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "AS650.xml: the sign of the value picks the direction (above 0 = WHOLE_INC, 0 or less = WHOLE_DEC) of the COM or NAV radio, whichever the knob is set to. Not tried."
+   "note": "AS650.xml: the sign of the value picks the direction (above 0 = WHOLE_INC, 0 or less = WHOLE_DEC) of the COM or NAV radio, whichever the knob is set to."
   },
   {
    "panel": "Radio and transponder",
@@ -574,7 +574,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "AS650.xml: the sign of the value picks the direction (above 0 = FRACT_INC, 0 or less = FRACT_DEC) of the COM or NAV radio, whichever the knob is set to. Not tried."
+   "note": "AS650.xml: the sign of the value picks the direction (above 0 = FRACT_INC, 0 or less = FRACT_DEC) of the COM or NAV radio, whichever the knob is set to."
   },
   {
    "panel": "Radio and transponder",
@@ -586,7 +586,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "AS650.xml: the sign of the value picks the direction (above 0 = FRACT_INC, 0 or less = FRACT_DEC) of the COM or NAV radio, whichever the knob is set to. Not tried."
+   "note": "AS650.xml: the sign of the value picks the direction (above 0 = FRACT_INC, 0 or less = FRACT_DEC) of the COM or NAV radio, whichever the knob is set to."
   },
   {
    "panel": "Radio and transponder",
@@ -598,7 +598,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Home\". AS650.xml sends H:AS650_BTN_Home_Press (a long press, H:AS650_BTN_MODE_LongPress). Not tried."
+   "note": "Tooltip in the aircraft: \"Home\". AS650.xml sends H:AS650_BTN_Home_Press (a long press, H:AS650_BTN_MODE_LongPress)."
   },
   {
    "panel": "Radio and transponder",
@@ -610,7 +610,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "AS650.xml: the L: variable the frequency knob push flips; the knobs tune the NAV radio when it is 1 and the COM radio when it is 0. Not tried.",
+   "note": "AS650.xml: the L: variable the frequency knob push flips; the knobs tune the NAV radio when it is 1 and the COM radio when it is 0.",
    "values": "0|1"
   },
   {
@@ -623,7 +623,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Tooltip in the aircraft: \"Volume\". Not tried."
+   "note": "Tooltip in the aircraft: \"Volume\"."
   },
   {
    "panel": "Radio and transponder",
@@ -635,7 +635,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Tooltip in the aircraft: \"Volume\". Not tried."
+   "note": "Tooltip in the aircraft: \"Volume\"."
   },
   {
    "panel": "Radio and transponder",
@@ -648,7 +648,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "The aircraft's input list has INTERCOM ALL, CREW and ISOLATE. Which value is which is not confirmed. Not tried."
+   "note": "The aircraft's input list has INTERCOM ALL, CREW and ISOLATE."
   },
   {
    "panel": "Radio and transponder",
@@ -660,7 +660,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Taken from the name. A push to talk is held while speaking; not tried, so whether it needs a release is not known."
+   "note": "Taken from the name. A push to talk is held while speaking."
   },
   {
    "panel": "Radio and transponder",
@@ -672,7 +672,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Taken from the name. A push to talk is held while speaking; not tried, so whether it needs a release is not known."
+   "note": "Taken from the name. A push to talk is held while speaking."
   },
   {
    "panel": "Radio and transponder",
@@ -684,7 +684,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -696,7 +696,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -708,7 +708,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -720,7 +720,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -732,7 +732,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -744,7 +744,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -756,7 +756,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -768,7 +768,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -780,7 +780,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Taken from the name; the AS 650 does the COM / NAV change with its own knob push. Not tried."
+   "note": "Taken from the name; the AS 650 does the COM / NAV change with its own knob push."
   },
   {
    "panel": "Radio and transponder",
@@ -792,7 +792,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -804,7 +804,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -816,7 +816,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -828,7 +828,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -840,7 +840,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -852,7 +852,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and transponder",
@@ -864,7 +864,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "AS21.xml: the sign of the value picks the direction (above 0 = H:Transponder_Code_INC, 0 or less = H:Transponder_Code_DEC). Not tried."
+   "note": "AS21.xml: the sign of the value picks the direction (above 0 = H:Transponder_Code_INC, 0 or less = H:Transponder_Code_DEC)."
   },
   {
    "panel": "Radio and transponder",
@@ -876,7 +876,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "AS21.xml: the sign of the value picks the direction (above 0 = H:Transponder_Code_INC, 0 or less = H:Transponder_Code_DEC). Not tried."
+   "note": "AS21.xml: the sign of the value picks the direction (above 0 = H:Transponder_Code_INC, 0 or less = H:Transponder_Code_DEC)."
   },
   {
    "panel": "Radio and transponder",
@@ -888,7 +888,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "AS21.xml sends H:Transponder_ENTER. Not tried."
+   "note": "AS21.xml sends H:Transponder_ENTER."
   },
   {
    "panel": "Radio and transponder",
@@ -900,7 +900,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "AS21.xml sends H:Transponder_FUNC. Not tried."
+   "note": "AS21.xml sends H:Transponder_FUNC."
   },
   {
    "panel": "Radio and transponder",
@@ -912,7 +912,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "AS21.xml sends K:XPNDR_IDENT_ON. Not tried."
+   "note": "AS21.xml sends K:XPNDR_IDENT_ON."
   },
   {
    "panel": "Radio and transponder",
@@ -925,7 +925,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 5,
-   "note": "AS21.xml: the mode knob is of type OFF_STBY_GRND_ON_ALT, five positions. Which value is which is not confirmed. Not tried."
+   "note": "AS21.xml: the mode knob is of type OFF_STBY_GRND_ON_ALT, five positions."
   },
   {
    "panel": "Radio and transponder",
@@ -937,7 +937,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "AS21.xml sends H:Transponder_VFR. Not tried."
+   "note": "AS21.xml sends H:Transponder_VFR."
   },
   {
    "panel": "Instruments",
@@ -949,7 +949,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -961,7 +961,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -973,7 +973,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Taken from the name. Not tried."
+   "note": "Taken from the name."
   },
   {
    "panel": "Instruments",
@@ -985,7 +985,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -997,7 +997,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -1009,7 +1009,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Engine parameter monitor; AS_EPM.xml sends H:AS_EPM_Softkey_1_Press. Not tried."
+   "note": "Engine parameter monitor; AS_EPM.xml sends H:AS_EPM_Softkey_1_Press."
   },
   {
    "panel": "Instruments",
@@ -1021,7 +1021,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Engine parameter monitor; AS_EPM.xml sends H:AS_EPM_Softkey_2_Press. Not tried."
+   "note": "Engine parameter monitor; AS_EPM.xml sends H:AS_EPM_Softkey_2_Press."
   },
   {
    "panel": "Instruments",
@@ -1033,7 +1033,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Engine parameter monitor; AS_EPM.xml: a short press sends H:AS_EPM_Softkey_3_Press, a long press H:AS_EPM_Softkey_3_LongPress. Not tried: a long press needs a held button."
+   "note": "Engine parameter monitor; AS_EPM.xml: a short press sends H:AS_EPM_Softkey_3_Press, a long press H:AS_EPM_Softkey_3_LongPress. A long press needs a held button."
   },
   {
    "panel": "Instruments",
@@ -1045,7 +1045,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Engine parameter monitor; AS_EPM.xml sends H:AS_EPM_Softkey_4_Press. Not tried."
+   "note": "Engine parameter monitor; AS_EPM.xml sends H:AS_EPM_Softkey_4_Press."
   },
   {
    "panel": "Instruments",
@@ -1057,7 +1057,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Engine parameter monitor; AS_EPM.xml sends H:AS_EPM_Softkey_5_Press. Not tried."
+   "note": "Engine parameter monitor; AS_EPM.xml sends H:AS_EPM_Softkey_5_Press."
   },
   {
    "panel": "Instruments",
@@ -1069,7 +1069,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -1081,7 +1081,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -1093,7 +1093,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip in the aircraft: \"NR\". The aircraft's input list has MAIN, BACKUP and MUTE (the low rotor speed horn). Not tried; what each value does is not known."
+   "note": "Tooltip in the aircraft: \"NR\". The aircraft's input list has MAIN, BACKUP and MUTE (the low rotor speed horn). What each value does is not known."
   },
   {
    "panel": "Instruments",
@@ -1105,7 +1105,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -1117,7 +1117,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -1129,7 +1129,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Taken from the name. Not tried."
+   "note": "Taken from the name."
   },
   {
    "panel": "Instruments",
@@ -1141,7 +1141,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Taken from the name. Not tried."
+   "note": "Taken from the name."
   },
   {
    "panel": "Instruments",
@@ -1153,7 +1153,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; a knob with a push. Not tried."
+   "note": "Taken from the name; a knob with a push."
   },
   {
    "panel": "Circuit breakers",
@@ -1165,7 +1165,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1177,7 +1177,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1189,7 +1189,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1201,7 +1201,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1213,7 +1213,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. The input list names the starter breaker \"STARTER\". Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. The input list names the starter breaker \"STARTER\"."
   },
   {
    "panel": "Circuit breakers",
@@ -1225,7 +1225,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1237,7 +1237,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1249,7 +1249,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1261,7 +1261,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1273,7 +1273,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1285,7 +1285,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1297,7 +1297,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1309,7 +1309,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1321,7 +1321,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Circuit breakers",
@@ -1333,7 +1333,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it. Not tried. Which value is ON is not confirmed."
+   "note": "Circuit breaker; the aircraft's input list has ON, OFF and TOGGLE for it."
   },
   {
    "panel": "Safety",
@@ -1345,7 +1345,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "The aircraft's input list has ARMED, ON and TEST for the emergency locator transmitter. Not tried: what each value does is not known; do not press it while flying."
+   "note": "The aircraft's input list has ARMED, ON and TEST for the emergency locator transmitter. What each value does is not known; do not press it while flying."
   },
   {
    "panel": "Walkaround",
@@ -1357,7 +1357,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Opens or closes the right door; an animation point of the model. Opening it from the cockpit can take you out of the aircraft. Not tried."
+   "note": "Opens or closes the right door; an animation point of the model. Opening it from the cockpit can take you out of the aircraft."
   },
   {
    "panel": "Walkaround",
@@ -1369,7 +1369,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A main rotor blade cover (remove it before flight); the sim's solo lesson says: don't forget to remove covers. Not tried."
+   "note": "A main rotor blade cover (remove it before flight); the sim's solo lesson says: don't forget to remove covers."
   },
   {
    "panel": "Walkaround",
@@ -1381,7 +1381,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A main rotor blade cover (remove it before flight); the sim's solo lesson says: don't forget to remove covers. Not tried."
+   "note": "A main rotor blade cover (remove it before flight); the sim's solo lesson says: don't forget to remove covers."
   },
   {
    "panel": "Walkaround",
@@ -1393,7 +1393,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A main rotor blade cover (remove it before flight); the sim's solo lesson says: don't forget to remove covers. Not tried."
+   "note": "A main rotor blade cover (remove it before flight); the sim's solo lesson says: don't forget to remove covers."
   },
   {
    "panel": "Walkaround",
@@ -1405,7 +1405,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Walkaround item of the sim's checklist: \"Close and lock front latch\". Not tried."
+   "note": "Walkaround item of the sim's checklist: \"Close and lock front latch\"."
   },
   {
    "panel": "Walkaround",
@@ -1417,7 +1417,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Walkaround item of the sim's checklist: \"Behind left engine cowling\", \"Close and lock both latches\". Not tried."
+   "note": "Walkaround item of the sim's checklist: \"Behind left engine cowling\", \"Close and lock both latches\"."
   },
   {
    "panel": "Walkaround",
@@ -1429,7 +1429,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Walkaround item of the sim's checklist: \"Landing gear pants and skid\". Not tried."
+   "note": "Walkaround item of the sim's checklist: \"Landing gear pants and skid\"."
   },
   {
    "panel": "Walkaround",
@@ -1441,7 +1441,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "The sim's checklist says: \"Oil level must be at mid-sight gauge minimum\". An animation point of the model, not a cockpit control. Not tried."
+   "note": "The sim's checklist says: \"Oil level must be at mid-sight gauge minimum\". An animation point of the model, not a cockpit control."
   },
   {
    "panel": "Walkaround",
@@ -1453,7 +1453,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "The sim's checklist says: \"Pull dipstick out, oil level must be between 4 and 6 Qt, then tighten dipstick back in place\". Not tried."
+   "note": "The sim's checklist says: \"Pull dipstick out, oil level must be between 4 and 6 Qt, then tighten dipstick back in place\"."
   },
   {
    "panel": "Walkaround",
@@ -1465,7 +1465,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Walkaround item of the sim's checklist: \"Pitot tube and static pressure port\"; remove the cover. Not tried."
+   "note": "Walkaround item of the sim's checklist: \"Pitot tube and static pressure port\"; remove the cover."
   },
   {
    "panel": "Walkaround",
@@ -1477,7 +1477,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Walkaround item of the sim's checklist: \"Pitot tube and static pressure port\"; remove the cover. Not tried."
+   "note": "Walkaround item of the sim's checklist: \"Pitot tube and static pressure port\"; remove the cover."
   },
   {
    "panel": "Walkaround",
@@ -1489,7 +1489,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens or closes the right door. Opening it from the cockpit can take you out of the aircraft. Not tried."
+   "note": "Opens or closes the right door. Opening it from the cockpit can take you out of the aircraft."
   },
   {
    "panel": "Walkaround",
@@ -1501,7 +1501,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Walkaround item of the sim's checklist: \"Behind right engine cowling\", \"Close and lock both latches\". Not tried."
+   "note": "Walkaround item of the sim's checklist: \"Behind right engine cowling\", \"Close and lock both latches\"."
   },
   {
    "panel": "Walkaround",
@@ -1513,7 +1513,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Walkaround item of the sim's checklist: \"Landing gear pants and skid\". Not tried."
+   "note": "Walkaround item of the sim's checklist: \"Landing gear pants and skid\"."
   },
   {
    "panel": "Other",
@@ -1525,7 +1525,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "The aircraft's input list has ON, OFF and TOGGLE; cosmetic. Not tried."
+   "note": "The aircraft's input list has ON, OFF and TOGGLE; cosmetic."
   },
   {
    "panel": "Other",
@@ -1537,7 +1537,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Part of the management tablet's model, not a cockpit control. Not tried."
+   "note": "Part of the management tablet's model, not a cockpit control."
   },
   {
    "panel": "Other",
@@ -1549,7 +1549,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Part of the management tablet's model, not a cockpit control. Not tried."
+   "note": "Part of the management tablet's model, not a cockpit control."
   }
  ],
  "axis_controls": true

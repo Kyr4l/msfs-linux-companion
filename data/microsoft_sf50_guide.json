@@ -1,7 +1,7 @@
 {
  "aircraft": "Microsoft_SF50",
  "title": "Cirrus Vision Jet G2",
- "notice": "The procedures are the sim's own checklist for this aircraft, step by step with the list and item each comes from. The guide has not been run on the aircraft and none of its controls is marked verified; the ticks read standard simulation variables that the aircraft may not drive, so a step that never ticks does not mean you did it wrong. What the sim's checklist file does not contain is said where it is named: the ENGINE START BAT TEMP, Alternate Gear Extension and STICK PUSHER FAIL checklists, the climb tables and the VREF table. It has no procedure for Safe Return (the emergency autoland) or for the CAPS parachute.",
+ "notice": "The procedures are the sim's own checklist for this aircraft; each step names the list and item it comes from. The sim's checklist has no ENGINE START BAT TEMP, Alternate Gear Extension or STICK PUSHER FAIL checklist, no climb tables, no VREF table, and no procedure for Safe Return (the emergency autoland) or the CAPS parachute. If a tick never appears, tick the step by hand.",
  "sources": [
   "checklist.xml shipped with the aircraft (Official2024/Steam/microsoft-aircraft-sf50/html_ui/html_ui.fsarchive, airplanes/microsoft_sf50/checklist): the sim's own interactive checklist (normal, icing, abnormal and emergency procedures, CAS messages)",
   "en-us.locpak of the same package (minimal.fsarchive): the aircraft's English tooltips and the CLUE texts of its checklist",

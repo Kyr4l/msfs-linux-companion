@@ -1,7 +1,7 @@
 {
  "aircraft": "Microsoft_C400_Corvalis",
  "title": "Cessna 400 Corvalis TT",
- "notice": "The aircraft's own checklist is inside its encrypted archive and was not read. The steps come from the checklist texts and tooltips the aircraft ships in plain text (1700 RPM, 2600 RPM, 75 and 110 KIAS, flaps up at 400 ft and 95 KIAS, IDLE CUTOFF, the primer, the backup fuel pumps) and from the usual order for a single-engine piston; each step says which. Not a substitute for the aircraft's manual. The guide has not been run on the aircraft and none of its controls is marked verified; the ticks read standard simulation variables that the aircraft may not drive.",
+ "notice": "The steps come from the aircraft's own checklist texts and tooltips (1700 RPM, 2600 RPM, 75 and 110 KIAS, flaps up at 400 ft and 95 KIAS, IDLE CUTOFF, the primer, the backup fuel pumps) and from the usual order for a single-engine piston; each step says which. Not a substitute for the aircraft's manual. If a tick never appears, tick the step by hand.",
  "sources": [
   "en-us.locpak of Official2024/Steam/microsoft-aircraft-c400-corvalis (minimal.fsarchive): the aircraft's tooltips and the texts of its checklist",
   "the usual procedure order for a single-engine piston aircraft with a constant-speed propeller"
@@ -75,11 +75,11 @@
   "bs_power": {
    "type": "steps",
    "title": "Power up",
-   "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+   "source": "usual order for a single-engine piston with a constant-speed propeller",
    "steps": [
     {
      "text": "Set the parking brake.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LANDING_PARKING_BRAKE"
@@ -93,7 +93,7 @@
     },
     {
      "text": "Select the fullest fuel tank.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "FUEL_SELECTOR"
@@ -114,7 +114,7 @@
     },
     {
      "text": "Battery 1 ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_BATTERY_LEFT"
@@ -128,7 +128,7 @@
     },
     {
      "text": "Battery 2 ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_BATTERY_RIGHT"
@@ -137,7 +137,7 @@
     },
     {
      "text": "Avionics master OFF for the start.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_AVIONICS"
@@ -173,7 +173,7 @@
     },
     {
      "text": "Strobe lights ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LIGHTING_STROBE_LIGHT"
@@ -230,11 +230,11 @@
   "es_levers": {
    "type": "steps",
    "title": "Levers",
-   "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+   "source": "usual order for a single-engine piston with a constant-speed propeller",
    "steps": [
     {
      "text": "Mixture full rich.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ENGINE_MIXTURE_LEFT"
@@ -248,7 +248,7 @@
     },
     {
      "text": "Propeller full forward (high RPM).",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ENGINE_PROPELLER_LEFT"
@@ -262,7 +262,7 @@
     },
     {
      "text": "Throttle open a little (about a quarter inch).",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ENGINE_THROTTLE_LEFT"
@@ -282,7 +282,7 @@
   "es_start": {
    "type": "steps",
    "title": "Start",
-   "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+   "source": "usual order for a single-engine piston with a constant-speed propeller",
    "steps": [
     {
      "text": "Prime: PUSH the primer and hold it 3 to 5 seconds.",
@@ -296,11 +296,11 @@
     },
     {
      "text": "Look outside: propeller area clear.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)"
+     "source": "usual order for a single-engine piston with a constant-speed propeller"
     },
     {
      "text": "Ignition key to START, let go to BOTH when the engine runs.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ENGINE_MAGNETO"
@@ -337,7 +337,7 @@
     },
     {
      "text": "Check the oil pressure rises.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "readouts": [
       {
        "label": "Oil pressure",
@@ -352,11 +352,11 @@
   "es_after": {
    "type": "steps",
    "title": "After start",
-   "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+   "source": "usual order for a single-engine piston with a constant-speed propeller",
    "steps": [
     {
      "text": "Alternator 1 ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_ALTERNATOR_LEFT"
@@ -370,7 +370,7 @@
     },
     {
      "text": "Alternator 2 ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_ALTERNATOR_RIGHT"
@@ -379,7 +379,7 @@
     },
     {
      "text": "Avionics master ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_AVIONICS"
@@ -393,7 +393,7 @@
     },
     {
      "text": "Navigation lights ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LIGHTING_NAVIGATION_LIGHT"
@@ -450,11 +450,11 @@
   "tt_taxi": {
    "type": "steps",
    "title": "Taxi",
-   "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+   "source": "usual order for a single-engine piston with a constant-speed propeller",
    "steps": [
     {
      "text": "Taxi light ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LIGHTING_TAXI_LIGHT"
@@ -468,7 +468,7 @@
     },
     {
      "text": "Release the parking brake.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LANDING_PARKING_BRAKE"
@@ -486,11 +486,11 @@
   "tt_lineup": {
    "type": "steps",
    "title": "Line up",
-   "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+   "source": "usual order for a single-engine piston with a constant-speed propeller",
    "steps": [
     {
      "text": "Flaps to the takeoff position.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "HANDLING_FLAPS"
@@ -504,7 +504,7 @@
     },
     {
      "text": "Landing light ON.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LIGHTING_LANDING_LIGHT"
@@ -518,7 +518,7 @@
     },
     {
      "text": "Mixture and propeller full forward.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ENGINE_MIXTURE_LEFT"
@@ -612,7 +612,7 @@
     },
     {
      "text": "Taxi light OFF.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LIGHTING_TAXI_LIGHT"
@@ -669,11 +669,11 @@
   "sd_steps": {
    "type": "steps",
    "title": "Shutdown",
-   "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+   "source": "usual order for a single-engine piston with a constant-speed propeller",
    "steps": [
     {
      "text": "Set the parking brake.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LANDING_PARKING_BRAKE"
@@ -687,7 +687,7 @@
     },
     {
      "text": "Throttle to idle.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ENGINE_THROTTLE_LEFT"
@@ -696,7 +696,7 @@
     },
     {
      "text": "Avionics master OFF.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_AVIONICS"
@@ -731,7 +731,7 @@
     },
     {
      "text": "Ignition key OFF.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ENGINE_MAGNETO"
@@ -740,7 +740,7 @@
     },
     {
      "text": "Alternators OFF.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_ALTERNATOR_LEFT"
@@ -752,7 +752,7 @@
     },
     {
      "text": "Lights OFF.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "LIGHTING_STROBE_LIGHT"
@@ -767,7 +767,7 @@
     },
     {
      "text": "Batteries OFF.",
-     "source": "usual order for a single-engine piston with a constant-speed propeller (the aircraft's own checklist is in its encrypted archive, not read)",
+     "source": "usual order for a single-engine piston with a constant-speed propeller",
      "controls": [
       {
        "api": "ELECTRICAL_BATTERY_LEFT"

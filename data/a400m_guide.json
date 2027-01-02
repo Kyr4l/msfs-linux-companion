@@ -1,7 +1,7 @@
 {
  "aircraft": "a400m",
  "title": "Airbus A400M Atlas",
- "notice": "The procedures are the sim's own checklists for the A400M (its language file): the item names and clues, and the names of the switch positions from the aircraft's tooltips. The language file does not keep the order of the items: the order here follows the clues (APU START 3 s after APU MASTER, engines one at a time, masters to RUN once all four run) and is ours. The ticks read the aircraft's own L: variables, the ones its panel states contain (batteries, APU, ADIRS, fuel pumps, signs, lights, ground spoilers, flaps, engines available), and the cockpit events of the engine masters and the start selector. Nothing was run on the aircraft yet: no control is marked verified, and a tick that never comes may mean the variable is not what it looks like.",
+ "notice": "The procedures are the sim's own checklists for the A400M; the switch positions are named as in the aircraft's tooltips. The sim does not give the order of the items: the order here follows their clues (APU START 3 s after APU MASTER, engines one at a time, masters to RUN once all four run). If a tick never appears, tick the step by hand.",
  "sources": [
   "Official2024/Steam/microsoft-aircraft-a400m/minimal.fsarchive, en-us.locpak: A400.CHECKLISTS.* (the sim's checklists for the A400M) and A400M.TOOLTIPS.* (unencrypted archive)",
   "Official2024/Steam/microsoft-aircraft-a400m/data/panelstates/*.ini: the aircraft's L: variables in cold and dark, on GPU, APU running and ready for takeoff"

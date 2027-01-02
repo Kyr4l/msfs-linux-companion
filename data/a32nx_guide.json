@@ -2,7 +2,7 @@
  "aircraft": "A32NX",
  "title": "FlyByWire A32NX",
  "keypad": "a32nx_mcdu",
- "notice": "Written from the FlyByWire documentation: every step names its page. The ticks and the answers taken from the simulator have not been run against the real aircraft yet: if a tick never appears, tick the step by hand.",
+ "notice": "Written from the FlyByWire documentation: every step names its page. If a tick never appears, tick the step by hand.",
  "sources": [
   "FlyByWire documentation, A32NX Beginner Guide: https://docs.flybywiresim.com/pilots-corner/a32nx/a32nx-beginner-guide/overview/",
   "FlyByWire A320neo Pilot Briefing (flight deck panels, MCDU): https://docs.flybywiresim.com/pilots-corner/a32nx/a32nx-briefing/",

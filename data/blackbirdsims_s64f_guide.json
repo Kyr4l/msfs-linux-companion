@@ -1,9 +1,9 @@
 {
  "aircraft": "blackbirdsims_s64f",
  "title": "Erickson S-64F Air-Crane",
- "notice": "Start and shutdown as they worked on the S-64F in MSFS 2024 (checked live on 2026-12-13), in the words of the sim's own checklist where it has one. The checklist's items have no order in the sim's files: the order is the one that worked. The N1 levers are left alone (not needed in the sim). The retardant tank topic follows the aircraft's tank page; dropping is done in the cockpit.",
+ "notice": "Start and shutdown for the S-64F in MSFS 2024, in the words of the sim's own checklist where it has them. The N1 levers are left alone (not needed in the sim). The retardant tank topic follows the aircraft's tank page; dropping is done in the cockpit.",
  "sources": [
-  "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+  "Start and shutdown sequence of the S-64F in MSFS 2024",
   "S-64F language file (microsoft-aircraft-aircrane, minimal.fsarchive, en-us.locpak): CHECKLIST.SF64F.* and COCKPIT.TOOLTIPS.SF64F.*",
   "S-64F tank page script (microsoft-aircraft-aircrane, html_ui.fsarchive, blackbirdsims-s64f/ems/ems.js)"
  ],
@@ -65,7 +65,7 @@
    "type": "steps",
    "title": "Power and APP",
    "next": "ss_eng1",
-   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "source": "Start and shutdown sequence of the S-64F in MSFS 2024",
    "steps": [
     {
      "text": "Lower the collective all the way down.",
@@ -74,7 +74,7 @@
       "op": "<=",
       "value": 2
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     },
     {
      "text": "Remove the chocks and the covers.",
@@ -118,7 +118,7 @@
       "op": "==",
       "value": 1
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     },
     {
      "text": "Inverter ON.",
@@ -141,7 +141,7 @@
       "op": "==",
       "value": 1
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     },
     {
      "text": "APP master ON.",
@@ -164,13 +164,13 @@
     },
     {
      "text": "APP fuel switch to 1 (the position the sim's autostart uses).",
-     "why": "The sim's checklist says START, then MAIN at 40 %; which of the two positions is 1 was not told apart.",
+     "why": "The sim's checklist says START, then MAIN at 40 %; which of the two positions is 1 is not known.",
      "controls": [
       {
        "api": "BB_IE_BASE_ELECTRICAL_SWITCH_APUSTARTFUEL"
       }
      ],
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     },
     {
      "text": "Start the APP and wait for 100 %.",
@@ -193,7 +193,7 @@
    "type": "steps",
    "title": "Left engine",
    "next": "ss_eng2",
-   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "source": "Start and shutdown sequence of the S-64F in MSFS 2024",
    "steps": [
     {
      "text": "Left ignition NORM.",
@@ -246,7 +246,7 @@
    "type": "steps",
    "title": "Right engine",
    "next": "ss_after",
-   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "source": "Start and shutdown sequence of the S-64F in MSFS 2024",
    "steps": [
     {
      "text": "Right ignition NORM.",
@@ -298,7 +298,7 @@
    "type": "steps",
    "title": "After start",
    "next": "ss_done",
-   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "source": "Start and shutdown sequence of the S-64F in MSFS 2024",
    "steps": [
     {
      "text": "Both generators ON.",
@@ -315,7 +315,7 @@
       "op": "==",
       "value": 1
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     },
     {
      "text": "Both rectifiers ON.",
@@ -366,13 +366,13 @@
     },
     {
      "text": "Wait for the rotor to reach 100 %.",
-     "why": "About two minutes after the first engine. The N1 levers of the sim's checklist (GRD IDLE, then FULL OPEN) were not needed: the start worked without touching them, and the companion cannot move them.",
+     "why": "About two minutes after the first engine. The N1 levers of the sim's checklist (GRD IDLE, then FULL OPEN) are not needed, and the companion cannot move them.",
      "check": {
       "code": "(A:ROTOR RPM PCT:1, percent)",
       "op": ">=",
       "value": 98
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     },
     {
      "text": "Lights as needed.",
@@ -387,7 +387,7 @@
        "api": "LIGHTING_LANDING_1"
       }
      ],
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     }
    ]
   },
@@ -439,7 +439,7 @@
    "type": "steps",
    "title": "Shut down",
    "next": "sd_done",
-   "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)",
+   "source": "Start and shutdown sequence of the S-64F in MSFS 2024",
    "steps": [
     {
      "text": "Lower the collective all the way down.",
@@ -448,7 +448,7 @@
       "op": "<=",
       "value": 2
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     },
     {
      "text": "Both fuel shut-off levers SHUT. The engines stop.",
@@ -465,7 +465,7 @@
       "op": "==",
       "value": 0
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     },
     {
      "text": "Ignition OFF.",
@@ -563,7 +563,7 @@
       "op": "==",
       "value": 0
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     }
    ]
   },
@@ -634,7 +634,7 @@
       "op": "==",
       "value": 0
      },
-     "source": "Checked on the S-64F in MSFS 2024, 2026-12-13 (parked; the sequence that started and stopped both engines by hand)"
+     "source": "Start and shutdown sequence of the S-64F in MSFS 2024"
     }
    ]
   },

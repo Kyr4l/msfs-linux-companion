@@ -97,6 +97,14 @@ inline void pageTitle(const char* text) {
 }
 
 // An event or variable name, in the colour of code.
+// a catalog note, wrapped (width 0: to the window's edge); the ones that say DANGER or WARNING stand out
+inline void noteText(const std::string& note, float width) {
+    const bool warns = note.rfind("DANGER", 0) == 0 || note.rfind("WARNING", 0) == 0;
+    ImGui::PushTextWrapPos(width > 0 ? ImGui::GetCursorPosX() + width : 0.0f);
+    ImGui::TextColored(warns ? kYellow : kGrey, "%s", note.c_str());
+    ImGui::PopTextWrapPos();
+}
+
 inline void codeText(const char* text) { ImGui::TextColored(kCode, "%s", text); }
 
 inline void dot(const ImVec4& color) {

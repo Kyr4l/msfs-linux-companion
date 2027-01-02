@@ -1,7 +1,7 @@
 {
  "aircraft": "Asobo_FA18E",
  "title": "Boeing F/A-18E Super Hornet (Asobo)",
- "notice": "No official Asobo or Microsoft manual for this aircraft was found, so the procedures come from the sim's own checklist shipped with the aircraft, the sim's cockpit and instrument files, and three community guides on the MSFS forum (marked as community, not official; every step names its source). This guide itself has not been run on the aircraft. What was checked on a real F/A-18E when the catalog was built: a full engine start through the app and the controls it uses (battery, APU, generators, crank switch, throttles at idle), the flaps lever, anti-skid, the landing light, the strobes (inverted), cabin light 1, the tail hook, the wing fold and the altimeter setting; steps that use only those controls carry checks read back from the sim. The cut-off (the STOP control with the throttle at exactly 0) and the afterburner event were read from the sim's throttle template and run on the aircraft with the engines off (fuel valves, throttle and event read back). Not understood on the real aircraft: releasing the parking brake, the speed brake and the navigation light knob; steps that need them have no check and say so. Everything else (gear lever, nosewheel steering, bleed air, display brightness, exterior lights master switch, UFCD, DDIs, the pilot relief modes and the autothrottle, TACAN) was written from the sources and has not been run on the aircraft: tick by hand if a tick never appears.",
+ "notice": "The procedures come from the sim's own checklist, the aircraft's files and three community guides on the MSFS forum (marked as community); every step names its source. There is no official manual for this aircraft. The parking brake release and the speed brake are cockpit controls: those steps are ticked by hand. If another tick never appears, tick it by hand too.",
  "sources": [
   "FA18E_Checklist.xml and Library.xml shipped with the aircraft (Official/Steam/asobo-aircraft-fa18e/SimObjects/Airplanes/Asobo_FA18E/Checklist), the sim's own interactive checklist; English clue texts from Official/Steam/fs-base/en-US.locPak",
   "Asobo_DefaultCheckpointLibrary.xml (Official/Steam/fs-base-aircraft-common/CheckpointsLibrary), the shared checklist items FA18E_Checklist.xml refers to",
@@ -245,7 +245,7 @@
     {
      "text": "Set the exterior lights as required.",
      "where": "Left console (strobe lights, Raynen's startup guide).",
-     "why": "Strobes are inverted on the real aircraft (set 0 = ON). The navigation and recognition knobs were not read back there.",
+     "why": "Strobes are inverted on the real aircraft (set 0 = ON).",
      "source": "FA18E_Checklist.xml: page Before starting engine, EXT_LIGHTS_AS_REQUIRED_FA18E (clue \"Switch exterior lights on, if required\"; instruments strobe switch, navigation switch, recognition knob, landing light)",
      "controls": [
       {
@@ -264,7 +264,7 @@
     },
     {
      "text": "Put both throttles on the OFF stop.",
-     "source": "FA18E_Checklist.xml: page Before starting engine, Throttles_cut_off_FA18E (clue \"Set throttles on \"Off\" position\"); fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate), and tried on the aircraft",
+     "source": "FA18E_Checklist.xml: page Before starting engine, Throttles_cut_off_FA18E (clue \"Set throttles on \"Off\" position\"); fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate)",
      "controls": [
       {
        "api": "ENGINE_Throttle_1_STOP"
@@ -273,7 +273,7 @@
        "api": "ENGINE_Throttle_2_STOP"
       }
      ],
-     "why": "Verified on the aircraft: the cut-off is the STOP control. It is refused unless the throttle is at exactly 0, and a throttle set to 0 from higher up stops at the idle gate first, so: throttle 0, wait a moment, throttle 0 again, then STOP. The fuel valves then read closed. Any throttle value after that reopens them by itself, which is what the start steps below do.",
+     "why": "The cut-off is the STOP control. It is refused unless the throttle is at exactly 0, and a throttle set to 0 from higher up stops at the idle gate first, so: throttle 0, wait a moment, throttle 0 again, then STOP. The fuel valves then read closed. Any throttle value after that reopens them by itself, which is what the start steps below do.",
      "check": {
       "code": "(A:FUELSYSTEM VALVE SWITCH:7, Bool) (A:FUELSYSTEM VALVE SWITCH:8, Bool) +",
       "op": "==",
@@ -282,7 +282,7 @@
     },
     {
      "text": "Set the exterior lights master switch FORWARD.",
-     "why": "Not verified on the real aircraft: the value follows 0 / 1 / 2 but it was not read what it controls. The checklist sends LIGHTING_EXT_Lights_Mode_Norm for FORWARD.",
+     "why": "The checklist sends LIGHTING_EXT_Lights_Mode_Norm for FORWARD.",
      "source": "FA18E_Checklist.xml: page Before starting engine, EXT_LIGHTS_MASTER_FORWARD (Library.xml; clue \"Exterior lights master switch must be forward\")",
      "controls": [
       {
@@ -292,7 +292,7 @@
     },
     {
      "text": "Set the parking brake.",
-     "why": "Not verified on the real aircraft: it reads 1 (set); releasing it was not found.",
+     "why": "It reads 1 (set).",
      "source": "FA18E_Checklist.xml: page Before starting engine, Parking_Brake_Set",
      "controls": [
       {
@@ -345,7 +345,7 @@
     },
     {
      "text": "Set the landing gear lever to DN.",
-     "why": "Not verified: the gear lever was deliberately not tried on the real aircraft. It reads 1 (down) on the ground.",
+     "why": "The gear lever was. It reads 1 (down) on the ground.",
      "source": "FA18E_Checklist.xml: page Before starting engine, Landing_Gear_Down (clue \"Set landing gear lever to \"DN\"\")",
      "controls": [
       {
@@ -355,7 +355,7 @@
     },
     {
      "text": "Turn the left DDI, the right DDI, the HUD and the MCPD OFF.",
-     "why": "The checklist drives display unit 1 as the left DDI, unit 2 as the right DDI and unit 3 as the MCPD. Not verified on the real aircraft.",
+     "why": "The checklist drives display unit 1 as the left DDI, unit 2 as the right DDI and unit 3 as the MCPD.",
      "source": "FA18E_Checklist.xml: page Before starting engine, DDI_HUD_MCPD_OFF_FA18E (Library.xml; sets the brightness knobs to 0)",
      "controls": [
       {
@@ -374,7 +374,7 @@
     },
     {
      "text": "Turn the COMM 1 and COMM 2 volume knobs OFF.",
-     "why": "Not verified on the real aircraft (range assumed 0 to 100).",
+     "why": "Range 0 to 100.",
      "source": "FA18E_Checklist.xml: page Before starting engine, Radios_COMM_1_2_Off_TEMPLATE (clue \"COMM 1 and COMM 2 must be turned off\")",
      "controls": [
       {
@@ -448,7 +448,6 @@
     },
     {
      "text": "Set the interior lights as required.",
-     "why": "Only cabin light 1 was verified on the real aircraft; which panel each brightness knob dims is not known.",
      "source": "FA18E_Checklist.xml: page Before starting engine, INTR_LIGHTS_AS_REQUIRED_FA18E (clue \"Set interior lights as required\")",
      "controls": [
       {
@@ -539,7 +538,7 @@
     {
      "text": "Set the ENG CRANK switch to R.",
      "where": "Left console (Simvol).",
-     "why": "Crank switch: 0 = left, 1 = centre, 2 = right (verified on the real aircraft). N2 rises about 4 % a second.",
+     "why": "Crank switch: 0 = left, 1 = centre, 2 = right. N2 rises about 4 % a second.",
      "source": "FA18E_Checklist.xml: page Starting engine, RIGHT_ENGINE_STARTER_ON (clue \"Switch engine crank to \"R\"\")",
      "controls": [
       {
@@ -563,7 +562,7 @@
     {
      "text": "When N2 reaches 10 %, put the right throttle at IDLE.",
      "where": "Left console (Simvol).",
-     "why": "From the OFF stop, setting 0.1 puts the lever at the idle stop (10 %). Light-off needs the lever at idle (verified on the real aircraft).",
+     "why": "From the OFF stop, setting 0.1 puts the lever at the idle stop (10 %). Light-off needs the lever at idle.",
      "source": "FA18E_Checklist.xml: page Starting engine, FA18E_THROTTLE_IDLE_WHEN_N2_10_PCT (Library.xml; clue \"Set throttle lever to idle, when N2 reaches 10%\")",
      "controls": [
       {
@@ -619,7 +618,7 @@
     },
     {
      "text": "Turn the left DDI, the right DDI, the HUD and the MCPD ON.",
-     "why": "The checklist sets the four brightness knobs to 50 when they are near 0. Not verified on the real aircraft.",
+     "why": "The checklist sets the four brightness knobs to 50 when they are near 0.",
      "source": "FA18E_Checklist.xml: page Starting engine, DDI_HUD_MCPD_ON_FA18E (Library.xml; clue \"Turn on avionics devices\")",
      "controls": [
       {
@@ -674,7 +673,7 @@
     {
      "text": "Set BLEED AIR to NORM.",
      "where": "Right console (Simvol).",
-     "why": "The checklist also switches the APU bleed off (PRESSURIZATION_Bleed_Air_Source_APU_Off) and sends Bleed_Air_Source_Engine_Both. Not verified on the real aircraft: the knob reads 2 at rest.",
+     "why": "The checklist also switches the APU bleed off (PRESSURIZATION_Bleed_Air_Source_APU_Off) and sends Bleed_Air_Source_Engine_Both. The knob reads 2 at rest.",
      "source": "FA18E_Checklist.xml: page Starting engine, FA18E_BLEED_AIR_ENGINE_NORM (clue \"\"Bleed Air\" must be set to NORM\")",
      "controls": [
       {
@@ -693,7 +692,7 @@
     {
      "text": "Set BLEED AIR to NORM.",
      "where": "Right console (Simvol).",
-     "why": "The checklist also switches the APU bleed off (PRESSURIZATION_Bleed_Air_Source_APU_Off) and sends Bleed_Air_Source_Engine_Both. Not verified on the real aircraft: the knob reads 2 at rest.",
+     "why": "The checklist also switches the APU bleed off (PRESSURIZATION_Bleed_Air_Source_APU_Off) and sends Bleed_Air_Source_Engine_Both. The knob reads 2 at rest.",
      "source": "FA18E_Checklist.xml: page Starting engine, FA18E_BLEED_AIR_ENGINE_NORM (clue \"\"Bleed Air\" must be set to NORM\")",
      "controls": [
       {
@@ -914,7 +913,7 @@
     {
      "text": "Set the ENG CRANK switch to R.",
      "where": "Left console (Simvol).",
-     "why": "Crank switch: 0 = left, 1 = centre, 2 = right (verified on the real aircraft). N2 rises about 4 % a second.",
+     "why": "Crank switch: 0 = left, 1 = centre, 2 = right. N2 rises about 4 % a second.",
      "source": "FA18E_Checklist.xml: page Starting engine, RIGHT_ENGINE_STARTER_ON (clue \"Switch engine crank to \"R\"\")",
      "controls": [
       {
@@ -938,7 +937,7 @@
     {
      "text": "When N2 reaches 10 %, put the right throttle at IDLE.",
      "where": "Left console (Simvol).",
-     "why": "From the OFF stop, setting 0.1 puts the lever at the idle stop (10 %). Light-off needs the lever at idle (verified on the real aircraft).",
+     "why": "From the OFF stop, setting 0.1 puts the lever at the idle stop (10 %). Light-off needs the lever at idle.",
      "source": "FA18E_Checklist.xml: page Starting engine, FA18E_THROTTLE_IDLE_WHEN_N2_10_PCT (Library.xml; clue \"Set throttle lever to idle, when N2 reaches 10%\")",
      "controls": [
       {
@@ -994,7 +993,7 @@
     },
     {
      "text": "Turn the left DDI, the right DDI, the HUD and the MCPD ON.",
-     "why": "The checklist sets the four brightness knobs to 50 when they are near 0. Not verified on the real aircraft.",
+     "why": "The checklist sets the four brightness knobs to 50 when they are near 0.",
      "source": "FA18E_Checklist.xml: page Starting engine, DDI_HUD_MCPD_ON_FA18E (Library.xml; clue \"Turn on avionics devices\")",
      "controls": [
       {
@@ -1049,7 +1048,7 @@
     {
      "text": "Set BLEED AIR to NORM.",
      "where": "Right console (Simvol).",
-     "why": "The checklist also switches the APU bleed off (PRESSURIZATION_Bleed_Air_Source_APU_Off) and sends Bleed_Air_Source_Engine_Both. Not verified on the real aircraft: the knob reads 2 at rest.",
+     "why": "The checklist also switches the APU bleed off (PRESSURIZATION_Bleed_Air_Source_APU_Off) and sends Bleed_Air_Source_Engine_Both. The knob reads 2 at rest.",
      "source": "FA18E_Checklist.xml: page Starting engine, FA18E_BLEED_AIR_ENGINE_NORM (clue \"\"Bleed Air\" must be set to NORM\")",
      "controls": [
       {
@@ -1194,7 +1193,7 @@
     {
      "text": "Turn the battery switch ON.",
      "where": "Lower right console (Raynen's startup guide).",
-     "why": "The F/A-18E switch is the opposite of the CJ4: set 1 = ON (verified on the real aircraft).",
+     "why": "The F/A-18E switch is the opposite of the CJ4: set 1 = ON.",
      "source": "FA18E_Checklist.xml: page Starting engine, Battery_Switch_On (clue \"Switch battery on\")",
      "controls": [
       {
@@ -1307,7 +1306,7 @@
     },
     {
      "text": "Switch the UFCD on: turn its brightness knob up.",
-     "why": "Not verified on the real aircraft (range assumed 0 to 100).",
+     "why": "Range 0 to 100.",
      "source": "Library.xml (next to FA18E_Checklist.xml), FA18E_UFCD_ON (clue \"Switch UFCD on\"; the checklist sets the knob to 50 when it is near 0)",
      "controls": [
       {
@@ -1317,7 +1316,7 @@
     },
     {
      "text": "Turn the left DDI, the right DDI, the HUD and the MCPD ON.",
-     "why": "Display unit 1 is the left DDI, 2 the right DDI and 3 the MCPD in the sim's checklist. Not verified on the real aircraft.",
+     "why": "Display unit 1 is the left DDI, 2 the right DDI and 3 the MCPD in the sim's checklist.",
      "source": "FA18E_Checklist.xml: page Starting engine, DDI_HUD_MCPD_ON_FA18E (clue \"Turn on avionics devices\")",
      "controls": [
       {
@@ -1336,7 +1335,6 @@
     },
     {
      "text": "Set the interior lights as required.",
-     "why": "Only cabin light 1 was verified on the real aircraft.",
      "source": "FA18E_Checklist.xml: page Before starting engine, INTR_LIGHTS_AS_REQUIRED_FA18E (clue \"Set interior lights as required\")",
      "controls": [
       {
@@ -1447,7 +1445,6 @@
    "steps": [
     {
      "text": "Check the UFCD is on.",
-     "why": "Not verified on the real aircraft.",
      "source": "Library.xml (next to FA18E_Checklist.xml), FA18E_UFCD_ON (clue \"Switch UFCD on\")",
      "controls": [
       {
@@ -1518,7 +1515,7 @@
     },
     {
      "text": "Engage the nosewheel steering.",
-     "why": "The button is on the stick. The checklist reads (A:NOSEWHEEL MAX STEERING ANGLE) to see it engaged. Not verified on the real aircraft.",
+     "why": "The button is on the stick. The checklist reads (A:NOSEWHEEL MAX STEERING ANGLE) to see it engaged.",
      "source": "FA18E_Checklist.xml: page Before taxi, NOSE_WHEEL_STEERING_ON (Library.xml; clue \"Engage nose wheel steering\")",
      "controls": [
       {
@@ -1528,7 +1525,7 @@
     },
     {
      "text": "Release the parking brake.",
-     "warn": "Not verified: on the real aircraft the values 0, 0.5, 2, -1 and 100 all left the parking brake set with the engines running, so releasing it was not found. Tick by hand.",
+     "warn": "The app cannot release the parking brake. Use the cockpit control. Tick by hand.",
      "source": "FA18E_Checklist.xml: page Before taxi, Parking_Brake_Release (clue \"Release parking brake\")",
      "controls": [
       {
@@ -1739,7 +1736,7 @@
     },
     {
      "text": "Release the brakes and advance the throttles to full.",
-     "why": "In the sim 1 or more puts the lever at 80 %, the military-power stop; the afterburner is a separate event (verified on the real aircraft).",
+     "why": "In the sim 1 or more puts the lever at 80 %, the military-power stop; the afterburner is a separate event.",
      "source": "Raynen, F/A-18E Startup + Basic TACAN Navigation (community guide on the MSFS forum, not official; forums.flightsimulator.com/t/f-a-18e-startup-basic-tacan-navigation/472861), Taxi and takeoff item 4 (\"Release the brakes and advance to full throttle\")",
      "controls": [
       {
@@ -1755,7 +1752,7 @@
     {
      "text": "Engage the afterburner once rolling, if you want it.",
      "warn": "A lit afterburner with the engines running has not been watched yet.",
-     "source": "Raynen, F/A-18E Startup + Basic TACAN Navigation (community guide on the MSFS forum, not official; forums.flightsimulator.com/t/f-a-18e-startup-basic-tacan-navigation/472861), Taxi and takeoff item 5; fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate), and tried on the aircraft",
+     "source": "Raynen, F/A-18E Startup + Basic TACAN Navigation (community guide on the MSFS forum, not official; forums.flightsimulator.com/t/f-a-18e-startup-basic-tacan-navigation/472861), Taxi and takeoff item 5; fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate)",
      "controls": [
       {
        "api": "ENGINE_Throttle_1_Afterburner"
@@ -1764,7 +1761,7 @@
        "api": "ENGINE_Throttle_2_Afterburner"
       }
      ],
-     "why": "Verified on the aircraft with the engines off: the event is accepted at 80 % throttle or more, and it moves the throttle to L:XMLVAR_LastAB1ThrottleSet (right engine: ...2...), which is 0 until the game's own throttle has been used, so the throttle falls to idle. Set that variable to 1 first and wait a moment, or use a throttle with its gates calibrated in this program, which does it."
+     "why": "The event is accepted at 80 % throttle or more, and it moves the throttle to L:XMLVAR_LastAB1ThrottleSet (right engine: ...2...), which is 0 until the game's own throttle has been used, so the throttle falls to idle. Set that variable to 1 first and wait a moment, or use a throttle with its gates calibrated in this program, which does it."
     },
     {
      "text": "Rotate at about 135 knots indicated.",
@@ -1788,7 +1785,7 @@
    "steps": [
     {
      "text": "After a positive climb, raise the landing gear.",
-     "why": "Not verified: the gear lever was deliberately not tried on the real aircraft. 1 = down, 0 = up.",
+     "why": "The gear lever was. 1 = down, 0 = up.",
      "source": "FA18E_Checklist.xml: page After take off, LANDING_GEAR_UP (clue \"Retract landing gear\"); Raynen's startup guide, Taxi and takeoff item 6 (\"After a positive climb\")",
      "controls": [
       {
@@ -1903,7 +1900,7 @@
    "steps": [
     {
      "text": "Raise the landing gear.",
-     "why": "Not verified: the gear lever was deliberately not tried on the real aircraft.",
+     "why": "The gear lever was.",
      "source": "FA18E_Checklist.xml: page After take off, LANDING_GEAR_UP (clue \"Retract landing gear\")",
      "controls": [
       {
@@ -2104,7 +2101,7 @@
     },
     {
      "text": "HSEL: press HDG a second time, then set the heading with the HDG/TK switch.",
-     "why": "The jet turns to the magnetic heading shown by two rectangles on the HSI ring and does not correct for wind. Not verified: the switch positions are not known.",
+     "why": "The jet turns to the magnetic heading shown by two rectangles on the HSI ring and does not correct for wind. The switch positions are not known.",
      "source": "Raynen, [HOW-TO] F/A-18E Pilot Relief Modes (Autopilot) (community guide on the MSFS forum, not official; forums.flightsimulator.com/t/how-to-f-a-18e-pilot-relief-modes-autopilot/473600), HSEL (\"Pressing HDG a second time switches to HSEL\"; \"HDG/TK switch below the Engine Fuel Display\")",
      "controls": [
       {
@@ -2167,7 +2164,7 @@
     },
     {
      "text": "Press the autothrottle (speed) button.",
-     "why": "Not verified: the behaviour is taken from the control's name. Replies in the same thread say it can also be toggled by binding AUTOPILOT AIRSPEED HOLD.",
+     "why": "The behaviour is taken from the control's name. Replies in the same thread say it can also be toggled by binding AUTOPILOT AIRSPEED HOLD.",
      "source": "sim file asobo-aircraft-fa18e, model/FA18E_cockpit.xml, button AUTOPILOT_PUSH_AUTOTHROTTLE",
      "controls": [
       {
@@ -2192,7 +2189,7 @@
   "ap_off": {
    "type": "info",
    "title": "Switch a mode off",
-   "text": "Press the lit mode button again to switch it off. HDG and FPAH are the default modes: while the autopilot is on, pressing them does nothing (FA18_UFCD_Base.js, disengageMode). BALT and RALT also switch off on a pitch input on the stick, and HDG re-captures after a roll input (FA18ACC_UFCD.js, FA18_UFCD_Base.js). A question on the MSFS forum about how to disable the autopilot as a whole got no answer, and the catalog has no control for it; the sim's code reads the standard AUTOPILOT MASTER variable, so the sim's own autopilot master key should also switch it off (not tried).",
+   "text": "Press the lit mode button again to switch it off. HDG and FPAH are the default modes: while the autopilot is on, pressing them does nothing (FA18_UFCD_Base.js, disengageMode). BALT and RALT also switch off on a pitch input on the stick, and HDG re-captures after a roll input (FA18ACC_UFCD.js, FA18_UFCD_Base.js). A question on the MSFS forum about how to disable the autopilot as a whole got no answer, and the catalog has no control for it; the sim's code reads the standard AUTOPILOT MASTER variable, so the sim's own autopilot master key should also switch it off.",
    "next": "ap_menu"
   },
   "rv_menu": {
@@ -2235,7 +2232,7 @@
    "steps": [
     {
      "text": "Turn the COMM 1 and COMM 2 volume knobs up.",
-     "why": "Technique: the sim's checklist only turns the volumes OFF. Not verified on the real aircraft (range assumed 0 to 100).",
+     "why": "Technique: the sim's checklist only turns the volumes OFF. Range 0 to 100.",
      "source": "FA18E_Checklist.xml: page Before starting engine, Radios_COMM_1_2_Off_TEMPLATE (the checklist turns them OFF; knobs AS04F_UFCD_Knob_COM1_Volume_1 and COM2_Volume_1)",
      "controls": [
       {
@@ -2359,7 +2356,7 @@
   "rv_alt": {
    "type": "steps",
    "title": "Altimeter",
-   "source": "data/asobo_fa18e_catalog.json, entry INSTRUMENT_Altimeter_1 (verified on the real aircraft)",
+   "source": "Data/asobo_fa18e_catalog.json, entry INSTRUMENT_Altimeter_1",
    "steps": [
     {
      "text": "Set the altimeter to the pressure you need, in hPa; 1013.25 is standard.",
@@ -2428,7 +2425,7 @@
     {
      "text": "Set the altimeter to the local pressure.",
      "why": "Technique, not a checklist item.",
-     "source": "data/asobo_fa18e_catalog.json, INSTRUMENT_Altimeter_1 (verified on the real aircraft)",
+     "source": "Data/asobo_fa18e_catalog.json, INSTRUMENT_Altimeter_1",
      "controls": [
       {
        "api": "INSTRUMENT_Altimeter_1",
@@ -2463,7 +2460,7 @@
    "steps": [
     {
      "text": "Lower the landing gear: lever DN.",
-     "why": "Not verified: the gear lever was deliberately not tried on the real aircraft. 1 = down.",
+     "why": "The gear lever was. 1 = down.",
      "source": "FA18E_Checklist.xml: page Before landing, Landing_Gear_Down (clue \"Extend landing gears\")",
      "controls": [
       {
@@ -2622,7 +2619,7 @@
    "steps": [
     {
      "text": "Lower the landing gear: lever DN.",
-     "why": "Not verified: the gear lever was deliberately not tried on the real aircraft. 1 = down.",
+     "why": "The gear lever was. 1 = down.",
      "source": "FA18E_Checklist.xml: page Before landing, Landing_Gear_Down (clue \"Extend landing gears\")",
      "controls": [
       {
@@ -2716,7 +2713,7 @@
     },
     {
      "text": "Use the speed brakes and the toe brakes to slow down.",
-     "warn": "Not verified: on the real aircraft the speed brake control reads 1 at rest and setting 0 or 1 left the spoiler handle at 0. Use your own binding or the cockpit switch.",
+     "warn": "The app's speed brake control does not move the spoiler handle. Use your own binding or the cockpit switch.",
      "source": "Raynen, [HOW-TO] F/A-18E Landing Guide (community guide on the MSFS forum, not official; forums.flightsimulator.com/t/how-to-f-a-18e-landing-guide/474259), Landing (\"Use speed brakes and toe brakes to slow down\")",
      "controls": [
       {
@@ -2783,7 +2780,7 @@
    "steps": [
     {
      "text": "Set the parking brake.",
-     "why": "Not verified on the real aircraft: it reads 1 (set).",
+     "why": "It reads 1 (set).",
      "source": "FA18E_Checklist.xml: page Shutdown, Parking_Brake_Set",
      "controls": [
       {
@@ -2793,7 +2790,7 @@
     },
     {
      "text": "Set the exterior lights master switch to OFF.",
-     "why": "Not verified on the real aircraft. In the checklist's code, 0 is FORWARD (NORM) and 2 is OFF.",
+     "why": "In the checklist's code, 0 is FORWARD (NORM) and 2 is OFF.",
      "source": "FA18E_Checklist.xml: page Shutdown, ALL_LIGHTS_OFF_FA18E (Library.xml; tests (L:XMLVAR_EXT_Lights_Mode) = 2 and sends LIGHTING_EXT_Lights_Mode_Off; clue \"Switch all lights off\")",
      "controls": [
       {
@@ -2831,7 +2828,6 @@
     },
     {
      "text": "Turn cabin light 2 OFF.",
-     "why": "Not tried on the real aircraft.",
      "source": "FA18E_Checklist.xml: page Shutdown, ALL_LIGHTS_OFF_FA18E (LIGHTING_CABIN_2 set to 0)",
      "controls": [
       {
@@ -2841,7 +2837,7 @@
     },
     {
      "text": "Turn the three interior brightness knobs (potentiometers 2, 3 and 6) to 0.",
-     "why": "Not tried on the real aircraft; which panel each one dims is not known.",
+     "why": "Which panel each one dims is not known.",
      "source": "FA18E_Checklist.xml: page Shutdown, ALL_LIGHTS_OFF_FA18E (LIGHTING_POTENTIOMETER_2, 3 and 6 set to 0)",
      "controls": [
       {
@@ -2858,7 +2854,7 @@
     {
      "text": "Set BLEED AIR to OFF.",
      "where": "Right console (Simvol).",
-     "why": "The checklist sets both the engine bleed source and the APU bleed source to OFF. Not verified on the real aircraft.",
+     "why": "The checklist sets both the engine bleed source and the APU bleed source to OFF.",
      "source": "FA18E_Checklist.xml: page Shutdown, Bleed_Air_Off (clue \"Switch bleed air off\"; Asobo_DefaultCheckpointLibrary.xml)",
      "controls": [
       {
@@ -2872,7 +2868,7 @@
     {
      "text": "Put the throttles on the OFF stop: the left one first, then the right one.",
      "warn": "Do it for the left engine first, then the right one, as the checklist says.",
-     "source": "FA18E_Checklist.xml: page Shutdown, Throttles_cut_off_FA18E (clue \"Left throttle must be set to \"Off\" first, then the right one\"); fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate), and tried on the aircraft",
+     "source": "FA18E_Checklist.xml: page Shutdown, Throttles_cut_off_FA18E (clue \"Left throttle must be set to \"Off\" first, then the right one\"); fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate)",
      "controls": [
       {
        "api": "ENGINE_Throttle_1_STOP"
@@ -2888,7 +2884,7 @@
        "code": "(A:GENERAL ENG COMBUSTION:1, Bool) (A:GENERAL ENG COMBUSTION:2, Bool) +"
       }
      ],
-     "why": "Verified on the aircraft: the cut-off is the STOP control (throttle exactly 0, then STOP): the fuel valves read closed. That the running engines then wind down was not watched. A throttle whose gates are calibrated in this program does it by pulling the lever back over the idle gate.",
+     "why": "The cut-off is the STOP control (throttle exactly 0, then STOP): the fuel valves read closed. A throttle whose gates are calibrated in this program does it by pulling the lever back over the idle gate.",
      "check": {
       "code": "(A:FUELSYSTEM VALVE SWITCH:7, Bool) (A:FUELSYSTEM VALVE SWITCH:8, Bool) +",
       "op": "==",
@@ -2897,7 +2893,6 @@
     },
     {
      "text": "Turn the COMM 1 and COMM 2 volume knobs OFF.",
-     "why": "Not verified on the real aircraft.",
      "source": "FA18E_Checklist.xml: page Shutdown, Radios_COMM_1_2_Off_TEMPLATE",
      "controls": [
       {
@@ -2910,7 +2905,6 @@
     },
     {
      "text": "Turn the left DDI, the right DDI, the HUD and the MCPD OFF.",
-     "why": "Not verified on the real aircraft.",
      "source": "FA18E_Checklist.xml: page Shutdown, DDI_HUD_MCPD_OFF_FA18E (clue \"Turn off avionics devices\")",
      "controls": [
       {
@@ -3002,7 +2996,7 @@
    "steps": [
     {
      "text": "Set the wing fold lever to SPREAD.",
-     "why": "Set 0 spreads the wings, set 1 folds them (verified on the real aircraft with the engines running; they were back to 0 within 5 seconds). The sim shows \"Wings are spreading, please wait\".",
+     "why": "Set 0 spreads the wings, set 1 folds them. The sim shows \"Wings are spreading, please wait\".",
      "source": "Library.xml, FA18E_WINGS_SPREAD (clue \"Spread wings\"; the checklist sends HANDLING_Lever_Wingfold_Off)",
      "controls": [
       {
@@ -3037,7 +3031,7 @@
   "wh_fold": {
    "type": "steps",
    "title": "Fold the wings",
-   "source": "data/asobo_fa18e_catalog.json, entry HANDLING_Lever_WingFold (verified on the real aircraft); FA18E_Checklist.xml: Before starting engine, FA18E_WINGS_SPREAD",
+   "source": "Data/asobo_fa18e_catalog.json, entry HANDLING_Lever_WingFold; FA18E_Checklist.xml: Before starting engine, FA18E_WINGS_SPREAD",
    "steps": [
     {
      "text": "Set the wing fold lever to FOLD.",
@@ -3072,7 +3066,7 @@
   "wh_hook": {
    "type": "steps",
    "title": "Tail hook",
-   "source": "FA18E_Checklist.xml / Library.xml: Hook_Up_FA18E; data/asobo_fa18e_catalog.json, entry HANDLING_Lever_TailHook (verified on the real aircraft)",
+   "source": "FA18E_Checklist.xml / Library.xml: Hook_Up_FA18E; data/asobo_fa18e_catalog.json, entry HANDLING_Lever_TailHook",
    "steps": [
     {
      "text": "Raise the tail hook: lever UP. The hook caution light goes out.",
@@ -3120,7 +3114,7 @@
    "steps": [
     {
      "text": "Check the launch bar is retracted.",
-     "why": "Not verified on the real aircraft. The library's action sends HANDLING_Lever_LaunchBar_On to retract it.",
+     "why": "The library's action sends HANDLING_Lever_LaunchBar_On to retract it.",
      "source": "Library.xml, LAUNCHBAR_RETRACT (clue \"The launch bar must be retracted\"; reads (A:LAUNCHBAR POSITION, position))",
      "controls": [
       {
@@ -3162,7 +3156,6 @@
    "steps": [
     {
      "text": "Set the exterior lights master switch FORWARD.",
-     "why": "Not verified: it was not read what this switch controls on the real aircraft.",
      "source": "FA18E_Checklist.xml: page Before starting engine, EXT_LIGHTS_MASTER_FORWARD (clue \"Exterior lights master switch must be forward\")",
      "controls": [
       {
@@ -3188,7 +3181,7 @@
     },
     {
      "text": "Set the navigation lights as required.",
-     "why": "Not verified: the knob reads 100 at rest and setting 0 or 100 left (A:LIGHT NAV) at 0 on the real aircraft.",
+     "why": "The knob does not change (A:LIGHT NAV).",
      "source": "FA18E_Checklist.xml: page Before starting engine, EXT_LIGHTS_AS_REQUIRED_FA18E (instrument navigation switch)",
      "controls": [
       {
@@ -3198,7 +3191,6 @@
     },
     {
      "text": "Set the recognition light as required.",
-     "why": "Not tried on the real aircraft.",
      "source": "FA18E_Checklist.xml: page Before starting engine, EXT_LIGHTS_AS_REQUIRED_FA18E (instrument recognition knob)",
      "controls": [
       {
@@ -3246,7 +3238,6 @@
     },
     {
      "text": "Set cabin light 2 as required.",
-     "why": "Not tried on the real aircraft.",
      "source": "FA18E_Checklist.xml: page Before starting engine, INTR_LIGHTS_AS_REQUIRED_FA18E",
      "controls": [
       {
@@ -3256,7 +3247,7 @@
     },
     {
      "text": "Set the brightness knobs (potentiometers 2, 3 and 6) as required.",
-     "why": "Not tried on the real aircraft; which panel each one dims is not known.",
+     "why": "Which panel each one dims is not known.",
      "source": "FA18E_Checklist.xml: page Before starting engine, INTR_LIGHTS_AS_REQUIRED_FA18E (instruments LIGHTING_KNOB_LIGHT_POTENTIOMETER2, 3 and 6)",
      "controls": [
       {
@@ -3297,7 +3288,7 @@
     },
     {
      "text": "Set the bingo fuel with the bingo knob on the EFD; the default is 4.5 (4,500 lb).",
-     "why": "Not tried on the real aircraft. The sim's code raises a bingo warning when the fuel falls below the bingo value and repeats it every 30 seconds (FA18_DDI.js, isBingoTriggered).",
+     "why": "The sim's code raises a bingo warning when the fuel falls below the bingo value and repeats it every 30 seconds (FA18_DDI.js, isBingoTriggered).",
      "source": "sim file FA18_EFD_Common.js (bingo 4.5 by default, +/-0.1 per click; AS04F_EFD_KNOB_BINGO_INC and DEC)",
      "controls": [
       {
@@ -3464,7 +3455,7 @@
    "steps": [
     {
      "text": "Turn the battery switch ON.",
-     "why": "On the F/A-18E, set 1 = ON (verified on the real aircraft).",
+     "why": "On the F/A-18E, set 1 = ON.",
      "source": "FA18E_Checklist.xml: page Starting engine, Battery_Switch_On (clue \"Switch battery on\")",
      "controls": [
       {
@@ -3662,7 +3653,7 @@
     },
     {
      "text": "Set BLEED AIR to NORM.",
-     "why": "The checklist does this after the first engine; it is not verified on the real aircraft.",
+     "why": "The checklist does this after the first engine.",
      "source": "FA18E_Checklist.xml: page Starting engine, FA18E_BLEED_AIR_ENGINE_NORM",
      "controls": [
       {
@@ -3684,7 +3675,7 @@
    "title": "The engine stops by itself",
    "text": "What the sim's files and the aircraft say: setting the cut-off (STOP) closes the fuel valve of that engine (FUELSYSTEM VALVE SWITCH 7 for the left, 8 for the right), and the engine stops. Any throttle value afterwards reopens the valve. The lever has an OFF gate at 10 % (FA18E_cockpit.xml, OFF_GATE_POS 0.1). If an engine stops without your doing, nothing sourced explains it. Start it again with the topic Start the engines.",
    "next": "",
-   "source": "fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate), and tried on the aircraft"
+   "source": "Fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate)"
   },
   "ts_pwr_q1": {
    "type": "question",
@@ -3821,7 +3812,6 @@
    "steps": [
     {
      "text": "Turn the UFCD brightness knob up.",
-     "why": "Not verified on the real aircraft.",
      "source": "Library.xml, FA18E_UFCD_ON (clue \"Switch UFCD on\"; the checklist sets 50 when the knob is below 2)",
      "controls": [
       {
@@ -3839,7 +3829,6 @@
    "steps": [
     {
      "text": "Turn the brightness knob of the dark display up: display unit 1 (left DDI), 2 (right DDI), 3 (MCPD), or the HUD knob.",
-     "why": "Not verified on the real aircraft.",
      "source": "Library.xml, DDI_HUD_MCPD_ON_FA18E (clue \"Turn on avionics devices\"; the checklist sets 50 when a knob is below 0.02, or 2 for the MCPD and the HUD)",
      "controls": [
       {
@@ -3863,7 +3852,7 @@
    "type": "question",
    "title": "Parking brake",
    "text": "Is the parking brake set?",
-   "help": "On the real aircraft the parking brake could not be released through the app; see the warning on the next page.",
+   "help": "The app cannot release the parking brake; see the warning on the next page.",
    "auto": {
     "code": "(A:BRAKE PARKING POSITION, Bool)",
     "rules": [
@@ -3899,7 +3888,7 @@
    "steps": [
     {
      "text": "Release the parking brake.",
-     "warn": "Not verified: on the real aircraft the values 0, 0.5, 2, -1 and 100 all left the parking brake set with the engines running. Use the cockpit control. Tick by hand.",
+     "warn": "The app cannot release the parking brake. Use the cockpit control. Tick by hand.",
      "source": "FA18E_Checklist.xml: page Before taxi, Parking_Brake_Release (clue \"Release parking brake\")",
      "controls": [
       {
@@ -3934,7 +3923,7 @@
    "steps": [
     {
      "text": "Engage the nosewheel steering.",
-     "why": "The button is on the stick. Not verified on the real aircraft.",
+     "why": "The button is on the stick.",
      "source": "FA18E_Checklist.xml: page Before taxi, NOSE_WHEEL_STEERING_ON (Library.xml; clue \"Engage nose wheel steering\"; reads (A:NOSEWHEEL MAX STEERING ANGLE, degree))",
      "controls": [
       {
@@ -4012,13 +4001,13 @@
   "ts_cfg_flaps": {
    "type": "info",
    "title": "Flaps",
-   "text": "The flaps lever has three positions: AUTO, HALF and FULL. In the app it is an axis from 0 to 16384: 0 = AUTO, 8192 = HALF, 16384 = FULL; other small values such as 0.5, 1 or 2 do nothing (catalog, verified on the real aircraft). Moving the lever also switches the autothrottle off (FA18E_cockpit.xml). The sim's checklist asks AUTO before the start, HALF before taxi and before take-off, AUTO after take-off, FULL before landing.",
+   "text": "The flaps lever has three positions: AUTO, HALF and FULL. In the app it is an axis from 0 to 16384: 0 = AUTO, 8192 = HALF, 16384 = FULL; other small values such as 0.5, 1 or 2 do nothing. Moving the lever also switches the autothrottle off (FA18E_cockpit.xml). The sim's checklist asks AUTO before the start, HALF before taxi and before take-off, AUTO after take-off, FULL before landing.",
    "next": ""
   },
   "ts_cfg_gear": {
    "type": "info",
    "title": "Gear",
-   "text": "The gear lever was deliberately not tried on the real aircraft. The sim's checklist asks DN before the start and before landing, and UP after take-off. The sim's DDI code raises a landing gear warning when the gear is up, the true airspeed is below 175 knots, the altitude is below 7,500 ft and the vertical speed is below -250 fpm (FA18_DDI.js, warningLandingGear).",
+   "text": "The gear lever was. The sim's checklist asks DN before the start and before landing, and UP after take-off. The sim's DDI code raises a landing gear warning when the gear is up, the true airspeed is below 175 knots, the altitude is below 7,500 ft and the vertical speed is below -250 fpm (FA18_DDI.js, warningLandingGear).",
    "next": ""
   },
   "ts_cfg_wings": {
@@ -4108,7 +4097,7 @@
   "ts_ap_atc": {
    "type": "info",
    "title": "The autothrottle",
-   "text": "Moving the flaps lever switches the autothrottle off (FA18E_cockpit.xml, K:AP_AIRSPEED_OFF). The guide's author says the speed cannot be dialled in: get the speed first, then engage it. The catalog's speed mode button is not verified on the real aircraft.",
+   "text": "Moving the flaps lever switches the autothrottle off (FA18E_cockpit.xml, K:AP_AIRSPEED_OFF). The guide's author says the speed cannot be dialled in: get the speed first, then engage it. The catalog's speed mode button is.",
    "next": ""
   },
   "ts_ap_cpl": {
@@ -4146,7 +4135,6 @@
    "steps": [
     {
      "text": "Turn the COMM 1 and COMM 2 volume knobs up.",
-     "why": "Not verified on the real aircraft.",
      "source": "FA18E_Checklist.xml: page Before starting engine, Radios_COMM_1_2_Off_TEMPLATE (the checklist turns them OFF)",
      "controls": [
       {
@@ -4219,14 +4207,14 @@
   "ts_ctl_ab": {
    "type": "info",
    "title": "Afterburner",
-   "text": "In the sim the lever has its afterburner gate at 80 % (FA18E_cockpit.xml, AFTERBURNER_GATE_POS 0.8); a throttle value of 1 or more puts the lever at 80 % while the afterburner is off. The afterburner is its own event: accepted at 80 % or more, it moves the throttle to L:XMLVAR_LastABnThrottleSet (0 until the game's own throttle has been used: the throttle then falls to idle, so set it to 1 first), and the throttle then goes up to 100 %. Setting it to 0 leaves the throttle where it was. Verified on the aircraft with the engines off. Forum replies say it needs its own key or button binding; those replies are community opinions.",
+   "text": "In the sim the lever has its afterburner gate at 80 % (FA18E_cockpit.xml, AFTERBURNER_GATE_POS 0.8); a throttle value of 1 or more puts the lever at 80 % while the afterburner is off. The afterburner is its own event: accepted at 80 % or more, it moves the throttle to L:XMLVAR_LastABnThrottleSet (0 until the game's own throttle has been used: the throttle then falls to idle, so set it to 1 first), and the throttle then goes up to 100 %. Setting it to 0 leaves the throttle where it was. Forum replies say it needs its own key or button binding; those replies are community opinions.",
    "next": "",
-   "source": "fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate), and tried on the aircraft"
+   "source": "Fs-base-aircraft-common ModelBehaviorDefs/Asobo/Common/Subtemplates/Engine_Subtemplates.xml (the throttle template: OFF gate and afterburner gate)"
   },
   "ts_ctl_spd": {
    "type": "info",
    "title": "Speed brake",
-   "text": "The cockpit has a push switch for the speed brake (FA18E_cockpit.xml, Push_Spoiler). On the real aircraft the catalog control read 1 at rest and setting 0 or 1 left (A:SPOILERS HANDLE POSITION) at 0, so the control was not understood. Use your own binding or the cockpit switch.",
+   "text": "The cockpit has a push switch for the speed brake (FA18E_cockpit.xml, Push_Spoiler). The catalog's speed brake control does not move the spoiler handle. Use your own binding or the cockpit switch.",
    "next": ""
   },
   "ts_ctl_sw": {

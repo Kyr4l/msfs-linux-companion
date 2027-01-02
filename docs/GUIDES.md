@@ -10,7 +10,7 @@ on with the control highlighted. Run `tools/validate_guides.py` after every edit
   "aircraft": "Asobo_CJ4",                 // the catalog id (data/<name>_catalog.json "aircraft")
   "title": "Cessna Citation CJ4",
   "keypad": "a32nx_mcdu",                  // optional: id of a keypad drawing in data/*_keypads.json that the steps' `keys` refer to
-  "notice": "what was checked on the real aircraft and what was not (shown on the topics page)",
+  "notice": "where the procedures come from and what the guide leaves out (shown on the topics page)",
   "sources": ["where the procedures come from (documents, URLs)"],
   "topics": [
     {"id": "engine_start", "title": "Start the engines", "summary": "one line", "start": "es_ground"}

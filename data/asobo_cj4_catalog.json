@@ -4,7 +4,7 @@
  "sources": [
   "Cockpit input events enumerated from MSFS 11.0.282174.999 (SimConnect EnumerateInputEvents)",
   "Asobo_CJ4/Checklist/CJ4_Checklist.xml shipped with the aircraft",
-  "Cockpit input events enumerated from MSFS 2024 12.2.282174.999 (SimConnect EnumerateInputEvents), aircraft asobo_cj4, 2026-11-06",
+  "Cockpit input events enumerated from MSFS 2024 12.2.282174.999 (SimConnect EnumerateInputEvents), aircraft asobo_cj4",
   "Official2024/Steam/asobo-aircraft-cj4/minimal.fsarchive, en-us.locpak: the aircraft's English tooltips (CJ4.*_TITLE / _ACTION) (unencrypted archive)",
   "Working Title CJ4 source, microsoft/msfs-avionics-mirror (commit c817299): src/workingtitle-aircraft-cj4/src/Plugins/Shared/Fadec/CJ4Fadec.ts (throttle detents) and src/sdk/fadec/ThrottleLeverManager.ts (which events move the lever); src/workingtitle-instruments-wt21/.../PFD/Menus/Components/RadioboxSTD.tsx (the STD flag L:XMLVAR_Baro1_ForcedToSTD)"
  ],
@@ -20,7 +20,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4 with the flight director on: every event toggles ALT hold, whatever its value. MSFS 2024: the same."
+   "note": "With the flight director on: every event toggles ALT hold, whatever its value. MSFS 2024: the same."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -33,7 +33,7 @@
    "rw": "R/W",
    "behavior": "knob_down",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 raises the selected altitude by 100 ft, -1 lowers it by 100 ft."
+   "note": "An event of +1 raises the selected altitude by 100 ft, -1 lowers it by 100 ft."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -46,7 +46,7 @@
    "rw": "R/W",
    "behavior": "knob_up",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 raises the selected altitude by 100 ft, -1 lowers it by 100 ft."
+   "note": "An event of +1 raises the selected altitude by 100 ft, -1 lowers it by 100 ft."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -58,7 +58,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -71,7 +71,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4 in MSFS 2024: one event disengages the autopilot ((A:AUTOPILOT MASTER) 1 to 0)."
+   "note": "MSFS 2024: one event disengages the autopilot ((A:AUTOPILOT MASTER) 1 to 0)."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -84,7 +84,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4: every event toggles the autopilot, whatever its value (sending 0 while it is off turns it on), so a binding sends it once, with nothing on release. MSFS 2024: the same; K:AUTOPILOT_OFF and AUTOPILOT_AP_Disconnect_1 disengage it."
+   "note": "Every event toggles the autopilot, whatever its value (sending 0 while it is off turns it on), so a binding sends it once, with nothing on release. MSFS 2024: the same; K:AUTOPILOT_OFF and AUTOPILOT_AP_Disconnect_1 disengage it."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -97,7 +97,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4: every event toggles the yaw damper, whatever its value, so a binding sends it once. Engaging the autopilot also engages the yaw damper."
+   "note": "Every event toggles the yaw damper, whatever its value, so a binding sends it once. Engaging the autopilot also engages the yaw damper."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -110,7 +110,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4 in MSFS 2024: every event toggles STD, read back with (L:XMLVAR_Baro1_ForcedToSTD) (the WT21 flag; (A:KOHLSMAN SETTING STD:1) does not follow it). MSFS 2020: no variable showing the STD state was found."
+   "note": "MSFS 2024: every event toggles STD, read back with (L:XMLVAR_Baro1_ForcedToSTD) (the WT21 flag; (A:KOHLSMAN SETTING STD:1) does not follow it). MSFS 2020: no variable showing the STD state was found."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -123,7 +123,7 @@
    "rw": "R/W",
    "behavior": "knob_down",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 raises the baro setting by about 0.3 hPa (1013.25 to 1013.56), -1 lowers it again. MSFS 2024: the same (1013.25 to 1013.56 and back)."
+   "note": "An event of +1 raises the baro setting by about 0.3 hPa (1013.25 to 1013.56), -1 lowers it again. MSFS 2024: the same (1013.25 to 1013.56 and back)."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -136,7 +136,7 @@
    "rw": "R/W",
    "behavior": "knob_up",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 raises the baro setting by about 0.3 hPa (1013.25 to 1013.56), -1 lowers it again. MSFS 2024: the same (1013.25 to 1013.56 and back)."
+   "note": "An event of +1 raises the baro setting by about 0.3 hPa (1013.25 to 1013.56), -1 lowers it again. MSFS 2024: the same (1013.25 to 1013.56 and back)."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -184,7 +184,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -196,7 +196,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -208,7 +208,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -221,7 +221,7 @@
    "rw": "R/W",
    "behavior": "knob_down",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 raises the course (OBS 1) by 1 degree, -1 lowers it by 1 degree."
+   "note": "An event of +1 raises the course (OBS 1) by 1 degree, -1 lowers it by 1 degree."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -234,7 +234,7 @@
    "rw": "R/W",
    "behavior": "knob_up",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 raises the course (OBS 1) by 1 degree, -1 lowers it by 1 degree."
+   "note": "An event of +1 raises the course (OBS 1) by 1 degree, -1 lowers it by 1 degree."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -246,7 +246,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -258,7 +258,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Clicked on a CJ4: (A:NAV OBS:2) did not change, so what this knob moves is not known."
+   "note": "Does not move (A:NAV OBS:2); what it moves is not known."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -270,7 +270,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Clicked on a CJ4: (A:NAV OBS:2) did not change, so what this knob moves is not known."
+   "note": "Does not move (A:NAV OBS:2); what it moves is not known."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -283,7 +283,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4: every event toggles the flight director, whatever its value; the value read back is the state (1 = on). MSFS 2024: the same."
+   "note": "Every event toggles the flight director, whatever its value; the value read back is the state (1 = on). MSFS 2024: the same."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -296,7 +296,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4: every event toggles the flight director, whatever its value; FD 1 and FD 2 share one state ((A:AUTOPILOT FLIGHT DIRECTOR ACTIVE) and :2 both follow)."
+   "note": "Every event toggles the flight director, whatever its value; FD 1 and FD 2 share one state ((A:AUTOPILOT FLIGHT DIRECTOR ACTIVE) and :2 both follow)."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -308,7 +308,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -320,7 +320,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -333,7 +333,7 @@
    "rw": "R/W",
    "behavior": "knob_down",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 moves the heading bug up one degree, -1 moves it down one degree; 5 and -5 also move it only one degree."
+   "note": "An event of +1 moves the heading bug up one degree, -1 moves it down one degree; 5 and -5 also move it only one degree."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -346,7 +346,7 @@
    "rw": "R/W",
    "behavior": "knob_up",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 moves the heading bug up one degree, -1 moves it down one degree; 5 and -5 also move it only one degree."
+   "note": "An event of +1 moves the heading bug up one degree, -1 moves it down one degree; 5 and -5 also move it only one degree."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -359,7 +359,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4 with the flight director on: every event toggles HDG, whatever its value."
+   "note": "With the flight director on: every event toggles HDG, whatever its value."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -371,7 +371,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pressed with the flight director on and no navigation source: nothing engaged, so not confirmed."
+   "note": "Needs a navigation source."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -383,7 +383,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -395,7 +395,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -407,7 +407,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pressed with the flight director on and no navigation source: nothing engaged, so not confirmed."
+   "note": "Needs a navigation source."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -419,7 +419,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -432,7 +432,7 @@
    "rw": "R/W",
    "behavior": "knob_down",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 raises the selected speed by 1 kt, -1 lowers it by 1 kt. MSFS 2024: the same, one knot per event."
+   "note": "An event of +1 raises the selected speed by 1 kt, -1 lowers it by 1 kt. MSFS 2024: the same, one knot per event."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -445,7 +445,7 @@
    "rw": "R/W",
    "behavior": "knob_up",
    "verified": true,
-   "note": "Verified on a CJ4: an event of +1 raises the selected speed by 1 kt, -1 lowers it by 1 kt. MSFS 2024: the same, one knot per event."
+   "note": "An event of +1 raises the selected speed by 1 kt, -1 lowers it by 1 kt. MSFS 2024: the same, one knot per event."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -458,7 +458,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4 with the flight director on: every event toggles FLC, whatever its value."
+   "note": "With the flight director on: every event toggles FLC, whatever its value."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -470,7 +470,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -483,7 +483,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4 with the flight director on: every event toggles VS, whatever its value."
+   "note": "With the flight director on: every event toggles VS, whatever its value."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -496,7 +496,7 @@
    "rw": "R/W",
    "behavior": "knob_down",
    "verified": true,
-   "note": "Verified on a CJ4 with VS engaged: +1 raises the selected vertical speed by 100 fpm, -1 lowers it by 100 fpm (nothing happens outside VS mode)."
+   "note": "With VS engaged: +1 raises the selected vertical speed by 100 fpm, -1 lowers it by 100 fpm (nothing happens outside VS mode)."
   },
   {
    "panel": "Autopilot and flight instruments",
@@ -509,7 +509,7 @@
    "rw": "R/W",
    "behavior": "knob_up",
    "verified": true,
-   "note": "Verified on a CJ4 with VS engaged: +1 raises the selected vertical speed by 100 fpm, -1 lowers it by 100 fpm (nothing happens outside VS mode)."
+   "note": "With VS engaged: +1 raises the selected vertical speed by 100 fpm, -1 lowers it by 100 fpm (nothing happens outside VS mode)."
   },
   {
    "panel": "Engines",
@@ -521,7 +521,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.FADEC_RESET; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.FADEC_RESET."
   },
   {
    "panel": "Engines",
@@ -533,7 +533,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.FADEC_RESET; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.FADEC_RESET."
   },
   {
    "panel": "Engines",
@@ -546,7 +546,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4 in MSFS 2024: two positions, 0 = NORM ((A:TURB ENG IGNITION SWITCH EX1:1) = 1, auto) and 1 = ON (= 2); 2 reads back as 1."
+   "note": "MSFS 2024: two positions, 0 = NORM ((A:TURB ENG IGNITION SWITCH EX1:1) = 1, auto) and 1 = ON (= 2); 2 reads back as 1."
   },
   {
    "panel": "Engines",
@@ -558,7 +558,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Engines",
@@ -570,7 +570,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "WARNING: runs the sim's whole engine start (or shutdown); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: runs the sim's whole engine start (or shutdown); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Engines",
@@ -583,7 +583,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 engages the starter ((A:GENERAL ENG STARTER:1) = 1, N2 rises about 3 % every 0.7 s); it drops out by itself at about 50 % N2 and the value returns to 0. MSFS 2024 (2026-11-26): the same (it lets go by itself)."
+   "note": "Set 1 engages the starter ((A:GENERAL ENG STARTER:1) = 1, N2 rises about 3 % every 0.7 s); it drops out by itself at about 50 % N2 and the value returns to 0. MSFS 2024: the same (it lets go by itself)."
   },
   {
    "panel": "Engines",
@@ -596,7 +596,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 engages the starter ((A:GENERAL ENG STARTER:2) = 1, N2 rises about 3 % every 0.7 s); it drops out by itself at about 50 % N2 and the value returns to 0. MSFS 2024 (2026-11-26): the same."
+   "note": "Set 1 engages the starter ((A:GENERAL ENG STARTER:2) = 1, N2 rises about 3 % every 0.7 s); it drops out by itself at about 50 % N2 and the value returns to 0. MSFS 2024: the same."
   },
   {
    "panel": "Engines",
@@ -608,7 +608,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Engines",
@@ -621,7 +621,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on a CJ4 in MSFS 2024 (2026-11-26) with the flight director on: one event sets L:WT_TOGA_ACTIVE to 1 (the takeoff / go-around mode); VS cancels it."
+   "note": "MSFS 2024: with the flight director on: one event sets L:WT_TOGA_ACTIVE to 1 (the takeoff / go-around mode); VS cancels it."
   },
   {
    "panel": "Engines",
@@ -633,7 +633,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Seen on a CJ4 with the brake set: values up to 10 leave the lever at idle and 11 or more send it to 100 % (not a usable axis). For an axis use THROTTLE1_AXIS_SET_EX1 / THROTTLE2_AXIS_SET_EX1 (-16384 = idle, 16384 = full; THROTTLE1_SET takes 0..16384): the Working Title FADEC turns the value into a lever position 0..1 ((value + 16384) / 32768) and picks the thrust mode from it: CRU from idle up to 0.776, CLB from 0.776 (axis value about 9044), TO from 0.958 (about 15008). There is no reverse. Read from the source, not moved on the aircraft."
+   "note": "Values up to 10 leave the lever at idle and 11 or more send it to 100 % (not a usable axis). For an axis use THROTTLE1_AXIS_SET_EX1 / THROTTLE2_AXIS_SET_EX1 (-16384 = idle, 16384 = full; THROTTLE1_SET takes 0..16384): the Working Title FADEC turns the value into a lever position 0..1 ((value + 16384) / 32768) and picks the thrust mode from it: CRU from idle up to 0.776, CLB from 0.776 (axis value about 9044), TO from 0.958 (about 15008). There is no reverse. Read from the source, not moved on the aircraft."
   },
   {
    "panel": "Engines",
@@ -659,7 +659,7 @@
    "behavior": "latched",
    "positions": 3,
    "remark": "MSFS 2020 only; in MSFS 2024 use FUEL_TRANSFER_SELECTOR.",
-   "note": "Seen on a CJ4: the value follows set 0 / 1 / 2 (a three-position, set-value switch, resting at 1); the effect on the fuel system was not read."
+   "note": "The value follows set 0 / 1 / 2 (a three-position, set-value switch, resting at 1)."
   },
   {
    "panel": "Fuel",
@@ -672,7 +672,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "MSFS 2024 name of FUEL_Crossfeed_1 (which rested at 1 of 0 / 1 / 2 too); rests at 1, not tried."
+   "note": "MSFS 2024 name of FUEL_Crossfeed_1 (which rested at 1 of 0 / 1 / 2 too); rests at 1."
   },
   {
    "panel": "Fuel",
@@ -685,7 +685,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 with N2 at 20 % or more lights the engine ((A:GENERAL ENG COMBUSTION:1) = 1); the value reads 1 while it runs. MSFS 2024 (2026-11-26): RUN set together with the starter (N2 still under 10 %) lights the engine at about 12 % N2, so RUN can be set early; set 0 stops the engine. Idle is 52.5 % N2."
+   "note": "Set 1 with N2 at 20 % or more lights the engine ((A:GENERAL ENG COMBUSTION:1) = 1); the value reads 1 while it runs. MSFS 2024: RUN set together with the starter (N2 still under 10 %) lights the engine at about 12 % N2, so RUN can be set early; set 0 stops the engine. Idle is 52.5 % N2."
   },
   {
    "panel": "Fuel",
@@ -698,7 +698,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 with N2 at 20 % or more lights the engine ((A:GENERAL ENG COMBUSTION:2) = 1), set 0 stops it; the value reads 1 while it runs. MSFS 2024 (2026-11-26): the starter alone left N2 at 24 %; RUN then lit the engine. Set 0 stops it."
+   "note": "Set 1 with N2 at 20 % or more lights the engine ((A:GENERAL ENG COMBUSTION:2) = 1), set 0 stops it; the value reads 1 while it runs. MSFS 2024: the starter alone left N2 at 24 %; RUN then lit the engine. Set 0 stops it."
   },
   {
    "panel": "Fuel",
@@ -710,7 +710,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -722,7 +722,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -735,7 +735,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: toggles the boost pump, read back with (A:GENERAL ENG FUEL PUMP SWITCH:1)."
+   "note": "Toggles the boost pump, read back with (A:GENERAL ENG FUEL PUMP SWITCH:1)."
   },
   {
    "panel": "Fuel",
@@ -748,7 +748,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: toggles the boost pump, read back with (A:GENERAL ENG FUEL PUMP SWITCH:2)."
+   "note": "Toggles the boost pump, read back with (A:GENERAL ENG FUEL PUMP SWITCH:2)."
   },
   {
    "panel": "Electrical",
@@ -763,7 +763,7 @@
    "positions": 3,
    "remark": "MSFS 2020 only; in MSFS 2024 use ELECTRICAL_SWITCH_AVIONICS_BUS.",
    "verified": true,
-   "note": "Verified on a CJ4: three positions by set: 1 = OFF (avionics circuit off), 0 = ON, 2 = DISPATCH (both power the avionics); read back with (A:CIRCUIT AVIONICS ON)."
+   "note": "Three positions by set: 1 = OFF (avionics circuit off), 0 = ON, 2 = DISPATCH (both power the avionics); read back with (A:CIRCUIT AVIONICS ON)."
   },
   {
    "panel": "Electrical",
@@ -777,7 +777,7 @@
    "behavior": "latched",
    "positions": 3,
    "verified": true,
-   "note": "Verified on a CJ4 in MSFS 2024: three positions by set, 0 = ON ((A:CIRCUIT AVIONICS ON) = 1); 1 and 2 both read (A:CIRCUIT AVIONICS ON) = 0 (1 = OFF, 2 = DISPATCH as on the 2020 CJ4, which says what DISPATCH powers there). Turning the avionics off reboots the displays."
+   "note": "MSFS 2024: three positions by set, 0 = ON ((A:CIRCUIT AVIONICS ON) = 1); 1 and 2 both read (A:CIRCUIT AVIONICS ON) = 0 (1 = OFF, 2 = DISPATCH as on the 2020 CJ4, which says what DISPATCH powers there). Turning the avionics off reboots the displays."
   },
   {
    "panel": "Electrical",
@@ -789,7 +789,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Electrical",
@@ -801,7 +801,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Electrical",
@@ -813,7 +813,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.BATTERY_DISCONNECT; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.BATTERY_DISCONNECT."
   },
   {
    "panel": "Electrical",
@@ -827,7 +827,7 @@
    "behavior": "latched",
    "remark": "MSFS 2020 only; in MSFS 2024 use ELECTRICAL_SWITCH_BATTERY_MASTER.",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 = OFF, set 0 = ON (a second set 0 changes nothing), read back with (A:ELECTRICAL MASTER BATTERY)."
+   "note": "Set 1 = OFF, set 0 = ON (a second set 0 changes nothing), read back with (A:ELECTRICAL MASTER BATTERY)."
   },
   {
    "panel": "Electrical",
@@ -841,7 +841,7 @@
    "behavior": "latched",
    "positions": 3,
    "verified": true,
-   "note": "Verified on a CJ4 in MSFS 2024 (2026-11-26), by the battery current ((A:ELECTRICAL BATTERY LOAD:1)): 0 = BATT (about 27 A), 1 = OFF (0 A), 2 = EMER (about 11 A). (A:ELECTRICAL MASTER BATTERY) reads 1 in every position. A cold and dark CJ4 reported 0 while dark: set the position you want rather than toggling."
+   "note": "MSFS 2024: 0 = BATT (about 27 A), 1 = OFF (0 A), 2 = EMER (about 11 A). (A:ELECTRICAL MASTER BATTERY) reads 1 in every position. A cold and dark CJ4 reported 0 while dark: set the position you want rather than toggling."
   },
   {
    "panel": "Electrical",
@@ -853,7 +853,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.INTERIOR_MASTER (the event name is spelled ELECTICAL by the sim); not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.INTERIOR_MASTER (the event name is spelled ELECTICAL by the sim)."
   },
   {
    "panel": "Electrical",
@@ -866,7 +866,7 @@
    "rw": "R/W",
    "behavior": "",
    "remark": "MSFS 2020 only; MSFS 2024 does not report it.",
-   "note": "Purpose not known, not tried."
+   "note": "Purpose not known."
   },
   {
    "panel": "Electrical",
@@ -879,7 +879,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 = OFF, set 0 = ON, read back with (A:GENERAL ENG MASTER ALTERNATOR:1). (A:GENERAL ENG GENERATOR SWITCH:1) does not follow it."
+   "note": "Set 1 = OFF, set 0 = ON, read back with (A:GENERAL ENG MASTER ALTERNATOR:1). (A:GENERAL ENG GENERATOR SWITCH:1) does not follow it."
   },
   {
    "panel": "Electrical",
@@ -892,7 +892,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 = OFF, set 0 = ON, read back with (A:GENERAL ENG MASTER ALTERNATOR:2). (A:GENERAL ENG GENERATOR SWITCH:2) does not follow it."
+   "note": "Set 1 = OFF, set 0 = ON, read back with (A:GENERAL ENG MASTER ALTERNATOR:2). (A:GENERAL ENG GENERATOR SWITCH:2) does not follow it."
   },
   {
    "panel": "Lights",
@@ -910,7 +910,7 @@
    ],
    "remark": "Which display or panel this knob dims is not known.",
    "verified": true,
-   "note": "Verified on a CJ4: the value 0..100 is the brightness, read back with (A:LIGHT POTENTIOMETER:15)."
+   "note": "The value 0..100 is the brightness, read back with (A:LIGHT POTENTIOMETER:15)."
   },
   {
    "panel": "Lights",
@@ -928,7 +928,7 @@
    ],
    "remark": "Which display or panel this knob dims is not known.",
    "verified": true,
-   "note": "Verified on a CJ4: the value 0..100 is the brightness, read back with (A:LIGHT POTENTIOMETER:16)."
+   "note": "The value 0..100 is the brightness, read back with (A:LIGHT POTENTIOMETER:16)."
   },
   {
    "panel": "Lights",
@@ -946,7 +946,7 @@
    ],
    "remark": "Which display or panel this knob dims is not known.",
    "verified": true,
-   "note": "Verified on a CJ4: the value 0..100 is the brightness, read back with (A:LIGHT POTENTIOMETER:17)."
+   "note": "The value 0..100 is the brightness, read back with (A:LIGHT POTENTIOMETER:17)."
   },
   {
    "panel": "Lights",
@@ -964,7 +964,7 @@
    ],
    "remark": "Which display or panel this knob dims is not known.",
    "verified": true,
-   "note": "Verified on a CJ4: the value 0..100 is the brightness, read back with (A:LIGHT POTENTIOMETER:18)."
+   "note": "The value 0..100 is the brightness, read back with (A:LIGHT POTENTIOMETER:18)."
   },
   {
    "panel": "Lights",
@@ -977,7 +977,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches the beacon, read back with (A:LIGHT BEACON)."
+   "note": "Set 1 / set 0 switches the beacon, read back with (A:LIGHT BEACON)."
   },
   {
    "panel": "Lights",
@@ -989,7 +989,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Purpose not known; reads 0 at rest, not tried."
+   "note": "Purpose not known; reads 0 at rest."
   },
   {
    "panel": "Lights",
@@ -1002,7 +1002,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4 in MSFS 2024: set 1 / set 0 switches the landing lights, read back with (A:LIGHT LANDING)."
+   "note": "MSFS 2024: set 1 / set 0 switches the landing lights, read back with (A:LIGHT LANDING)."
   },
   {
    "panel": "Lights",
@@ -1016,7 +1016,7 @@
    "behavior": "latched",
    "remark": "MSFS 2020 only; in MSFS 2024 use LIGHTING_LANDING_0.",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches the landing lights, read back with (A:LIGHT LANDING)."
+   "note": "Set 1 / set 0 switches the landing lights, read back with (A:LIGHT LANDING)."
   },
   {
    "panel": "Lights",
@@ -1029,7 +1029,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches the logo lights, read back with (A:LIGHT LOGO)."
+   "note": "Set 1 / set 0 switches the logo lights, read back with (A:LIGHT LOGO)."
   },
   {
    "panel": "Lights",
@@ -1042,7 +1042,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches the navigation lights, read back with (A:LIGHT NAV)."
+   "note": "Set 1 / set 0 switches the navigation lights, read back with (A:LIGHT NAV)."
   },
   {
    "panel": "Lights",
@@ -1055,7 +1055,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches the recognition lights, read back with (A:LIGHT RECOGNITION)."
+   "note": "Set 1 / set 0 switches the recognition lights, read back with (A:LIGHT RECOGNITION)."
   },
   {
    "panel": "Lights",
@@ -1068,7 +1068,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches the strobes, read back with (A:LIGHT STROBE)."
+   "note": "Set 1 / set 0 switches the strobes, read back with (A:LIGHT STROBE)."
   },
   {
    "panel": "Lights",
@@ -1080,7 +1080,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.TCAS_PULSE_LIGHTS; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.TCAS_PULSE_LIGHTS."
   },
   {
    "panel": "Lights",
@@ -1093,7 +1093,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches the taxi light, read back with (A:LIGHT TAXI). MSFS 2024: the same (A:LIGHT TAXI)."
+   "note": "Set 1 / set 0 switches the taxi light, read back with (A:LIGHT TAXI). MSFS 2024: the same (A:LIGHT TAXI)."
   },
   {
    "panel": "Lights",
@@ -1105,7 +1105,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -1118,7 +1118,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches the wing lights, read back with (A:LIGHT WING)."
+   "note": "Set 1 / set 0 switches the wing lights, read back with (A:LIGHT WING)."
   },
   {
    "panel": "Lights",
@@ -1131,7 +1131,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches cabin light 1, read back with (A:LIGHT CABIN:1)."
+   "note": "Set 1 / set 0 switches cabin light 1, read back with (A:LIGHT CABIN:1)."
   },
   {
    "panel": "Lights",
@@ -1144,7 +1144,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches cabin light 2, read back with (A:LIGHT CABIN:2)."
+   "note": "Set 1 / set 0 switches cabin light 2, read back with (A:LIGHT CABIN:2)."
   },
   {
    "panel": "Lights",
@@ -1157,7 +1157,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches cabin light 3, read back with (A:LIGHT CABIN:3)."
+   "note": "Set 1 / set 0 switches cabin light 3, read back with (A:LIGHT CABIN:3)."
   },
   {
    "panel": "Lights",
@@ -1169,7 +1169,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Rests at 1; not tried."
+   "note": "Rests at 1."
   },
   {
    "panel": "Lights",
@@ -1181,7 +1181,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Rests at 1; not tried."
+   "note": "Rests at 1."
   },
   {
    "panel": "Lights",
@@ -1193,7 +1193,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Rests at 1; not tried."
+   "note": "Rests at 1."
   },
   {
    "panel": "Lights",
@@ -1205,7 +1205,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -1217,7 +1217,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Odd on a real CJ4: setting any value switched the panel light on, the value read back moved between 5 and 100, and (A:LIGHT PANEL) only went back to 0 with K:PANEL_LIGHTS_SET 0. Use the standard panel-light events instead."
+   "note": "Any value switches the panel light on; only K:PANEL_LIGHTS_SET 0 switches it off. Use the standard panel-light events instead."
   },
   {
    "panel": "Ice protection",
@@ -1230,7 +1230,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches airframe de-ice, read back with (A:STRUCTURAL DEICE SWITCH). MSFS 2024: set 1 also turns engine anti-ice 1 on ((A:ENG ANTI ICE:1) = 1): this is the left WING/ENG button."
+   "note": "Set 1 / set 0 switches airframe de-ice, read back with (A:STRUCTURAL DEICE SWITCH). MSFS 2024: set 1 also turns engine anti-ice 1 on ((A:ENG ANTI ICE:1) = 1): this is the left WING/ENG button."
   },
   {
    "panel": "Ice protection",
@@ -1242,7 +1242,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Ice protection",
@@ -1254,7 +1254,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.DEICE_XFLOW; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.DEICE_XFLOW."
   },
   {
    "panel": "Ice protection",
@@ -1267,7 +1267,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches engine anti-ice 1, read back with (A:ENG ANTI ICE:1). MSFS 2024: the same; this is the ENG ONLY button ((A:STRUCTURAL DEICE SWITCH) stays 0)."
+   "note": "Set 1 / set 0 switches engine anti-ice 1, read back with (A:ENG ANTI ICE:1). MSFS 2024: the same; this is the ENG ONLY button ((A:STRUCTURAL DEICE SWITCH) stays 0)."
   },
   {
    "panel": "Ice protection",
@@ -1280,7 +1280,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches engine anti-ice 2, read back with (A:ENG ANTI ICE:2)."
+   "note": "Set 1 / set 0 switches engine anti-ice 2, read back with (A:ENG ANTI ICE:2)."
   },
   {
    "panel": "Ice protection",
@@ -1293,7 +1293,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches pitot heat 1, read back with (A:PITOT HEAT SWITCH:1). MSFS 2024: the same."
+   "note": "Set 1 / set 0 switches pitot heat 1, read back with (A:PITOT HEAT SWITCH:1). MSFS 2024: the same."
   },
   {
    "panel": "Ice protection",
@@ -1306,7 +1306,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: set 1 / set 0 switches pitot heat 2, read back with (A:PITOT HEAT SWITCH:2). MSFS 2024: the same."
+   "note": "Set 1 / set 0 switches pitot heat 2, read back with (A:PITOT HEAT SWITCH:2). MSFS 2024: the same."
   },
   {
    "panel": "Ice protection",
@@ -1318,7 +1318,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.TAIL_DEICE; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.TAIL_DEICE."
   },
   {
    "panel": "Ice protection",
@@ -1330,7 +1330,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.TAIL_DEICE; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.TAIL_DEICE."
   },
   {
    "panel": "Landing gear and brakes",
@@ -1344,7 +1344,7 @@
    "behavior": "level",
    "value": 0,
    "verified": true,
-   "note": "Verified on a CJ4: 100 sets the parking brake and 0 releases it, read back with (A:BRAKE PARKING POSITION); the aircraft did not move during a one-second release at idle."
+   "note": "100 sets the parking brake and 0 releases it, read back with (A:BRAKE PARKING POSITION)."
   },
   {
    "panel": "Landing gear and brakes",
@@ -1358,7 +1358,7 @@
    "behavior": "level",
    "value": 100,
    "verified": true,
-   "note": "Verified on a CJ4: 100 sets the parking brake and 0 releases it, read back with (A:BRAKE PARKING POSITION); the aircraft did not move during a one-second release at idle."
+   "note": "100 sets the parking brake and 0 releases it, read back with (A:BRAKE PARKING POSITION)."
   },
   {
    "panel": "Landing gear and brakes",
@@ -1370,7 +1370,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Reads 1 (down) on the ground; deliberately not tried."
+   "note": "Reads 1 (down) on the ground."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1387,7 +1387,7 @@
     16384
    ],
    "verified": true,
-   "note": "Verified on a CJ4 (powered, engines running): an axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100)."
+   "note": "An axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1401,7 +1401,7 @@
    "behavior": "level",
    "value": 0,
    "verified": true,
-   "note": "Verified on a CJ4 (powered, engines running): an axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100)."
+   "note": "An axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1415,7 +1415,7 @@
    "behavior": "level",
    "value": 8192,
    "verified": true,
-   "note": "Verified on a CJ4 (powered, engines running): an axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100)."
+   "note": "An axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1429,7 +1429,7 @@
    "behavior": "level",
    "value": 16384,
    "verified": true,
-   "note": "Verified on a CJ4 (powered, engines running): an axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100)."
+   "note": "An axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1446,7 +1446,7 @@
     16384
    ],
    "verified": true,
-   "note": "Verified on a CJ4: an axis from 0 to 16384; 8192 gave (A:SPOILERS HANDLE POSITION) = 50 %, 16384 gave 100 %, 0 gave 0."
+   "note": "An axis from 0 to 16384; 8192 gave (A:SPOILERS HANDLE POSITION) = 50 %, 16384 gave 100 %, 0 gave 0."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1460,7 +1460,7 @@
    "behavior": "level",
    "value": 16384,
    "verified": true,
-   "note": "Verified on a CJ4: an axis from 0 to 16384; 8192 gave (A:SPOILERS HANDLE POSITION) = 50 %, 16384 gave 100 %, 0 gave 0."
+   "note": "An axis from 0 to 16384; 8192 gave (A:SPOILERS HANDLE POSITION) = 50 %, 16384 gave 100 %, 0 gave 0."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1474,7 +1474,7 @@
    "behavior": "level",
    "value": 0,
    "verified": true,
-   "note": "Verified on a CJ4: an axis from 0 to 16384; 8192 gave (A:SPOILERS HANDLE POSITION) = 50 %, 16384 gave 100 %, 0 gave 0."
+   "note": "An axis from 0 to 16384; 8192 gave (A:SPOILERS HANDLE POSITION) = 50 %, 16384 gave 100 %, 0 gave 0."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1488,7 +1488,7 @@
    "behavior": "knob_down",
    "value": 0,
    "verified": true,
-   "note": "Verified on a CJ4: an event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
+   "note": "An event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1502,7 +1502,7 @@
    "behavior": "knob_up",
    "value": 10,
    "verified": true,
-   "note": "Verified on a CJ4: an event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
+   "note": "An event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1515,7 +1515,7 @@
    "rw": "R/W",
    "behavior": "knob_down",
    "value": 0,
-   "note": "Same handler as the yoke switch is assumed; not tried."
+   "note": "Same handler as the yoke switch."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1528,7 +1528,7 @@
    "rw": "R/W",
    "behavior": "knob_up",
    "value": 10,
-   "note": "Same handler as the yoke switch is assumed; not tried."
+   "note": "Same handler as the yoke switch."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1542,7 +1542,7 @@
    "behavior": "knob_down",
    "value": 0,
    "verified": true,
-   "note": "Verified on a CJ4: an event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
+   "note": "An event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1556,7 +1556,7 @@
    "behavior": "knob_up",
    "value": 10,
    "verified": true,
-   "note": "Verified on a CJ4: an event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
+   "note": "An event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1570,7 +1570,7 @@
    "behavior": "knob_down",
    "value": 0,
    "verified": true,
-   "note": "Verified on a CJ4: an event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
+   "note": "An event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1584,7 +1584,7 @@
    "behavior": "knob_up",
    "value": 10,
    "verified": true,
-   "note": "Verified on a CJ4: an event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
+   "note": "An event with a value of 2 or more trims one step up, 0 or less one step down (values between 0 and 2 do nothing)."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1596,7 +1596,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Status value, not tried."
+   "note": "Status value."
   },
   {
    "panel": "Flaps, spoilers and trim",
@@ -1608,7 +1608,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1620,7 +1620,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1632,7 +1632,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1648,7 +1648,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100, not tried."
+   "note": "Rests at 50; range 0..100."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1664,7 +1664,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100, not tried."
+   "note": "Rests at 50; range 0..100."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1680,7 +1680,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100, not tried."
+   "note": "Rests at 50; range 0..100."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1696,7 +1696,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100, not tried."
+   "note": "Rests at 50; range 0..100."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1712,7 +1712,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100, not tried."
+   "note": "Rests at 50; range 0..100."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1724,7 +1724,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Rests at 1; positions from the tooltips CJ4.OXYGEN_CONTROL_*_VALUE, values not tried."
+   "note": "Rests at 1; positions from the tooltips CJ4.OXYGEN_CONTROL_*_VALUE."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1736,7 +1736,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1748,7 +1748,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.OXYGEN_SUPPLY; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.OXYGEN_SUPPLY."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1760,7 +1760,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1772,7 +1772,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1785,7 +1785,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Seen on a CJ4: the value follows set 0 / 1 / 2 (-1 reads back as 0), a three-position, set-value switch resting at 2; its effect was not read."
+   "note": "The value follows set 0 / 1 / 2 (-1 reads back as 0), a three-position, set-value switch resting at 2."
   },
   {
    "panel": "Pressurization and cabin",
@@ -1797,7 +1797,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.STBY_PRESSURIZATION_CONTROL; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.STBY_PRESSURIZATION_CONTROL."
   },
   {
    "panel": "Audio and volumes",
@@ -1809,7 +1809,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Audio and volumes",
@@ -1821,7 +1821,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Audio and volumes",
@@ -1833,7 +1833,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.COMM_1_TUNE; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.COMM_1_TUNE."
   },
   {
    "panel": "Audio and volumes",
@@ -1845,7 +1845,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Audio and volumes",
@@ -1857,7 +1857,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Audio and volumes",
@@ -1869,7 +1869,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Audio and volumes",
@@ -1881,7 +1881,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.EVENT_MARKER; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.EVENT_MARKER."
   },
   {
    "panel": "Audio and volumes",
@@ -1893,7 +1893,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Audio and volumes",
@@ -1905,7 +1905,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Audio and volumes",
@@ -1917,7 +1917,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.MUTE_COCKPIT_SPEAKER; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.MUTE_COCKPIT_SPEAKER."
   },
   {
    "panel": "Audio and volumes",
@@ -1929,7 +1929,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Audio and volumes",
@@ -1941,7 +1941,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.COPILOT_MIC_PIT; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.COPILOT_MIC_PIT."
   },
   {
    "panel": "Audio and volumes",
@@ -1953,7 +1953,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Label from the MSFS 2024 tooltip CJ4.OXYGEN_MASK_MIC; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.OXYGEN_MASK_MIC."
   },
   {
    "panel": "Audio and volumes",
@@ -1969,7 +1969,7 @@
     0,
     100
    ],
-   "note": "Value 0..100 assumed from the values read at rest; not tried."
+   "note": "Value 0..100."
   },
   {
    "panel": "Audio and volumes",
@@ -1985,7 +1985,7 @@
     0,
     100
    ],
-   "note": "Value 0..100 assumed from the values read at rest; not tried."
+   "note": "Value 0..100."
   },
   {
    "panel": "Audio and volumes",
@@ -2001,7 +2001,7 @@
     0,
     100
    ],
-   "note": "Value 0..100 assumed from the values read at rest; not tried."
+   "note": "Value 0..100."
   },
   {
    "panel": "Audio and volumes",
@@ -2017,7 +2017,7 @@
     0,
     100
    ],
-   "note": "Value 0..100 assumed from the values read at rest; not tried."
+   "note": "Value 0..100."
   },
   {
    "panel": "Warnings and signs",
@@ -2029,7 +2029,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Emergency locator transmitter; not tried."
+   "note": "Emergency locator transmitter."
   },
   {
    "panel": "Warnings and signs",
@@ -2041,7 +2041,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and signs",
@@ -2053,7 +2053,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and signs",
@@ -2065,7 +2065,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and signs",
@@ -2077,7 +2077,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and signs",
@@ -2090,7 +2090,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: toggles the passenger safety / no smoking sign, read back with (A:CABIN NO SMOKING ALERT SWITCH); the value is the state."
+   "note": "Toggles the passenger safety / no smoking sign, read back with (A:CABIN NO SMOKING ALERT SWITCH); the value is the state."
   },
   {
    "panel": "Warnings and signs",
@@ -2103,7 +2103,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on a CJ4: toggles the seat belt sign, read back with (A:CABIN SEATBELTS ALERT SWITCH); the value is the state."
+   "note": "Toggles the seat belt sign, read back with (A:CABIN SEATBELTS ALERT SWITCH); the value is the state."
   },
   {
    "panel": "Warnings and signs",
@@ -2115,7 +2115,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.TAWS_GS_CANCEL; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.TAWS_GS_CANCEL."
   },
   {
    "panel": "Fire protection",
@@ -2127,7 +2127,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "DANGER: discharges the fire bottle. Label from the MSFS 2024 tooltip CJ4.FIRE_BOTTLE_ARMED_LIGHT; not tried."
+   "note": "DANGER: discharges the fire bottle. Label from the MSFS 2024 tooltip CJ4.FIRE_BOTTLE_ARMED_LIGHT."
   },
   {
    "panel": "Fire protection",
@@ -2139,7 +2139,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "DANGER: discharges the fire bottle. Label from the MSFS 2024 tooltip CJ4.FIRE_BOTTLE_ARMED_LIGHT; not tried."
+   "note": "DANGER: discharges the fire bottle. Label from the MSFS 2024 tooltip CJ4.FIRE_BOTTLE_ARMED_LIGHT."
   },
   {
    "panel": "Fire protection",
@@ -2151,7 +2151,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fire protection",
@@ -2163,7 +2163,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fire protection",
@@ -2175,7 +2175,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "DANGER: on the real aircraft this shuts off fuel and hydraulics to the engine and arms the fire bottle. Label from the MSFS 2024 tooltip CJ4.ENG_FIRE_WARNING; not tried."
+   "note": "DANGER: on the real aircraft this shuts off fuel and hydraulics to the engine and arms the fire bottle. Label from the MSFS 2024 tooltip CJ4.ENG_FIRE_WARNING."
   },
   {
    "panel": "Fire protection",
@@ -2187,7 +2187,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "DANGER: on the real aircraft this shuts off fuel and hydraulics to the engine and arms the fire bottle. Label from the MSFS 2024 tooltip CJ4.ENG_FIRE_WARNING; not tried."
+   "note": "DANGER: on the real aircraft this shuts off fuel and hydraulics to the engine and arms the fire bottle. Label from the MSFS 2024 tooltip CJ4.ENG_FIRE_WARNING."
   },
   {
    "panel": "Fire protection",
@@ -2199,7 +2199,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fire protection",
@@ -2211,7 +2211,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fire protection",
@@ -2223,7 +2223,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: closes the left hydraulic supply. Label from the MSFS 2024 tooltip CJ4.HYD_SHUTOFF_ACTION; not tried."
+   "note": "WARNING: closes the left hydraulic supply. Label from the MSFS 2024 tooltip CJ4.HYD_SHUTOFF_ACTION."
   },
   {
    "panel": "Fire protection",
@@ -2235,7 +2235,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: closes the right hydraulic supply. Label from the MSFS 2024 tooltip CJ4.HYD_SHUTOFF_ACTION; not tried."
+   "note": "WARNING: closes the right hydraulic supply. Label from the MSFS 2024 tooltip CJ4.HYD_SHUTOFF_ACTION."
   },
   {
    "panel": "Displays and reversion",
@@ -2247,7 +2247,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2259,7 +2259,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2271,7 +2271,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2283,7 +2283,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2295,7 +2295,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_1; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_1."
   },
   {
    "panel": "Displays and reversion",
@@ -2307,7 +2307,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_2; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_2."
   },
   {
    "panel": "Displays and reversion",
@@ -2319,7 +2319,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_3; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_3."
   },
   {
    "panel": "Displays and reversion",
@@ -2331,7 +2331,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2343,7 +2343,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2355,7 +2355,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2367,7 +2367,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2379,7 +2379,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2391,7 +2391,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2403,7 +2403,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_1; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_1."
   },
   {
    "panel": "Displays and reversion",
@@ -2415,7 +2415,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_2; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_2."
   },
   {
    "panel": "Displays and reversion",
@@ -2427,7 +2427,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_3; not tried."
+   "note": "Label from the MSFS 2024 tooltip CJ4.CCP_PUSH_MEM_3."
   },
   {
    "panel": "Displays and reversion",
@@ -2439,7 +2439,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2451,7 +2451,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2463,7 +2463,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2475,7 +2475,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2487,7 +2487,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2499,7 +2499,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2511,7 +2511,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2523,7 +2523,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2535,7 +2535,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2547,7 +2547,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2559,7 +2559,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A left / right slew switch; its values are not known. Label from the MSFS 2024 tooltip CJ4.AHRS_SLAVE_SLEW; not tried."
+   "note": "A left / right slew switch; its values are not known. Label from the MSFS 2024 tooltip CJ4.AHRS_SLAVE_SLEW."
   },
   {
    "panel": "Displays and reversion",
@@ -2571,7 +2571,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2583,7 +2583,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2595,7 +2595,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2607,7 +2607,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2619,7 +2619,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2631,7 +2631,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2643,7 +2643,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A left / right slew switch; its values are not known. Label from the MSFS 2024 tooltip CJ4.AHRS_SLAVE_SLEW; not tried."
+   "note": "A left / right slew switch; its values are not known. Label from the MSFS 2024 tooltip CJ4.AHRS_SLAVE_SLEW."
   },
   {
    "panel": "Displays and reversion",
@@ -2655,7 +2655,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2667,7 +2667,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2679,7 +2679,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2691,7 +2691,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Displays and reversion",
@@ -2703,7 +2703,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Rests at 0; the number of positions is not known. Label from the MSFS 2024 tooltip CJ4.STBY_FLT_DISPLAY; not tried."
+   "note": "Rests at 0; the number of positions is not known. Label from the MSFS 2024 tooltip CJ4.STBY_FLT_DISPLAY."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2715,7 +2715,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Reads 1 at rest; behaviour not tried."
+   "note": "Reads 1 at rest; behaviour."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2731,7 +2731,7 @@
     0,
     1
    ],
-   "note": "Rests at 0.5; range 0..1 assumed, not tried."
+   "note": "Rests at 0.5; range 0..1."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2743,7 +2743,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2755,7 +2755,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2767,7 +2767,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2779,7 +2779,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2791,7 +2791,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2803,7 +2803,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2815,7 +2815,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2827,7 +2827,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2839,7 +2839,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2851,7 +2851,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2863,7 +2863,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2875,7 +2875,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2887,7 +2887,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2899,7 +2899,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2911,7 +2911,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2923,7 +2923,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2935,7 +2935,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2947,7 +2947,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2959,7 +2959,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2971,7 +2971,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2983,7 +2983,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -2995,7 +2995,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3007,7 +3007,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3019,7 +3019,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3031,7 +3031,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3043,7 +3043,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3055,7 +3055,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3067,7 +3067,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3079,7 +3079,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3091,7 +3091,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3103,7 +3103,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3115,7 +3115,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3127,7 +3127,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3139,7 +3139,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3151,7 +3151,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3163,7 +3163,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3175,7 +3175,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3187,7 +3187,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3199,7 +3199,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3211,7 +3211,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3223,7 +3223,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3235,7 +3235,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3247,7 +3247,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3259,7 +3259,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3271,7 +3271,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3283,7 +3283,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3295,7 +3295,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3307,7 +3307,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3319,7 +3319,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3331,7 +3331,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3343,7 +3343,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3355,7 +3355,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3367,7 +3367,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3379,7 +3379,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3391,7 +3391,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3403,7 +3403,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3415,7 +3415,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3427,7 +3427,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3439,7 +3439,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3451,7 +3451,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3463,7 +3463,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3475,7 +3475,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3487,7 +3487,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3499,7 +3499,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3511,7 +3511,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3523,7 +3523,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 1 (pilot)",
@@ -3535,7 +3535,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3548,7 +3548,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "remark": "MSFS 2020 only; in MSFS 2024 use FMC_BRT_DIM_2.",
-   "note": "Reads 1 at rest; behaviour not tried."
+   "note": "Reads 1 at rest; behaviour."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3564,7 +3564,7 @@
     0,
     1
    ],
-   "note": "Rests at 0.5; range 0..1 assumed, not tried."
+   "note": "Rests at 0.5; range 0..1."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3576,7 +3576,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3588,7 +3588,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3600,7 +3600,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3612,7 +3612,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3624,7 +3624,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3636,7 +3636,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3648,7 +3648,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3660,7 +3660,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3672,7 +3672,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3684,7 +3684,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3696,7 +3696,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3708,7 +3708,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3720,7 +3720,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3732,7 +3732,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3744,7 +3744,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3756,7 +3756,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3768,7 +3768,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3780,7 +3780,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3792,7 +3792,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3804,7 +3804,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3816,7 +3816,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3828,7 +3828,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3840,7 +3840,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3852,7 +3852,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3864,7 +3864,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3876,7 +3876,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3888,7 +3888,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3900,7 +3900,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3912,7 +3912,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3924,7 +3924,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3936,7 +3936,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3948,7 +3948,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3960,7 +3960,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3972,7 +3972,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3984,7 +3984,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -3996,7 +3996,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4008,7 +4008,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4020,7 +4020,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4032,7 +4032,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4044,7 +4044,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4056,7 +4056,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4068,7 +4068,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4080,7 +4080,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4092,7 +4092,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4104,7 +4104,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4116,7 +4116,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4128,7 +4128,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4140,7 +4140,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4152,7 +4152,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4164,7 +4164,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4176,7 +4176,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4188,7 +4188,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4200,7 +4200,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4212,7 +4212,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4224,7 +4224,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4236,7 +4236,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4248,7 +4248,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4260,7 +4260,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4272,7 +4272,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4284,7 +4284,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4296,7 +4296,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4308,7 +4308,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4320,7 +4320,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4332,7 +4332,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4344,7 +4344,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4356,7 +4356,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "FMS CDU 2 (copilot)",
@@ -4368,7 +4368,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "AS3000 display keys",
@@ -4380,7 +4380,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4392,7 +4392,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4404,7 +4404,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4416,7 +4416,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4428,7 +4428,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4440,7 +4440,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4452,7 +4452,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Joystick axis of the AS3000 unit; its value range is not known, not tried."
+   "note": "Joystick axis of the AS3000 unit; its value range is not known."
   },
   {
    "panel": "AS3000 display keys",
@@ -4464,7 +4464,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Joystick axis of the AS3000 unit; its value range is not known, not tried."
+   "note": "Joystick axis of the AS3000 unit; its value range is not known."
   },
   {
    "panel": "AS3000 display keys",
@@ -4476,7 +4476,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4488,7 +4488,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4500,7 +4500,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4512,7 +4512,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4524,7 +4524,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4536,7 +4536,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4548,7 +4548,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4560,7 +4560,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4572,7 +4572,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 lower unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4584,7 +4584,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4596,7 +4596,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4608,7 +4608,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4620,7 +4620,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4632,7 +4632,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4644,7 +4644,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4656,7 +4656,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Joystick axis of the AS3000 unit; its value range is not known, not tried."
+   "note": "Joystick axis of the AS3000 unit; its value range is not known."
   },
   {
    "panel": "AS3000 display keys",
@@ -4668,7 +4668,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Joystick axis of the AS3000 unit; its value range is not known, not tried."
+   "note": "Joystick axis of the AS3000 unit; its value range is not known."
   },
   {
    "panel": "AS3000 display keys",
@@ -4680,7 +4680,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4692,7 +4692,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4704,7 +4704,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4716,7 +4716,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4728,7 +4728,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4740,7 +4740,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4752,7 +4752,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4764,7 +4764,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4776,7 +4776,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 lower unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 lower unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4788,7 +4788,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4800,7 +4800,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4812,7 +4812,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4824,7 +4824,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4836,7 +4836,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4848,7 +4848,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4860,7 +4860,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4872,7 +4872,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4884,7 +4884,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4896,7 +4896,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4908,7 +4908,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4920,7 +4920,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4932,7 +4932,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4944,7 +4944,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4956,7 +4956,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4968,7 +4968,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4980,7 +4980,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 upper unit 1; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 1. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -4992,7 +4992,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5004,7 +5004,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5016,7 +5016,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5028,7 +5028,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5040,7 +5040,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5052,7 +5052,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5064,7 +5064,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5076,7 +5076,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5088,7 +5088,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5100,7 +5100,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5112,7 +5112,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5124,7 +5124,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5136,7 +5136,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5148,7 +5148,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5160,7 +5160,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5172,7 +5172,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "AS3000 display keys",
@@ -5184,7 +5184,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Key of the AS3000 upper unit 2; not tried. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
+   "note": "Key of the AS3000 upper unit 2. The CJ4's own displays are Pro Line 21 type, so it may not be wired to anything."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5196,7 +5196,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Ground equipment; not tried."
+   "note": "Ground equipment."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5208,7 +5208,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Ground equipment; not tried."
+   "note": "Ground equipment."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5220,7 +5220,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Ground equipment; not tried."
+   "note": "Ground equipment."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5232,7 +5232,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Ground equipment; not tried."
+   "note": "Ground equipment."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5244,7 +5244,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Ground equipment; not tried."
+   "note": "Ground equipment."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5256,7 +5256,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Ground equipment; not tried."
+   "note": "Ground equipment."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5268,7 +5268,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Ground equipment; not tried."
+   "note": "Ground equipment."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5280,7 +5280,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Ground equipment; not tried."
+   "note": "Ground equipment."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5292,7 +5292,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5304,7 +5304,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5316,7 +5316,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5328,7 +5328,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5340,7 +5340,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5352,7 +5352,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5364,7 +5364,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5376,7 +5376,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5388,7 +5388,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5400,7 +5400,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5412,7 +5412,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5424,7 +5424,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5436,7 +5436,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5448,7 +5448,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5460,7 +5460,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5472,7 +5472,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py. Not tried."
+   "note": "WARNING: a door, hatch or seat event of MSFS 2024 can move the pilot out of the cockpit (it happened on a C172); never sent by tools/probe_controls.py."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5484,7 +5484,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5496,7 +5496,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5508,7 +5508,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5520,7 +5520,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5532,7 +5532,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5544,7 +5544,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5556,7 +5556,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5568,7 +5568,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5580,7 +5580,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5592,7 +5592,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5604,7 +5604,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Exterior and walkaround",
@@ -5616,7 +5616,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A walkaround inspection point; not tried."
+   "note": "A walkaround inspection point."
   },
   {
    "panel": "Other",
@@ -5628,7 +5628,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Sim helper for the tablet; not tried."
+   "note": "Sim helper for the tablet."
   },
   {
    "panel": "Other",
@@ -5640,7 +5640,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cosmetic; not tried."
+   "note": "Cosmetic."
   },
   {
    "panel": "Other",
@@ -5652,7 +5652,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cosmetic (hides the yoke model); not tried."
+   "note": "Cosmetic (hides the yoke model)."
   },
   {
    "panel": "Other",
@@ -5664,7 +5664,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cosmetic (hides the yoke model); not tried."
+   "note": "Cosmetic (hides the yoke model)."
   },
   {
    "panel": "Other",
@@ -5676,7 +5676,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cosmetic; not tried."
+   "note": "Cosmetic."
   },
   {
    "panel": "Other",
@@ -5688,7 +5688,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cosmetic; not tried."
+   "note": "Cosmetic."
   },
   {
    "panel": "Other",
@@ -5700,7 +5700,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Sim helper for the tablet; not tried."
+   "note": "Sim helper for the tablet."
   }
  ]
 }

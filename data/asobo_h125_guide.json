@@ -1,9 +1,9 @@
 {
  "aircraft": "Asobo_H125",
  "title": "Airbus H125",
- "notice": "Start and shutdown as they worked on the H125 in MSFS 2024 (checked live on 2026-11-26), with the sim's own checklist wording where it has one. The full checklist (pre-flight tests, hydraulic test, fire test) is longer: use the sim's checklist for it.",
+ "notice": "Start and shutdown for the H125 in MSFS 2024, in the words of the sim's own checklist where it has them. The full checklist (pre-flight tests, hydraulic test, fire test) is longer: use the sim's checklist for it.",
  "sources": [
-  "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)",
+  "Start and shutdown sequence of the H125 in MSFS 2024",
   "MSFS2024/minimalcache/fs24-asobo-aircraft-h125/minimal.fsarchive, en-us.locpak: CLUE.* (the sim's checklist wording; unencrypted archive)"
  ],
  "topics": [
@@ -66,7 +66,7 @@
       "op": "<=",
       "value": 2
      },
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     },
     {
      "text": "Switch the battery on (BAT: ON).",
@@ -81,7 +81,7 @@
       "op": "==",
       "value": 1
      },
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     },
     {
      "text": "Switch the generator on (GENE: ON).",
@@ -90,7 +90,7 @@
        "api": "ELECTRICAL_GENERATOR"
       }
      ],
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     },
     {
      "text": "Release the rotor brake: push the lever fully forward.",
@@ -125,7 +125,7 @@
      "source": "H125 language file (fs24-asobo-aircraft-h125, en-us.locpak): CLUE.SWITCH_BOOSTER_PUMP_ON_BLUE_INDIC_LIGHT_MUST_BE_ON"
     }
    ],
-   "source": "Checked on the H125 in MSFS 2024, 2026-11-26, and the sources named in each step"
+   "source": "The sources named in each step"
   },
   "hs_start": {
    "type": "steps",
@@ -170,7 +170,7 @@
        "code": "(A:ROTOR RPM PCT:1, percent)"
       }
      ],
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     },
     {
      "text": "Set the twist grip to FLIGHT.",
@@ -204,7 +204,7 @@
        "code": "(A:ROTOR RPM PCT:1, percent)"
       }
      ],
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     },
     {
      "text": "Switch the lights on as needed.",
@@ -219,7 +219,7 @@
      "source": "H125 language file (fs24-asobo-aircraft-h125, en-us.locpak): CLUE.SWITCH_LIGHTS_ON_IF_REQUIRED"
     }
    ],
-   "source": "Checked on the H125 in MSFS 2024, 2026-11-26, and the sources named in each step"
+   "source": "The sources named in each step"
   },
   "hs_done": {
    "type": "end",
@@ -277,7 +277,7 @@
       "op": "<=",
       "value": 2
      },
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     },
     {
      "text": "Set the twist grip to IDLE.",
@@ -298,11 +298,11 @@
        "code": "(A:ROTOR RPM PCT:1, percent)"
       }
      ],
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     },
     {
      "text": "Lower the guard of the starting selector, then set the selector to OFF. The engine stops.",
-     "why": "The selector goes to OFF only with its guard down (checked).",
+     "why": "The selector goes to OFF only with its guard down.",
      "controls": [
       {
        "api": "COMMON_ENGINE_STARTER_COVER"
@@ -337,7 +337,7 @@
        "code": "(A:ROTOR RPM PCT:1, percent)"
       }
      ],
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     },
     {
      "text": "Switch the booster pump off.",
@@ -363,10 +363,10 @@
       "op": "==",
       "value": 0
      },
-     "source": "Checked on the H125 in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the H125 in MSFS 2024"
     }
    ],
-   "source": "Checked on the H125 in MSFS 2024, 2026-11-26, and the sources named in each step"
+   "source": "The sources named in each step"
   },
   "hd_done": {
    "type": "end",

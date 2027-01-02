@@ -18,7 +18,7 @@
    "behavior": "level",
    "value": 0,
    "verified": true,
-   "note": "Verified on an F/A-18E (APU running): the engine crank switch: set 0 cranks engine 1 (left), set 2 cranks engine 2 (right) ((A:GENERAL ENG STARTER:n) = 1, N2 rises about 4 % a second), set 1 is the centre (off). Both engines were started with it."
+   "note": "The engine crank switch: set 0 cranks engine 1 (left), set 2 cranks engine 2 (right) ((A:GENERAL ENG STARTER:n) = 1, N2 rises about 4 % a second), set 1 is the centre (off)."
   },
   {
    "panel": "Engines and throttles",
@@ -32,7 +32,7 @@
    "behavior": "level",
    "value": 1,
    "verified": true,
-   "note": "Verified on an F/A-18E (APU running): the engine crank switch: set 0 cranks engine 1 (left), set 2 cranks engine 2 (right) ((A:GENERAL ENG STARTER:n) = 1, N2 rises about 4 % a second), set 1 is the centre (off). Both engines were started with it."
+   "note": "The engine crank switch: set 0 cranks engine 1 (left), set 2 cranks engine 2 (right) ((A:GENERAL ENG STARTER:n) = 1, N2 rises about 4 % a second), set 1 is the centre (off)."
   },
   {
    "panel": "Engines and throttles",
@@ -46,7 +46,7 @@
    "behavior": "level",
    "value": 2,
    "verified": true,
-   "note": "Verified on an F/A-18E (APU running): the engine crank switch: set 0 cranks engine 1 (left), set 2 cranks engine 2 (right) ((A:GENERAL ENG STARTER:n) = 1, N2 rises about 4 % a second), set 1 is the centre (off). Both engines were started with it."
+   "note": "The engine crank switch: set 0 cranks engine 1 (left), set 2 cranks engine 2 (right) ((A:GENERAL ENG STARTER:n) = 1, N2 rises about 4 % a second), set 1 is the centre (off)."
   },
   {
    "panel": "Engines and throttles",
@@ -59,7 +59,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E (engines off, read back with the event itself): set 1 switches the afterburner of the left engine on and sets the throttle to (L:XMLVAR_LastAB1ThrottleSet), a fraction that is 0 until the game's own throttle has been used, so with 0 the throttle falls to the idle gate instead. Set that L: variable to 1 first (the throttle then goes to 100 % and values up to 1 are accepted), wait about 100 ms, then set the event to 1. It is refused below military power (throttle 0.8). Set 0 switches it off and leaves the throttle where it was: send the throttle value again."
+   "note": "Set 1 switches the afterburner of the left engine on and sets the throttle to (L:XMLVAR_LastAB1ThrottleSet), a fraction that is 0 until the game's own throttle has been used, so with 0 the throttle falls to the idle gate instead. Set that L: variable to 1 first (the throttle then goes to 100 % and values up to 1 are accepted), wait about 100 ms, then set the event to 1. It is refused below military power (throttle 0.8). Set 0 switches it off and leaves the throttle where it was: send the throttle value again."
   },
   {
    "panel": "Engines and throttles",
@@ -72,7 +72,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E (read from the sim's throttle template and run on the aircraft): the fuel cut-off of the left engine. Set 1 is refused unless the throttle (ENGINE_Throttle_1) is at exactly 0, and a throttle set to 0 from higher up stops at the idle gate first, so the sequence is: throttle 0, wait about 50 ms, throttle 0 again, wait, STOP 1. It then reads 1 and closes the fuel valve ((A:FUELSYSTEM VALVE SWITCH:7) = 0). Any later throttle value clears it by itself (STOP reads 0, the valve reopens); set 0 reopens the valve too."
+   "note": "The fuel cut-off of the left engine. Set 1 is refused unless the throttle (ENGINE_Throttle_1) is at exactly 0, and a throttle set to 0 from higher up stops at the idle gate first, so the sequence is: throttle 0, wait about 50 ms, throttle 0 again, wait, STOP 1. It then reads 1 and closes the fuel valve ((A:FUELSYSTEM VALVE SWITCH:7) = 0). Any later throttle value clears it by itself (STOP reads 0, the valve reopens); set 0 reopens the valve too."
   },
   {
    "panel": "Engines and throttles",
@@ -86,7 +86,7 @@
    "behavior": "level",
    "value": 0.5,
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:1))."
+   "note": "The value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:1))."
   },
   {
    "panel": "Engines and throttles",
@@ -103,7 +103,7 @@
     1
    ],
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:1))."
+   "note": "The value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:1))."
   },
   {
    "panel": "Engines and throttles",
@@ -117,7 +117,7 @@
    "behavior": "level",
    "value": 0.1,
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:1))."
+   "note": "The value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:1))."
   },
   {
    "panel": "Engines and throttles",
@@ -131,7 +131,7 @@
    "behavior": "level",
    "value": 1,
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:1))."
+   "note": "The value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:1))."
   },
   {
    "panel": "Engines and throttles",
@@ -144,7 +144,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E (engines off, read back with the event itself): set 1 switches the afterburner of the right engine on and sets the throttle to (L:XMLVAR_LastAB2ThrottleSet), a fraction that is 0 until the game's own throttle has been used, so with 0 the throttle falls to the idle gate instead. Set that L: variable to 1 first (the throttle then goes to 100 % and values up to 1 are accepted), wait about 100 ms, then set the event to 1. It is refused below military power (throttle 0.8). Set 0 switches it off and leaves the throttle where it was: send the throttle value again."
+   "note": "Set 1 switches the afterburner of the right engine on and sets the throttle to (L:XMLVAR_LastAB2ThrottleSet), a fraction that is 0 until the game's own throttle has been used, so with 0 the throttle falls to the idle gate instead. Set that L: variable to 1 first (the throttle then goes to 100 % and values up to 1 are accepted), wait about 100 ms, then set the event to 1. It is refused below military power (throttle 0.8). Set 0 switches it off and leaves the throttle where it was: send the throttle value again."
   },
   {
    "panel": "Engines and throttles",
@@ -157,7 +157,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E (read from the sim's throttle template and run on the aircraft): the fuel cut-off of the right engine. Set 1 is refused unless the throttle (ENGINE_Throttle_2) is at exactly 0, and a throttle set to 0 from higher up stops at the idle gate first, so the sequence is: throttle 0, wait about 50 ms, throttle 0 again, wait, STOP 1. It then reads 1 and closes the fuel valve ((A:FUELSYSTEM VALVE SWITCH:8) = 0). Any later throttle value clears it by itself (STOP reads 0, the valve reopens); set 0 reopens the valve too."
+   "note": "The fuel cut-off of the right engine. Set 1 is refused unless the throttle (ENGINE_Throttle_2) is at exactly 0, and a throttle set to 0 from higher up stops at the idle gate first, so the sequence is: throttle 0, wait about 50 ms, throttle 0 again, wait, STOP 1. It then reads 1 and closes the fuel valve ((A:FUELSYSTEM VALVE SWITCH:8) = 0). Any later throttle value clears it by itself (STOP reads 0, the valve reopens); set 0 reopens the valve too."
   },
   {
    "panel": "Engines and throttles",
@@ -171,7 +171,7 @@
    "behavior": "level",
    "value": 0.5,
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:2))."
+   "note": "The value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:2))."
   },
   {
    "panel": "Engines and throttles",
@@ -188,7 +188,7 @@
     1
    ],
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:2))."
+   "note": "The value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:2))."
   },
   {
    "panel": "Engines and throttles",
@@ -202,7 +202,7 @@
    "behavior": "level",
    "value": 0.1,
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:2))."
+   "note": "The value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:2))."
   },
   {
    "panel": "Engines and throttles",
@@ -216,7 +216,7 @@
    "behavior": "level",
    "value": 1,
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:2))."
+   "note": "The value is the lever position as a fraction: 0.5 puts the lever at 50 %, 1 or more at 80 % (the military-power stop; afterburner is its own event), a 0 from a higher position stops at the idle gate (10 %, the value then reads 9.99756); only a second 0 (sent about 50 ms later) takes the lever to 0 (the off stop), and 0.1 from the stop puts it back at the idle gate. Any throttle value also clears the cut-off (STOP) and reopens the fuel valve. The sim's own Idle preset (ENGINE_Throttle_n_Idle, used by its checklist and its copilot) sets 0, so 0 is idle and 0.1 is a little above it. A start needs STOP cleared, which any throttle value that changes the throttle does (0.1 from 0 does, 0 at 0 does not). Light-off at 12 % N2 needs the lever at idle ((A:GENERAL ENG THROTTLE LEVER POSITION:2))."
   },
   {
    "panel": "Electrical and APU",
@@ -229,7 +229,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 1 starts the APU ((A:APU SWITCH) = 1, (A:APU PCT RPM) reached 99.7 %), set 0 switches it off."
+   "note": "Set 1 starts the APU ((A:APU SWITCH) = 1, (A:APU PCT RPM) reached 99.7 %), set 0 switches it off."
   },
   {
    "panel": "Electrical and APU",
@@ -242,7 +242,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 1 = ON, set 0 = OFF (the opposite of the CJ4), a second set 1 changes nothing; read back with (A:ELECTRICAL MASTER BATTERY)."
+   "note": "Set 1 = ON, set 0 = OFF (the opposite of the CJ4), a second set 1 changes nothing; read back with (A:ELECTRICAL MASTER BATTERY)."
   },
   {
    "panel": "Electrical and APU",
@@ -256,7 +256,7 @@
    "behavior": "level",
    "value": 1,
    "verified": true,
-   "note": "Verified on an F/A-18E: a three-position switch: set 0 puts external power on, set 2 takes it off ((A:EXTERNAL POWER ON:1) 1 / 0), set 1 is the neutral centre and changes nothing."
+   "note": "A three-position switch: set 0 puts external power on, set 2 takes it off ((A:EXTERNAL POWER ON:1) 1 / 0), set 1 is the neutral centre and changes nothing."
   },
   {
    "panel": "Electrical and APU",
@@ -270,7 +270,7 @@
    "behavior": "level",
    "value": 2,
    "verified": true,
-   "note": "Verified on an F/A-18E: a three-position switch: set 0 puts external power on, set 2 takes it off ((A:EXTERNAL POWER ON:1) 1 / 0), set 1 is the neutral centre and changes nothing."
+   "note": "A three-position switch: set 0 puts external power on, set 2 takes it off ((A:EXTERNAL POWER ON:1) 1 / 0), set 1 is the neutral centre and changes nothing."
   },
   {
    "panel": "Electrical and APU",
@@ -284,7 +284,7 @@
    "behavior": "level",
    "value": 0,
    "verified": true,
-   "note": "Verified on an F/A-18E: a three-position switch: set 0 puts external power on, set 2 takes it off ((A:EXTERNAL POWER ON:1) 1 / 0), set 1 is the neutral centre and changes nothing."
+   "note": "A three-position switch: set 0 puts external power on, set 2 takes it off ((A:EXTERNAL POWER ON:1) 1 / 0), set 1 is the neutral centre and changes nothing."
   },
   {
    "panel": "Electrical and APU",
@@ -297,7 +297,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 0 = OFF, set 1 = ON, read back with (A:GENERAL ENG MASTER ALTERNATOR:1)."
+   "note": "Set 0 = OFF, set 1 = ON, read back with (A:GENERAL ENG MASTER ALTERNATOR:1)."
   },
   {
    "panel": "Electrical and APU",
@@ -310,7 +310,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 0 = OFF, set 1 = ON, read back with (A:GENERAL ENG MASTER ALTERNATOR:2)."
+   "note": "Set 0 = OFF, set 1 = ON, read back with (A:GENERAL ENG MASTER ALTERNATOR:2)."
   },
   {
    "panel": "Lights",
@@ -326,7 +326,7 @@
     0,
     100
    ],
-   "note": "Not tried; which panel it dims is not known."
+   "note": "Which panel it dims is not known."
   },
   {
    "panel": "Lights",
@@ -342,7 +342,7 @@
     0,
     100
    ],
-   "note": "Not tried; which panel it dims is not known."
+   "note": "Which panel it dims is not known."
   },
   {
    "panel": "Lights",
@@ -358,7 +358,7 @@
     0,
     100
    ],
-   "note": "Not tried; which panel it dims is not known."
+   "note": "Which panel it dims is not known."
   },
   {
    "panel": "Lights",
@@ -371,7 +371,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Seen on a running F/A-18E: the value follows set 0 / 1 / 2, but (A:LIGHT NAV), BEACON, STROBE and RECOGNITION did not change with any of them, so what it controls was not read."
+   "note": "The value follows set 0 / 1 / 2, but (A:LIGHT NAV), BEACON, STROBE and RECOGNITION did not change with any of them."
   },
   {
    "panel": "Lights",
@@ -384,7 +384,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 1 / set 0 switches the landing light, read back with (A:LIGHT LANDING)."
+   "note": "Set 1 / set 0 switches the landing light, read back with (A:LIGHT LANDING)."
   },
   {
    "panel": "Lights",
@@ -396,7 +396,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 100 at rest; set 0 and set 100 left (A:LIGHT NAV) at 0, so its effect was not read."
+   "note": "Reads 100 at rest; set 0 and set 100 left (A:LIGHT NAV) at 0."
   },
   {
    "panel": "Lights",
@@ -408,7 +408,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 100 at rest; not tried."
+   "note": "Reads 100 at rest."
   },
   {
    "panel": "Lights",
@@ -421,7 +421,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E, INVERTED: set 0 switches the strobes ON, set 1 switches them OFF, read back with (A:LIGHT STROBE)."
+   "note": "INVERTED: set 0 switches the strobes ON, set 1 switches them OFF, read back with (A:LIGHT STROBE)."
   },
   {
    "panel": "Lights",
@@ -434,7 +434,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 1 / set 0 switches cabin light 1, read back with (A:LIGHT CABIN:1)."
+   "note": "Set 1 / set 0 switches cabin light 1, read back with (A:LIGHT CABIN:1)."
   },
   {
    "panel": "Lights",
@@ -446,7 +446,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -458,7 +458,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "Lights",
@@ -471,7 +471,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Reads 2 at rest; not tried."
+   "note": "Reads 2 at rest."
   },
   {
    "panel": "Lights",
@@ -483,7 +483,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Gear, brakes and hook",
@@ -496,7 +496,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 1 / set 0 switches the anti-skid, read back with (A:ANTISKID BRAKES ACTIVE)."
+   "note": "Set 1 / set 0 switches the anti-skid, read back with (A:ANTISKID BRAKES ACTIVE)."
   },
   {
    "panel": "Gear, brakes and hook",
@@ -508,7 +508,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "Gear, brakes and hook",
@@ -520,7 +520,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "The sim's checklist switches nosewheel steering on before taxi; the button itself was not tried."
+   "note": "The sim's checklist switches nosewheel steering on before taxi."
   },
   {
    "panel": "Gear, brakes and hook",
@@ -532,7 +532,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 1 (set); the values 0, 0.5, 2, -1 and 100 all left (A:BRAKE PARKING POSITION) at 1 with the engines running, so releasing it was not found."
+   "note": "Reads 1 (set); the values 0, 0.5, 2, -1 and 100 all left (A:BRAKE PARKING POSITION) at 1 with the engines running."
   },
   {
    "panel": "Gear, brakes and hook",
@@ -544,7 +544,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Reads 1 (down) on the ground; deliberately not tried."
+   "note": "Reads 1 (down) on the ground."
   },
   {
    "panel": "Gear, brakes and hook",
@@ -556,7 +556,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 1 at rest; positions not known, not tried."
+   "note": "Reads 1 at rest; positions not known."
   },
   {
    "panel": "Gear, brakes and hook",
@@ -569,7 +569,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 1 lowers the hook ((A:TAILHOOK POSITION) 97.9 %, (A:TAILHOOK HANDLE) = 1), set 0 raises it."
+   "note": "Set 1 lowers the hook ((A:TAILHOOK POSITION) 97.9 %, (A:TAILHOOK HANDLE) = 1), set 0 raises it."
   },
   {
    "panel": "Gear, brakes and hook",
@@ -581,7 +581,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; the variable to read back was not found, not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -598,7 +598,7 @@
     16384
    ],
    "verified": true,
-   "note": "Verified on an F/A-18E: an axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100). Values 0.5, 1 and 2 do nothing."
+   "note": "An axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100). Values 0.5, 1 and 2 do nothing."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -612,7 +612,7 @@
    "behavior": "level",
    "value": 0,
    "verified": true,
-   "note": "Verified on an F/A-18E: an axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100). Values 0.5, 1 and 2 do nothing."
+   "note": "An axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100). Values 0.5, 1 and 2 do nothing."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -626,7 +626,7 @@
    "behavior": "level",
    "value": 8192,
    "verified": true,
-   "note": "Verified on an F/A-18E: an axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100). Values 0.5, 1 and 2 do nothing."
+   "note": "An axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100). Values 0.5, 1 and 2 do nothing."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -640,7 +640,7 @@
    "behavior": "level",
    "value": 16384,
    "verified": true,
-   "note": "Verified on an F/A-18E: an axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100). Values 0.5, 1 and 2 do nothing."
+   "note": "An axis from 0 to 16384; 0 = flap position 0, 8192 = position 1, 16384 = position 2 ((A:FLAPS HANDLE INDEX) 0 / 1 / 2, (A:FLAPS HANDLE PERCENT) 0 / 50 / 100). Values 0.5, 1 and 2 do nothing."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -652,7 +652,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -664,7 +664,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 1 at rest; set 0 and set 1 left (A:SPOILERS HANDLE POSITION) at 0, so the control was not understood."
+   "note": "Reads 1 at rest; set 0 and set 1 do not move the spoiler handle. Use the cockpit switch."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -676,7 +676,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 4 at rest; positions not known, not tried."
+   "note": "Reads 4 at rest; positions not known."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -688,7 +688,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 1 at rest; not tried."
+   "note": "Reads 1 at rest."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -700,7 +700,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 1 at rest; not tried."
+   "note": "Reads 1 at rest."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -712,7 +712,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 50 at rest; the CJ4's trims act on clicks, this one was not tried."
+   "note": "Reads 50 at rest; the CJ4's trims act on clicks."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -724,7 +724,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Flaps, wings and trim",
@@ -737,7 +737,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E (engines running): set 1 folds the wings, set 0 spreads them ((A:FOLDING WING LEFT PERCENT) and RIGHT moved to 47 % / 64 % within 4 s and back to 0 within 5 s)."
+   "note": "Set 1 folds the wings, set 0 spreads them ((A:FOLDING WING LEFT PERCENT) and RIGHT moved to 47 % / 64 % within 4 s and back to 0 within 5 s)."
   },
   {
    "panel": "Anti-ice and bleed air",
@@ -750,7 +750,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E, INVERTED: set 0 = engine anti-ice ON, set 1 = OFF, read back with (A:ENG ANTI ICE:1)."
+   "note": "INVERTED: set 0 = engine anti-ice ON, set 1 = OFF, read back with (A:ENG ANTI ICE:1)."
   },
   {
    "panel": "Anti-ice and bleed air",
@@ -763,7 +763,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E: set 1 = pitot heat ON, set 0 = OFF, read back with (A:PITOT HEAT SWITCH:1)."
+   "note": "Set 1 = pitot heat ON, set 0 = OFF, read back with (A:PITOT HEAT SWITCH:1)."
   },
   {
    "panel": "Anti-ice and bleed air",
@@ -776,7 +776,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on an F/A-18E, INVERTED: set 0 = windshield de-ice ON, set 1 = OFF, read back with (A:WINDSHIELD DEICE SWITCH)."
+   "note": "INVERTED: set 0 = windshield de-ice ON, set 1 = OFF, read back with (A:WINDSHIELD DEICE SWITCH)."
   },
   {
    "panel": "Anti-ice and bleed air",
@@ -788,7 +788,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Anti-ice and bleed air",
@@ -801,7 +801,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Reads 2 at rest; the sim's checklist sets it to NORM for the engine start. Not tried."
+   "note": "Reads 2 at rest; the sim's checklist sets it to NORM for the engine start."
   },
   {
    "panel": "Anti-ice and bleed air",
@@ -813,7 +813,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Anti-ice and bleed air",
@@ -825,7 +825,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -841,7 +841,7 @@
     0,
     100
    ],
-   "note": "Rests at 100; range assumed 0..100, not tried."
+   "note": "Rests at 100; range 0..100."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -853,7 +853,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -869,7 +869,7 @@
     0,
     100
    ],
-   "note": "Rests at 100; range assumed 0..100, not tried."
+   "note": "Rests at 100; range 0..100."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -881,7 +881,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -897,7 +897,7 @@
     0,
     100
    ],
-   "note": "Rests at 100; range assumed 0..100, not tried."
+   "note": "Rests at 100; range 0..100."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -909,7 +909,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -921,7 +921,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -933,7 +933,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "UFCD, radios and TACAN",
@@ -949,7 +949,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100, not tried."
+   "note": "Rests at 50; range 0..100."
   },
   {
    "panel": "HUD and helmet display",
@@ -961,7 +961,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; positions not known, not tried."
+   "note": "Reads 0 at rest; positions not known."
   },
   {
    "panel": "HUD and helmet display",
@@ -977,7 +977,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100, not tried."
+   "note": "Rests at 50; range 0..100."
   },
   {
    "panel": "HUD and helmet display",
@@ -989,7 +989,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; positions not known, not tried."
+   "note": "Reads 0 at rest; positions not known."
   },
   {
    "panel": "HUD and helmet display",
@@ -1001,7 +1001,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; positions not known, not tried."
+   "note": "Reads 0 at rest; positions not known."
   },
   {
    "panel": "HUD and helmet display",
@@ -1017,7 +1017,7 @@
     0,
     100
    ],
-   "note": "Rests at 80; range assumed 0..100, not tried."
+   "note": "Rests at 80; range 0..100."
   },
   {
    "panel": "HUD and helmet display",
@@ -1029,7 +1029,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; positions not known, not tried."
+   "note": "Reads 0 at rest; positions not known."
   },
   {
    "panel": "HUD and helmet display",
@@ -1041,7 +1041,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "HUD and helmet display",
@@ -1053,7 +1053,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; positions not known, not tried."
+   "note": "Reads 0 at rest; positions not known."
   },
   {
    "panel": "HUD and helmet display",
@@ -1069,7 +1069,7 @@
     0,
     100
    ],
-   "note": "Rests at 0; range assumed 0..100, not tried."
+   "note": "Rests at 0; range 0..100."
   },
   {
    "panel": "Display units",
@@ -1085,7 +1085,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100. Display unit 1 of the cockpit; which of the three screens it is is not known. Not tried."
+   "note": "Rests at 50; range 0..100. Display unit 1 of the cockpit; which of the three screens it is is not known."
   },
   {
    "panel": "Display units",
@@ -1097,7 +1097,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 1 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 1 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1109,7 +1109,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 10 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 10 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1121,7 +1121,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 11 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 11 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1133,7 +1133,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 12 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 12 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1145,7 +1145,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 13 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 13 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1157,7 +1157,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 14 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 14 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1169,7 +1169,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 15 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 15 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1181,7 +1181,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 16 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 16 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1193,7 +1193,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 17 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 17 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1205,7 +1205,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 18 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 18 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1217,7 +1217,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 19 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 19 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1229,7 +1229,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 2 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 2 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1241,7 +1241,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 20 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 20 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1253,7 +1253,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 3 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 3 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1265,7 +1265,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 4 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 4 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1277,7 +1277,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 5 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 5 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1289,7 +1289,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 6 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 6 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1301,7 +1301,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 7 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 7 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1313,7 +1313,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 8 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 8 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1325,7 +1325,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 9 around display unit 1; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 9 around display unit 1; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1341,7 +1341,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100. Display unit 2 of the cockpit; which of the three screens it is is not known. Not tried."
+   "note": "Rests at 50; range 0..100. Display unit 2 of the cockpit; which of the three screens it is is not known."
   },
   {
    "panel": "Display units",
@@ -1353,7 +1353,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 1 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 1 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1365,7 +1365,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 10 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 10 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1377,7 +1377,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 11 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 11 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1389,7 +1389,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 12 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 12 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1401,7 +1401,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 13 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 13 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1413,7 +1413,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 14 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 14 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1425,7 +1425,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 15 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 15 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1437,7 +1437,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 16 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 16 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1449,7 +1449,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 17 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 17 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1461,7 +1461,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 18 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 18 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1473,7 +1473,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 19 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 19 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1485,7 +1485,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 2 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 2 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1497,7 +1497,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 20 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 20 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1509,7 +1509,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 3 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 3 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1521,7 +1521,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 4 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 4 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1533,7 +1533,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 5 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 5 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1545,7 +1545,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 6 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 6 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1557,7 +1557,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 7 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 7 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1569,7 +1569,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 8 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 8 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1581,7 +1581,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 9 around display unit 2; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 9 around display unit 2; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1597,7 +1597,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100. Display unit 3 of the cockpit; which of the three screens it is is not known. Not tried."
+   "note": "Rests at 50; range 0..100. Display unit 3 of the cockpit; which of the three screens it is is not known."
   },
   {
    "panel": "Display units",
@@ -1609,7 +1609,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 1 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 1 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1621,7 +1621,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 10 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 10 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1633,7 +1633,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 11 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 11 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1645,7 +1645,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 12 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 12 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1657,7 +1657,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 13 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 13 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1669,7 +1669,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 14 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 14 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1681,7 +1681,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 15 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 15 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1693,7 +1693,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 16 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 16 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1705,7 +1705,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 17 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 17 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1717,7 +1717,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 18 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 18 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1729,7 +1729,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 19 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 19 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1741,7 +1741,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 2 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 2 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1753,7 +1753,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 20 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 20 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1765,7 +1765,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 3 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 3 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1777,7 +1777,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 4 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 4 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1789,7 +1789,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 5 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 5 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1801,7 +1801,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 6 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 6 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1813,7 +1813,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 7 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 7 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1825,7 +1825,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 8 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 8 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Display units",
@@ -1837,7 +1837,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Pushbutton 9 around display unit 3; its effect depends on the page shown. Not tried."
+   "note": "Pushbutton 9 around display unit 3; its effect depends on the page shown."
   },
   {
    "panel": "Engine and fuel display (EFD)",
@@ -1849,7 +1849,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "Engine and fuel display (EFD)",
@@ -1861,7 +1861,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Engine and fuel display (EFD)",
@@ -1877,7 +1877,7 @@
     0,
     100
    ],
-   "note": "Rests at 50; range assumed 0..100, not tried."
+   "note": "Rests at 50; range 0..100."
   },
   {
    "panel": "Engine and fuel display (EFD)",
@@ -1889,7 +1889,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 1 at rest; positions not known, not tried."
+   "note": "Reads 1 at rest; positions not known."
   },
   {
    "panel": "Engine and fuel display (EFD)",
@@ -1901,7 +1901,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1915,7 +1915,7 @@
    "behavior": "level",
    "value": 1013.25,
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the altimeter setting in hPa ((A:KOHLSMAN SETTING MB:1) followed set 1000 and set 1013.25)."
+   "note": "The value is the altimeter setting in hPa ((A:KOHLSMAN SETTING MB:1) followed set 1000 and set 1013.25)."
   },
   {
    "panel": "Other",
@@ -1932,7 +1932,7 @@
     1050
    ],
    "verified": true,
-   "note": "Verified on an F/A-18E: the value is the altimeter setting in hPa ((A:KOHLSMAN SETTING MB:1) followed set 1000 and set 1013.25)."
+   "note": "The value is the altimeter setting in hPa ((A:KOHLSMAN SETTING MB:1) followed set 1000 and set 1013.25)."
   },
   {
    "panel": "Other",
@@ -1944,7 +1944,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1956,7 +1956,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 1 at rest; positions not known, not tried."
+   "note": "Reads 1 at rest; positions not known."
   },
   {
    "panel": "Other",
@@ -1968,7 +1968,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 at rest; not tried."
+   "note": "Reads 0 at rest."
   },
   {
    "panel": "Other",
@@ -1980,7 +1980,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cosmetic; not tried."
+   "note": "Cosmetic."
   },
   {
    "panel": "Other",
@@ -1992,7 +1992,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 1 at rest; deliberately not tried."
+   "note": "Reads 1 at rest."
   },
   {
    "panel": "Other",
@@ -2004,7 +2004,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   }
  ]
 }

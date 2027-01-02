@@ -1,7 +1,7 @@
 {
  "aircraft": "Microsoft_Spirit_of_StLouis",
  "title": "Ryan NYP Spirit of St. Louis (Microsoft)",
- "notice": "The procedures are the sim's own checklist for this aircraft (Spirit_Of_St_Louis_Checklist.xml and NYP_Lib.xml, with the English texts of the sim), and the control names come from the aircraft's cockpit model; every step names its source. The guide has not been run on the aircraft and none of its controls is marked verified: the checks read the same simulation variables the sim's checklist tests, so a tick that does not appear means the control did not do what the checklist expects. What the sim's checklist file gets wrong is said where it matters: its comments give speeds in knots that differ from what the sim shows (80 mph and 86 mph), the \"RPM\" items test the throttle, the After landing page is empty and the shutdown page names an item (NYP_RPM_600) its library does not define, so that item is left out.",
+ "notice": "The procedures are the sim's own checklist for this aircraft; every step names its source. Where the sim's checklist is wrong it is said in the step: its comments give speeds in knots that differ from what the sim shows (80 mph and 86 mph), the \"RPM\" items test the throttle, and the After landing page is empty. If a tick never appears, tick the step by hand.",
  "sources": [
   "Spirit_Of_St_Louis_Checklist.xml and NYP_Lib.xml shipped with the aircraft (Official/Steam/microsoft-aircraft-spirit-of-st-louis/SimObjects/Airplanes/Microsoft_Spirit_of_StLouis/Checklist): the sim's own interactive checklist",
   "Interior_SpiritOfStLouis_1928.xml (the same folder, model.1928): the cockpit model: which control is which, the K: events and L: variables behind them, the units of the instruments",

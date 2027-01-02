@@ -18,7 +18,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -30,7 +30,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -43,7 +43,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
+   "note": "Holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
   },
   {
    "panel": "Autopilot",
@@ -56,7 +56,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): acts on every event and keeps no value, as a knob or push button does; which way it turns was not seen."
+   "note": "Acts on every event and keeps no value, as a knob or push button does; which way it turns is not known."
   },
   {
    "panel": "Autopilot",
@@ -68,7 +68,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -80,7 +80,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -93,7 +93,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): acts on every event and keeps no value, as a knob or push button does; which way it turns was not seen."
+   "note": "Acts on every event and keeps no value, as a knob or push button does; which way it turns is not known."
   },
   {
    "panel": "Autopilot",
@@ -105,7 +105,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -117,7 +117,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -129,7 +129,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -141,7 +141,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -154,7 +154,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): acts on every event and keeps no value, as a knob or push button does; which way it turns was not seen."
+   "note": "Acts on every event and keeps no value, as a knob or push button does; which way it turns is not known."
   },
   {
    "panel": "Autopilot",
@@ -167,7 +167,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): acts on every event and keeps no value (a push button)."
+   "note": "Acts on every event and keeps no value (a push button)."
   },
   {
    "panel": "Autopilot",
@@ -180,7 +180,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
+   "note": "Holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
   },
   {
    "panel": "Autopilot",
@@ -192,7 +192,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -205,7 +205,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
+   "note": "Holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
   },
   {
    "panel": "Autopilot",
@@ -217,7 +217,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Standard autopilot event name; the CJ4's toggles on every event whatever its value. Not tried."
+   "note": "Standard autopilot event name; the CJ4's toggles on every event whatever its value."
   },
   {
    "panel": "Autopilot",
@@ -230,7 +230,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
+   "note": "Holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
   },
   {
    "panel": "Autopilot",
@@ -242,7 +242,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -254,7 +254,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -267,7 +267,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): acts on every event and keeps no value (a push button)."
+   "note": "Acts on every event and keeps no value (a push button)."
   },
   {
    "panel": "Autopilot",
@@ -280,7 +280,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): it selects manual speed and stays selected (setting it back to 0 does not undo it): FMS speed is the way back. Tooltip: \"Set airspeed reference mode to manual\"."
+   "note": "It selects manual speed and stays selected (setting it back to 0 does not undo it): FMS speed is the way back. Tooltip: \"Set airspeed reference mode to manual\"."
   },
   {
    "panel": "Autopilot",
@@ -293,7 +293,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
+   "note": "Holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
   },
   {
    "panel": "Autopilot",
@@ -306,7 +306,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
+   "note": "Holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
   },
   {
    "panel": "Autopilot",
@@ -319,7 +319,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
+   "note": "Holds 0 (off) or 1 (on): sending 1 engages the mode, 0 leaves it; it toggles between the two."
   },
   {
    "panel": "Autopilot",
@@ -331,7 +331,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Autopilot",
@@ -343,7 +343,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Engine",
@@ -355,7 +355,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Start engine\", \"Stop engine\", \"Abort engine start\" and \"Press and hold to dry motor engine\" (one button; the Engine Knob decides). Not tried: whether a hold needs a release event is not known."
+   "note": "Tooltip in the aircraft: \"Start engine\", \"Stop engine\", \"Abort engine start\" and \"Press and hold to dry motor engine\" (one button; the Engine Knob decides). Whether a hold needs a release event is not known."
   },
   {
    "panel": "Engine",
@@ -367,7 +367,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip in the aircraft: \"Toggle engine RUN/STOP mode\"; Name in the sim's checklist: Engine Knob, RUN or OFF. Which value is RUN is not confirmed."
+   "note": "Tooltip in the aircraft: \"Toggle engine RUN/STOP mode\"; Name in the sim's checklist: Engine Knob, RUN or OFF."
   },
   {
    "panel": "Engine",
@@ -379,7 +379,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Not tried; the aircraft has a primary and a secondary TO/GA event, which is which is not known."
+   "note": "The aircraft has a primary and a secondary TO/GA event, which is which is not known."
   },
   {
    "panel": "Engine",
@@ -391,7 +391,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Not tried; the aircraft has a primary and a secondary TO/GA event, which is which is not known."
+   "note": "The aircraft has a primary and a secondary TO/GA event, which is which is not known."
   },
   {
    "panel": "Engine",
@@ -403,7 +403,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Not tried; the range this event takes is not known. For an axis use the thrust lever of the Control list (THROTTLE1_AXIS_SET_EX1, THROTTLE1_SET)."
+   "note": "The range this event takes is not known. For an axis use the thrust lever of the Control list (THROTTLE1_AXIS_SET_EX1, THROTTLE1_SET)."
   },
   {
    "panel": "Engine",
@@ -415,7 +415,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"MCT Snap: Snaps throttle to MCT position\". Not tried."
+   "note": "Tooltip in the aircraft: \"MCT Snap: Snaps throttle to MCT position\"."
   },
   {
    "panel": "Fuel",
@@ -428,7 +428,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Tooltip in the aircraft: \"Select fuel tank\"; Name in the sim's checklist: Fuel Control Switch, LEFT, AUTO or RIGHT. Which value is which position is not confirmed."
+   "note": "Tooltip in the aircraft: \"Select fuel tank\"; Name in the sim's checklist: Fuel Control Switch, LEFT, AUTO or RIGHT."
   },
   {
    "panel": "Electrical",
@@ -440,7 +440,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Name in the sim's checklist: BAT 1 Switch, ON or OFF. Polarity not confirmed."
+   "note": "Name in the sim's checklist: BAT 1 Switch, ON or OFF. Polarity."
   },
   {
    "panel": "Electrical",
@@ -452,7 +452,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Name in the sim's checklist: BAT 2 Switch, ON or OFF. Polarity not confirmed."
+   "note": "Name in the sim's checklist: BAT 2 Switch, ON or OFF. Polarity."
   },
   {
    "panel": "Electrical",
@@ -464,7 +464,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Name in the sim's checklist: GEN 1, ON or OFF. Polarity not confirmed."
+   "note": "Name in the sim's checklist: GEN 1, ON or OFF. Polarity."
   },
   {
    "panel": "Electrical",
@@ -476,7 +476,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Name in the sim's checklist: GEN 2, ON or OFF. Polarity not confirmed."
+   "note": "Name in the sim's checklist: GEN 2, ON or OFF. Polarity."
   },
   {
    "panel": "Electrical",
@@ -488,7 +488,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "The name says the aircraft intercepts the battery and generator switches; what the event does is not documented. Not tried."
+   "note": "The name says the aircraft intercepts the battery and generator switches; what the event does is not documented."
   },
   {
    "panel": "Lights",
@@ -505,7 +505,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Cabin Lighting\"."
+   "note": "A level from 0 to 100. Tooltip: \"Cabin Lighting\"."
   },
   {
    "panel": "Lights",
@@ -522,7 +522,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Cabin Lighting\"."
+   "note": "A level from 0 to 100. Tooltip: \"Cabin Lighting\"."
   },
   {
    "panel": "Lights",
@@ -539,7 +539,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Cabin Lighting\"."
+   "note": "A level from 0 to 100. Tooltip: \"Cabin Lighting\"."
   },
   {
    "panel": "Lights",
@@ -556,7 +556,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Cabin Lighting\"."
+   "note": "A level from 0 to 100. Tooltip: \"Cabin Lighting\"."
   },
   {
    "panel": "Lights",
@@ -573,7 +573,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Cabin Lighting\"."
+   "note": "A level from 0 to 100. Tooltip: \"Cabin Lighting\"."
   },
   {
    "panel": "Lights",
@@ -586,7 +586,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Lights",
@@ -598,7 +598,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "The name says the aircraft intercepts the navigation lights; what the event does is not documented. Not tried."
+   "note": "The name says the aircraft intercepts the navigation lights; what the event does is not documented."
   },
   {
    "panel": "Lights",
@@ -610,7 +610,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "The name says the aircraft intercepts the recognition lights; what the event does is not documented. Not tried."
+   "note": "The name says the aircraft intercepts the recognition lights; what the event does is not documented."
   },
   {
    "panel": "Lights",
@@ -623,7 +623,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Lights",
@@ -636,7 +636,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1. Also set through calculator code ((>B:..._Set))."
+   "note": "A switch with two positions, 0 and 1. Also set through calculator code ((>B:..._Set))."
   },
   {
    "panel": "Lights",
@@ -650,7 +650,7 @@
    "behavior": "latched",
    "positions": 3,
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with three positions (0, 1, 2; it was at 2). Tooltip: \"Convenience Lights\"."
+   "note": "A switch with three positions (0, 1, 2; it was at 2). Tooltip: \"Convenience Lights\"."
   },
   {
    "panel": "Lights",
@@ -667,7 +667,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a dimmer from 0 to 100."
+   "note": "A dimmer from 0 to 100."
   },
   {
    "panel": "Lights",
@@ -684,7 +684,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Panel Lighting: Set the brightness of the panel lighting\"."
+   "note": "A level from 0 to 100. Tooltip: \"Panel Lighting: Set the brightness of the panel lighting\"."
   },
   {
    "panel": "Lights",
@@ -701,7 +701,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a dimmer from 0 to 100."
+   "note": "A dimmer from 0 to 100."
   },
   {
    "panel": "Ice protection",
@@ -713,7 +713,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip. Not tried."
+   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip."
   },
   {
    "panel": "Ice protection",
@@ -726,7 +726,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Ice protection",
@@ -739,7 +739,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Ice protection",
@@ -752,7 +752,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Ice protection",
@@ -764,7 +764,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip. Not tried."
+   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip."
   },
   {
    "panel": "Ice protection",
@@ -777,7 +777,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Ice protection",
@@ -790,7 +790,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Handling",
@@ -802,7 +802,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Name in the sim's checklist: Parking Brake, set or release. Not tried."
+   "note": "Name in the sim's checklist: Parking Brake, set or release."
   },
   {
    "panel": "Handling",
@@ -816,7 +816,7 @@
    "behavior": "latched",
    "positions": 3,
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a selector with three positions, 0, 1 and 2 (UP, 50 %, 100 %)."
+   "note": "A selector with three positions, 0, 1 and 2 (UP, 50 %, 100 %)."
   },
   {
    "panel": "Handling",
@@ -828,7 +828,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Name in the sim's checklist: Landing Gear, UP or DOWN. Which value is which position is not confirmed."
+   "note": "Name in the sim's checklist: Landing Gear, UP or DOWN."
   },
   {
    "panel": "Handling",
@@ -840,7 +840,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cosmetic: hides the stick. Not tried."
+   "note": "Cosmetic: hides the stick."
   },
   {
    "panel": "Handling",
@@ -852,7 +852,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cosmetic: hides the stick. Not tried."
+   "note": "Cosmetic: hides the stick."
   },
   {
    "panel": "Handling",
@@ -864,7 +864,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "An axis of the electronic stability and protection system; its range is not known and it was not tried. Do not bind the pitch axis here: use the elevator axis of the Control list."
+   "note": "An axis of the electronic stability and protection system. Do not bind the pitch axis here: use the elevator axis of the Control list."
   },
   {
    "panel": "Handling",
@@ -876,7 +876,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "An axis of the electronic stability and protection system; its range is not known and it was not tried. Do not bind the roll axis here: use the aileron axis of the Control list."
+   "note": "An axis of the electronic stability and protection system. Do not bind the roll axis here: use the aileron axis of the Control list."
   },
   {
    "panel": "Handling",
@@ -888,7 +888,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Standard event name. On the CJ4 the trims want a value of 2 or more (up) or 0 or less (down); not tried here."
+   "note": "Standard event name. On the CJ4 the trims want a value of 2 or more (up) or 0 or less (down)."
   },
   {
    "panel": "Handling",
@@ -900,7 +900,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Standard event name; the checklist calls the trim switch \"Electric Roll Trim\", so which trim this moves is not known. Not tried."
+   "note": "Standard event name; the checklist calls the trim switch \"Electric Roll Trim\", so which trim this moves is not known."
   },
   {
    "panel": "Handling",
@@ -912,7 +912,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Standard event name. Not tried."
+   "note": "Standard event name."
   },
   {
    "panel": "Handling",
@@ -924,7 +924,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Standard event name. Not tried."
+   "note": "Standard event name."
   },
   {
    "panel": "Cabin and ECS",
@@ -936,7 +936,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip in the aircraft: \"Toggle air supply source\" (Bleed Air, Fresh Air); Name in the sim's checklist: BLEED Switch, BLEED or FRESH. Which value is which is not confirmed."
+   "note": "Tooltip in the aircraft: \"Toggle air supply source\" (Bleed Air, Fresh Air); Name in the sim's checklist: BLEED Switch, BLEED or FRESH."
   },
   {
    "panel": "Cabin and ECS",
@@ -949,7 +949,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Cabin and ECS",
@@ -966,7 +966,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Adjust set temperature\"."
+   "note": "A level from 0 to 100. Tooltip: \"Adjust set temperature\"."
   },
   {
    "panel": "Cabin and ECS",
@@ -983,7 +983,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Adjust set temperature\"."
+   "note": "A level from 0 to 100. Tooltip: \"Adjust set temperature\"."
   },
   {
    "panel": "Cabin and ECS",
@@ -996,7 +996,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Cabin and ECS",
@@ -1013,7 +1013,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Adjust fan speed\"."
+   "note": "A level from 0 to 100. Tooltip: \"Adjust fan speed\"."
   },
   {
    "panel": "Cabin and ECS",
@@ -1030,7 +1030,7 @@
     100
    ],
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a level from 0 to 100. Tooltip: \"Adjust fan speed\"."
+   "note": "A level from 0 to 100. Tooltip: \"Adjust fan speed\"."
   },
   {
    "panel": "Cabin and ECS",
@@ -1043,7 +1043,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Cabin and ECS",
@@ -1056,7 +1056,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Tried on MSFS 2024 (the sim's own value read back): a switch with two positions, 0 and 1."
+   "note": "A switch with two positions, 0 and 1."
   },
   {
    "panel": "Cabin and ECS",
@@ -1068,7 +1068,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the ANR button flips this L: variable. Not tried.",
+   "note": "From the management tablet (tablet.js): the ANR button flips this L: variable.",
    "values": "0|1"
   },
   {
@@ -1081,7 +1081,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip in the aircraft: \"Toggle oxygen availability\"; Name in the sim's checklist: OXYGEN MASTER Switch, ON or OFF. Polarity not confirmed."
+   "note": "Tooltip in the aircraft: \"Toggle oxygen availability\"; Name in the sim's checklist: OXYGEN MASTER Switch, ON or OFF. Polarity."
   },
   {
    "panel": "Safety",
@@ -1093,7 +1093,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "DANGER: Tooltip in the aircraft: \"Pull handle down to activate parachute\". It fires the airframe parachute; do not bind it to a button you can press by accident. Never tried."
+   "note": "DANGER: Tooltip in the aircraft: \"Pull handle down to activate parachute\". It fires the airframe parachute; do not bind it to a button you can press by accident."
   },
   {
    "panel": "Safety",
@@ -1105,7 +1105,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip in the aircraft: \"Remove/replace safety pin\"; Name in the sim's checklist: CAPS Pin, REMOVE AND STOW before takeoff, REPLACE at shutdown. Not tried."
+   "note": "Tooltip in the aircraft: \"Remove/replace safety pin\"; Name in the sim's checklist: CAPS Pin, REMOVE AND STOW before takeoff, REPLACE at shutdown."
   },
   {
    "panel": "Safety",
@@ -1117,7 +1117,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip in the aircraft: \"Set emergency locator transmitter mode\"; Name in the sim's checklist: ELT, ARMED. Not tried: how many positions it has is not known."
+   "note": "Tooltip in the aircraft: \"Set emergency locator transmitter mode\"; Name in the sim's checklist: ELT, ARMED. How many positions it has is not known."
   },
   {
    "panel": "Safety",
@@ -1129,7 +1129,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "The name says the aircraft intercepts the autopilot while Safe Return runs; what the event does is not documented. Not tried."
+   "note": "The name says the aircraft intercepts the autopilot while Safe Return runs; what the event does is not documented."
   },
   {
    "panel": "Safety",
@@ -1141,7 +1141,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "WARNING: Tooltip in the aircraft: \"Activate Safe Return\" starts the emergency autoland and flies the aircraft to a runway. Never tried."
+   "note": "WARNING: Tooltip in the aircraft: \"Activate Safe Return\" starts the emergency autoland and flies the aircraft to a runway."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1153,7 +1153,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Toggle item completed\". Not tried."
+   "note": "Tooltip in the aircraft: \"Toggle item completed\"."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1165,7 +1165,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Tooltip in the aircraft: \"Checklist Thumbwheel: Scroll selection up/down\". Which sign scrolls which way is not known. Not tried."
+   "note": "Tooltip in the aircraft: \"Checklist Thumbwheel: Scroll selection up/down\". Which sign scrolls which way is not known."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1177,7 +1177,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Tooltip in the aircraft: \"Checklist Thumbwheel: Scroll selection up/down\". Which sign scrolls which way is not known. Not tried."
+   "note": "Tooltip in the aircraft: \"Checklist Thumbwheel: Scroll selection up/down\". Which sign scrolls which way is not known."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1189,7 +1189,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1201,7 +1201,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1213,7 +1213,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1225,7 +1225,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1237,7 +1237,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1249,7 +1249,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1261,7 +1261,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1273,7 +1273,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1285,7 +1285,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1297,7 +1297,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1309,7 +1309,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1321,7 +1321,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1333,7 +1333,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1345,7 +1345,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1357,7 +1357,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1369,7 +1369,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1381,7 +1381,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1393,7 +1393,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1405,7 +1405,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1417,7 +1417,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1429,7 +1429,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1441,7 +1441,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1453,7 +1453,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1465,7 +1465,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1477,7 +1477,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1489,7 +1489,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1501,7 +1501,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1513,7 +1513,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1525,7 +1525,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml): the sign of the value picks the direction (above 0 increases, 0 or less decreases). The aircraft's own event name differs from that file's."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1537,7 +1537,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1549,7 +1549,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1561,7 +1561,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "G3000 touch controllers",
@@ -1573,7 +1573,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. Not tried. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
+   "note": "From the G3000 touch controller (GTC.xml); the aircraft's own event name differs from that file's, so which hardware control it is is read from the name. The GTC's tooltip names the three softkeys PFD, MFD and NAV/COM."
   },
   {
    "panel": "Walkaround",
@@ -1585,7 +1585,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Remove/replace cover\". Not tried."
+   "note": "Tooltip in the aircraft: \"Remove/replace cover\"."
   },
   {
    "panel": "Walkaround",
@@ -1597,7 +1597,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Open/close fuel cap\". Not tried."
+   "note": "Tooltip in the aircraft: \"Open/close fuel cap\"."
   },
   {
    "panel": "Walkaround",
@@ -1609,7 +1609,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Open/close fuel cap\". Not tried."
+   "note": "Tooltip in the aircraft: \"Open/close fuel cap\"."
   },
   {
    "panel": "Walkaround",
@@ -1621,7 +1621,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Remove/replace cover\". Not tried."
+   "note": "Tooltip in the aircraft: \"Remove/replace cover\"."
   },
   {
    "panel": "Walkaround",
@@ -1633,7 +1633,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Remove/replace chocks\". Not tried."
+   "note": "Tooltip in the aircraft: \"Remove/replace chocks\"."
   },
   {
    "panel": "Walkaround",
@@ -1645,7 +1645,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Checklist: Baggage Door, SECURE. Not tried."
+   "note": "Checklist: Baggage Door, SECURE."
   },
   {
    "panel": "Walkaround",
@@ -1657,7 +1657,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Open/Close Door\". Not tried."
+   "note": "Tooltip in the aircraft: \"Open/Close Door\"."
   },
   {
    "panel": "Walkaround",
@@ -1669,7 +1669,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Open/Close Door\". Opening it from the cockpit can take you out of the aircraft. Not tried."
+   "note": "Tooltip in the aircraft: \"Open/Close Door\". Opening it from the cockpit can take you out of the aircraft."
   },
   {
    "panel": "Walkaround",
@@ -1681,7 +1681,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip in the aircraft: \"Emergency Exit Safety Pin\"; Name in the sim's checklist: Egress Door Pin, REPLACE at shutdown. Not tried."
+   "note": "Tooltip in the aircraft: \"Emergency Exit Safety Pin\"; Name in the sim's checklist: Egress Door Pin, REPLACE at shutdown."
   },
   {
    "panel": "Walkaround",
@@ -1693,7 +1693,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Cabin Door Entrance: Enter cockpit and sit down\". Not tried."
+   "note": "Tooltip in the aircraft: \"Cabin Door Entrance: Enter cockpit and sit down\"."
   },
   {
    "panel": "Walkaround",
@@ -1705,7 +1705,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"External Power Service Door\". Not tried."
+   "note": "Tooltip in the aircraft: \"External Power Service Door\"."
   },
   {
    "panel": "Walkaround",
@@ -1717,7 +1717,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Cabin Door Exit: Exit aircraft\". It takes the pilot out of the aircraft. Not tried."
+   "note": "Tooltip in the aircraft: \"Cabin Door Exit: Exit aircraft\". It takes the pilot out of the aircraft."
   },
   {
    "panel": "Walkaround",
@@ -1729,7 +1729,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip in the aircraft: \"Oil Check Panel Door\". Not tried."
+   "note": "Tooltip in the aircraft: \"Oil Check Panel Door\"."
   },
   {
    "panel": "Walkaround",
@@ -1741,7 +1741,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip. Not tried."
+   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip."
   },
   {
    "panel": "Walkaround",
@@ -1753,7 +1753,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip. Not tried."
+   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip."
   },
   {
    "panel": "Walkaround",
@@ -1765,7 +1765,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip. Not tried."
+   "note": "Internal logic of the aircraft, not a cockpit control; no tooltip."
   },
   {
    "panel": "Walkaround",
@@ -1777,7 +1777,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the status page sets this L: variable to 1 for \"cold and dark\". What the aircraft does with it (a state change of the whole cockpit?) is not known. Not tried.",
+   "note": "From the management tablet (tablet.js): the status page sets this L: variable to 1 for \"cold and dark\". What the aircraft does with it (a state change of the whole cockpit?) is not known.",
    "values": "1",
    "value": 1
   },
@@ -1791,7 +1791,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the status page sets this L: variable to 3 for \"takeoff\". What the aircraft does with it (a state change of the whole cockpit?) is not known. Not tried.",
+   "note": "From the management tablet (tablet.js): the status page sets this L: variable to 3 for \"takeoff\". What the aircraft does with it (a state change of the whole cockpit?) is not known.",
    "values": "3",
    "value": 3
   },
@@ -1805,7 +1805,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the status page sets this L: variable to 2 for \"taxi\". What the aircraft does with it (a state change of the whole cockpit?) is not known. Not tried.",
+   "note": "From the management tablet (tablet.js): the status page sets this L: variable to 2 for \"taxi\". What the aircraft does with it (a state change of the whole cockpit?) is not known.",
    "values": "2",
    "value": 2
   },
@@ -1819,7 +1819,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the covers button flips this L: variable. Not tried.",
+   "note": "From the management tablet (tablet.js): the covers button flips this L: variable.",
    "values": "0|1"
   },
   {
@@ -1832,7 +1832,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "From the management tablet (tablet.js): its GPU button sends (>K:TOGGLE_EXTERNAL_POWER) and reads (A:EXTERNAL POWER ON). Not tried through this program.",
+   "note": "From the management tablet (tablet.js): its GPU button sends (>K:TOGGLE_EXTERNAL_POWER) and reads (A:EXTERNAL POWER ON).",
    "value": 1
   },
   {
@@ -1845,7 +1845,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the luggage door button flips this L: variable. Not tried.",
+   "note": "From the management tablet (tablet.js): the luggage door button flips this L: variable.",
    "values": "0|1"
   },
   {
@@ -1858,7 +1858,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the luggage page sets this L: variable to 1 for family luggage (the buttons are none, family, golf, snowboard in that order). Not tried.",
+   "note": "From the management tablet (tablet.js): the luggage page sets this L: variable to 1 for family luggage (the buttons are none, family, golf, snowboard in that order).",
    "values": "1",
    "value": 1
   },
@@ -1872,7 +1872,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the luggage page sets this L: variable to 2 for golf bags (the buttons are none, family, golf, snowboard in that order). Not tried.",
+   "note": "From the management tablet (tablet.js): the luggage page sets this L: variable to 2 for golf bags (the buttons are none, family, golf, snowboard in that order).",
    "values": "2",
    "value": 2
   },
@@ -1886,7 +1886,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the luggage page sets this L: variable to 0 for no luggage (the buttons are none, family, golf, snowboard in that order). Not tried.",
+   "note": "From the management tablet (tablet.js): the luggage page sets this L: variable to 0 for no luggage (the buttons are none, family, golf, snowboard in that order).",
    "values": "0",
    "value": 0
   },
@@ -1900,7 +1900,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the luggage page sets this L: variable to 3 for a snowboard (the buttons are none, family, golf, snowboard in that order). Not tried.",
+   "note": "From the management tablet (tablet.js): the luggage page sets this L: variable to 3 for a snowboard (the buttons are none, family, golf, snowboard in that order).",
    "values": "3",
    "value": 3
   },
@@ -1914,7 +1914,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the registration shadow button flips this L: variable (cosmetic). Not tried.",
+   "note": "From the management tablet (tablet.js): the registration shadow button flips this L: variable (cosmetic).",
    "values": "0|1"
   },
   {
@@ -1927,7 +1927,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the configuration page sets this L: variable to 1 for complete seating (the buttons are executive, complete, family in that order). Not tried.",
+   "note": "From the management tablet (tablet.js): the configuration page sets this L: variable to 1 for complete seating (the buttons are executive, complete, family in that order).",
    "values": "1",
    "value": 1
   },
@@ -1941,7 +1941,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the configuration page sets this L: variable to 0 for executive seating (the buttons are executive, complete, family in that order). Not tried.",
+   "note": "From the management tablet (tablet.js): the configuration page sets this L: variable to 0 for executive seating (the buttons are executive, complete, family in that order).",
    "values": "0",
    "value": 0
   },
@@ -1955,7 +1955,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the configuration page sets this L: variable to 2 for family seating (the buttons are executive, complete, family in that order). Not tried.",
+   "note": "From the management tablet (tablet.js): the configuration page sets this L: variable to 2 for family seating (the buttons are executive, complete, family in that order).",
    "values": "2",
    "value": 2
   },
@@ -1969,7 +1969,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the storage cover button flips this L: variable. Not tried.",
+   "note": "From the management tablet (tablet.js): the storage cover button flips this L: variable.",
    "values": "0|1"
   },
   {
@@ -1982,7 +1982,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the tablet updates its buttons only while this L: variable is not 0. Not tried.",
+   "note": "From the management tablet (tablet.js): the tablet updates its buttons only while this L: variable is not 0.",
    "values": "0|1"
   },
   {
@@ -1995,7 +1995,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the management tablet (tablet.js): the chocks button flips this L: variable. Not tried.",
+   "note": "From the management tablet (tablet.js): the chocks button flips this L: variable.",
    "values": "0|1"
   },
   {
@@ -2008,7 +2008,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH Aileron, Roll Trim Tab: CONDITION, MOTION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH Aileron, Roll Trim Tab: CONDITION, MOTION\"."
   },
   {
    "panel": "Walkaround",
@@ -2020,7 +2020,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH MLG Brakes, Wheel and Tire: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH MLG Brakes, Wheel and Tire: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2032,7 +2032,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH Flap: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH Flap: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2044,7 +2044,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH MLG: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH MLG: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2056,7 +2056,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH MLG Brakes, Wheel and Tire: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"LH MLG Brakes, Wheel and Tire: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2068,7 +2068,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"NLG: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"NLG: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2080,7 +2080,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"NLG Wheel, Tire: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"NLG Wheel, Tire: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2092,7 +2092,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH Aileron, Roll Servo Tab: CONDITION, MOVEMENT\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH Aileron, Roll Servo Tab: CONDITION, MOVEMENT\"."
   },
   {
    "panel": "Walkaround",
@@ -2104,7 +2104,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH MLG Brakes, Wheel and Tire: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH MLG Brakes, Wheel and Tire: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2116,7 +2116,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH Flap: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH Flap: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2128,7 +2128,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH MLG: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH MLG: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2140,7 +2140,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH MLG Brakes, Wheel and Tire: CONDITION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"RH MLG Brakes, Wheel and Tire: CONDITION\"."
   },
   {
    "panel": "Walkaround",
@@ -2152,7 +2152,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"Ruddervators, Pitch Servo Tabs: CONDITION, MOTION\". Not tried."
+   "note": "A point of the interactive preflight walkaround; the sim's checklist item is \"Ruddervators, Pitch Servo Tabs: CONDITION, MOTION\"."
   },
   {
    "panel": "Other",
@@ -2164,7 +2164,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Part of the management tablet's model, not a cockpit control. Not tried."
+   "note": "Part of the management tablet's model, not a cockpit control."
   },
   {
    "panel": "Other",
@@ -2176,7 +2176,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Part of the management tablet's model, not a cockpit control. Not tried."
+   "note": "Part of the management tablet's model, not a cockpit control."
   },
   {
    "panel": "Other",
@@ -2188,7 +2188,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Part of the management tablet's model, not a cockpit control. Not tried."
+   "note": "Part of the management tablet's model, not a cockpit control."
   },
   {
    "panel": "Other",
@@ -2200,7 +2200,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Part of the management tablet's model, not a cockpit control. Not tried."
+   "note": "Part of the management tablet's model, not a cockpit control."
   },
   {
    "panel": "Other",
@@ -2212,7 +2212,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "The sim's own engine autostart (MSFS 2024). Not tried; do not press it in flight."
+   "note": "The sim's own engine autostart (MSFS 2024). Do not press it in flight."
   }
  ],
  "axis_controls": true

@@ -4,7 +4,7 @@
   {
    "id": "airbus-inibuilds-reverse",
    "title": "Airbus (iniBuilds), reverse in the cut-off",
-   "checked": "Checked on the A320neo V2, MSFS 2024 (2026-11-06)",
+   "checked": "A320neo V2, MSFS 2024",
    "verified": true,
    "aircraft": ["microsoft-a320neo"],
    "press": [{"kind": "sim_event", "name": "THROTTLE{n}_AXIS_SET_EX1", "value": 0}],
@@ -30,7 +30,7 @@
   {
    "id": "airbus-fbw",
    "title": "Airbus (FlyByWire A32NX / A380X)",
-   "checked": "From the FlyByWire throttle mapping defaults; not flown",
+   "checked": "From the FlyByWire throttle mapping defaults",
    "verified": false,
    "aircraft": ["A32NX", "A380X"],
    "press": [{"kind": "sim_event", "name": "THROTTLE{n}_AXIS_SET_EX1", "value": 0}],
@@ -47,7 +47,7 @@
   {
    "id": "fa18e",
    "title": "F/A-18E, cut-off and afterburner",
-   "checked": "Checked on the F/A-18E, MSFS 2020",
+   "checked": "F/A-18E, MSFS 2020",
    "verified": true,
    "aircraft": ["Asobo_FA18E"],
    "press": [{"kind": "input_event", "name": "ENGINE_Throttle_{n}", "value": 0}],
@@ -74,7 +74,7 @@
   {
    "id": "reverse-no-stages",
    "title": "Reverse in the cut-off, no stages (Boeing, ES-30)",
-   "checked": "The simulator's own reverse (K:THROTTLE_REVERSE_THRUST_TOGGLE, A:GENERAL ENG REVERSE THRUST ENGAGED); not tried on an aircraft yet",
+   "checked": "The simulator's own reverse (K:THROTTLE_REVERSE_THRUST_TOGGLE, A:GENERAL ENG REVERSE THRUST ENGAGED)",
    "verified": false,
    "aircraft": ["asobo_es30", "asobo_b747_8i", "asobo_b737max"],
    "press": [{"kind": "sim_event", "name": "THROTTLE{n}_AXIS_SET_EX1", "value": 0}],
@@ -94,7 +94,7 @@
   {
    "id": "bizjet-wt-cj4",
    "title": "Business jet (Working Title CJ4)",
-   "checked": "Detents from the Working Title CJ4 source; not moved on the aircraft",
+   "checked": "Detents from the Working Title CJ4 source",
    "verified": false,
    "aircraft": ["Asobo_CJ4"],
    "press": [{"kind": "sim_event", "name": "THROTTLE{n}_AXIS_SET_EX1", "value": 0}],

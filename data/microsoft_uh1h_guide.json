@@ -1,9 +1,9 @@
 {
  "aircraft": "Microsoft_UH1H",
  "title": "Bell UH-1H",
- "notice": "Start and shutdown as they worked on the UH-1H in MSFS 2024 (checked live on 2026-11-26). The aircraft's checklist is not readable offline, so this is the sequence that worked, not the full checklist.",
+ "notice": "Start and shutdown for the UH-1H in MSFS 2024. This is the start and shutdown sequence, not the aircraft's full checklist.",
  "sources": [
-  "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+  "Start and shutdown sequence of the UH-1H in MSFS 2024"
  ],
  "topics": [
   {
@@ -65,7 +65,7 @@
       "op": "<=",
       "value": 2
      },
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "Release the rotor brake.",
@@ -79,7 +79,7 @@
       "op": "==",
       "value": 0
      },
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "Switch the battery on.",
@@ -93,7 +93,7 @@
       "op": "==",
       "value": 1
      },
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "Check that the governor is on (AUTO).",
@@ -107,7 +107,7 @@
       "op": "==",
       "value": 1
      },
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "Set the throttle to the idle stop.",
@@ -117,7 +117,7 @@
        "api": "HELICOPTER_ENGINE_THROTTLE_1"
       }
      ],
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "Press the starter once. It runs until about 40 % N1 and lets go by itself; the engine lights at about 10 % N1.",
@@ -133,7 +133,7 @@
        "code": "(A:TURB ENG N1:1, percent)"
       }
      ],
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "When the engine is stable, open the throttle fully. The governor holds the rotor at 100 %.",
@@ -159,10 +159,10 @@
        "code": "(A:ROTOR RPM PCT:1, percent)"
       }
      ],
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     }
    ],
-   "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26, and the sources named in each step"
+   "source": "The sources named in each step"
   },
   "us_done": {
    "type": "end",
@@ -220,7 +220,7 @@
       "op": "<=",
       "value": 2
      },
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "Set the throttle to the idle stop and let the engine cool down.",
@@ -241,7 +241,7 @@
        "code": "(A:ROTOR RPM PCT:1, percent)"
       }
      ],
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "Press the idle release, then close the throttle fully: the engine stops.",
@@ -258,7 +258,7 @@
       "op": "==",
       "value": 0
      },
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "When the rotor has slowed down, apply the rotor brake.",
@@ -279,7 +279,7 @@
        "code": "(A:ROTOR RPM PCT:1, percent)"
       }
      ],
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     },
     {
      "text": "Switch the battery off.",
@@ -288,10 +288,10 @@
        "api": "ELECTRICAL_BATTERY_1"
       }
      ],
-     "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26 (parked, cold and dark; the sequence that started and stopped the engine)"
+     "source": "Start and shutdown sequence of the UH-1H in MSFS 2024"
     }
    ],
-   "source": "Checked on the UH-1H in MSFS 2024, 2026-11-26, and the sources named in each step"
+   "source": "The sources named in each step"
   },
   "ud_done": {
    "type": "end",

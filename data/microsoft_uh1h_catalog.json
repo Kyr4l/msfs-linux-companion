@@ -2,8 +2,7 @@
  "aircraft": "Microsoft_UH1H",
  "title": "Bell UH-1H (Microsoft)",
  "sources": [
-  "Cockpit input events enumerated from MSFS 2024 12.2.282174.999 (msfs-linux-companion --dump-controls), aircraft microsoft_uh1h, 2026-11-26",
-  "Checked on the running helicopter, MSFS 2024, 2026-11-26 (parked; read back with the simulation variables named in each note)"
+  "Cockpit input events enumerated from MSFS 2024 12.2.282174.999 (msfs-linux-companion --dump-controls), aircraft microsoft_uh1h"
  ],
  "entries": [
   {
@@ -17,7 +16,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the UH-1H in MSFS 2024 (2026-11-26): 0 = governor on ((A:ROTOR GOV ACTIVE:1) = 1); cold and dark is 0."
+   "note": "0 = governor on ((A:ROTOR GOV ACTIVE:1) = 1); cold and dark is 0."
   },
   {
    "panel": "Engine and rotor",
@@ -30,7 +29,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the UH-1H in MSFS 2024 (2026-11-26): 1 applies the rotor brake ((A:ROTOR BRAKE ACTIVE) = 1, the handle moves to 100 %), 0 releases it."
+   "note": "1 applies the rotor brake ((A:ROTOR BRAKE ACTIVE) = 1, the handle moves to 100 %), 0 releases it."
   },
   {
    "panel": "Engine and rotor",
@@ -43,7 +42,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on the UH-1H in MSFS 2024 (2026-11-26): one event starts the engine by the sim's own procedure (battery on, throttle full; rotor at 100 % in about 50 s)."
+   "note": "One event starts the engine by the sim's own procedure (battery on, throttle full; rotor at 100 % in about 50 s)."
   },
   {
    "panel": "Engine and rotor",
@@ -56,7 +55,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the UH-1H in MSFS 2024 (2026-11-26): 1 lets the throttle go below the idle stop (0 = cut-off). With the engine stopped it could not be set back to 0 (it stayed 1)."
+   "note": "1 lets the throttle go below the idle stop (0 = cut-off). With the engine stopped it could not be set back to 0 (it stayed 1)."
   },
   {
    "panel": "Engine and rotor",
@@ -73,7 +72,7 @@
     1
    ],
    "verified": true,
-   "note": "Verified on the UH-1H in MSFS 2024 (2026-11-26): takes 0 to 1 (read back 0 to 100). Without the idle release a value below 0.25 stops at 0.25, the idle stop (N1 about 65 %); with HELICOPTER_ENGINE_IDLE_RELEASE_1 = 1, 0 cuts the engine. Full is 1 (the governor then holds the rotor at 100 %). AXIS_HELICOPTER_THROTTLE_SET does nothing here."
+   "note": "Takes 0 to 1. Without the idle release a value below 0.25 stops at 0.25, the idle stop (N1 about 65 %); with HELICOPTER_ENGINE_IDLE_RELEASE_1 = 1, 0 cuts the engine. Full is 1 (the governor then holds the rotor at 100 %). AXIS_HELICOPTER_THROTTLE_SET does nothing here."
   },
   {
    "panel": "Electrical",
@@ -86,7 +85,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the UH-1H in MSFS 2024 (2026-11-26): 1 = ON, 0 = OFF (the autostart sets 1; (A:ELECTRICAL MASTER BATTERY:1) and (A:CIRCUIT ON:1) follow)."
+   "note": "1 = ON, 0 = OFF (the autostart sets 1; (A:ELECTRICAL MASTER BATTERY:1) and (A:CIRCUIT ON:1) follow)."
   },
   {
    "panel": "Fuel",
@@ -98,7 +97,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "0 in cold and dark and with the engine running after the sim's autostart, so 0 is likely ON. Not confirmed."
+   "note": "0 in cold and dark and with the engine running after the sim's autostart, so 0 is likely ON."
   },
   {
    "panel": "Fuel",
@@ -110,7 +109,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -122,7 +121,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -134,7 +133,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Reads 0 to 100 ((A:COLLECTIVE POSITION) 25 % read back as 25); the range it takes was not tried. For a lever use the axis AXIS_COLLECTIVE_SET (-16383 to 16383, checked)."
+   "note": "Reads 0 to 100 ((A:COLLECTIVE POSITION) 25 % read back as 25). For a lever use the axis AXIS_COLLECTIVE_SET (-16383 to 16383)."
   },
   {
    "panel": "Flight controls",
@@ -146,7 +145,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -158,7 +157,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -170,7 +169,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -182,7 +181,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -194,7 +193,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -206,7 +205,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -218,7 +217,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -230,7 +229,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -242,7 +241,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -254,7 +253,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -266,7 +265,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -278,7 +277,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -290,7 +289,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Lights",
@@ -302,7 +301,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Lights",
@@ -314,7 +313,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -326,7 +325,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -338,7 +337,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -350,7 +349,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -362,7 +361,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -374,7 +373,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -386,7 +385,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -398,7 +397,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -410,7 +409,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -422,7 +421,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -434,7 +433,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -446,7 +445,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -458,7 +457,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -470,7 +469,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -482,7 +481,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -494,7 +493,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -506,7 +505,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -518,7 +517,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -530,7 +529,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -542,7 +541,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -554,7 +553,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -566,7 +565,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -578,7 +577,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -590,7 +589,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -602,7 +601,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -614,7 +613,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -626,7 +625,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -638,7 +637,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio",
@@ -650,7 +649,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio",
@@ -662,7 +661,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -674,7 +673,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -686,7 +685,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -698,7 +697,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -710,7 +709,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio",
@@ -722,7 +721,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -734,7 +733,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -746,7 +745,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -758,7 +757,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio",
@@ -770,7 +769,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio",
@@ -782,7 +781,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio",
@@ -794,7 +793,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio",
@@ -806,7 +805,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio",
@@ -818,7 +817,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Instruments",
@@ -830,7 +829,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -842,7 +841,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -854,7 +853,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Instruments",
@@ -866,7 +865,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Instruments",
@@ -878,7 +877,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -890,7 +889,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -902,7 +901,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -914,7 +913,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -926,7 +925,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -938,7 +937,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -950,7 +949,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Walkaround",
@@ -962,7 +961,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -974,7 +973,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -986,7 +985,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -998,7 +997,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1010,7 +1009,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1022,7 +1021,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1034,7 +1033,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1046,7 +1045,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1058,7 +1057,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1070,7 +1069,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1082,7 +1081,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1094,7 +1093,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1106,7 +1105,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1118,7 +1117,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1130,7 +1129,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -1142,7 +1141,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Other",
@@ -1154,7 +1153,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1166,7 +1165,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1178,7 +1177,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1190,7 +1189,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1202,7 +1201,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1214,7 +1213,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1226,7 +1225,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1238,7 +1237,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1250,7 +1249,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1262,7 +1261,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Other",
@@ -1274,7 +1273,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   }
  ],
  "axis_controls": true

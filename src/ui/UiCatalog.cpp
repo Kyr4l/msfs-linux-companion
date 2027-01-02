@@ -53,14 +53,11 @@ std::string Ui::uniqueProfileName(const std::string& wanted) const {
     }
 }
 
-// The curated catalogs and the guides of Asobo's and Microsoft's aircraft were made and checked on MSFS 2020. The 2024 version of an aircraft
-// may differ (controls, polarity, the names of its variables), so say so instead of letting the "verified" marks pass for 2024.
-// The FlyByWire aircraft are one add-on for both and are left out.
+// The catalogs and guides made from the MSFS 2020 version of an aircraft only: the 2024 version may differ (controls, polarity, the names of
+// its variables), so say so.
 std::string Ui::editionCaveat(const std::string& aircraftId, bool guide) const {
     if (status_.edition != 2024) return {};
-    if (aircraftId == "A32NX" || aircraftId == "A380X" || aircraftId == kStandardCatalogId) return {};
-    const Catalog* c = ctx_.catalogs.find(aircraftId);
-    if (!c || !c->curated) return {};
+    if (aircraftId != "Asobo_FA18E" && aircraftId != "Microsoft_Spirit_of_StLouis") return {};
     return std::string(guide ? "Guide" : "Catalog") + " made on MSFS 2020: it may differ on 2024.";
 }
 
@@ -294,17 +291,6 @@ void Ui::drawPanelsView(const Catalog& cat, bool pickMode, const std::vector<std
                                                       : ImGui::GetColorU32(ImVec4(0.20f, 0.22f, 0.27f, 1.0f));
                 dl->AddRectFilled(c0, c1, fill, fs * 0.35f);
                 drawControlIcon(dl, ImVec2(c0.x + cellH * 0.5f, c0.y + cellH * 0.5f), cellH * 0.28f, g.style);
-                // verified on the real simulator: a small green tick in the corner
-                {
-                    bool anyVerified = false;
-                    for (int idx : g.entries) anyVerified |= cat.entries[static_cast<size_t>(idx)].verified;
-                    if (anyVerified) {
-                        const ImVec2 t(c1.x - fs * 0.7f, c0.y + fs * 0.7f);
-                        dl->AddCircleFilled(t, fs * 0.32f, ImGui::GetColorU32(ImVec4(0.25f, 0.75f, 0.35f, 1)), 12);
-                        dl->AddLine(ImVec2(t.x - fs * 0.16f, t.y), ImVec2(t.x - fs * 0.03f, t.y + fs * 0.13f), ImGui::GetColorU32(ImVec4(0.05f, 0.1f, 0.05f, 1)), 1.6f);
-                        dl->AddLine(ImVec2(t.x - fs * 0.03f, t.y + fs * 0.13f), ImVec2(t.x + fs * 0.17f, t.y - fs * 0.12f), ImGui::GetColorU32(ImVec4(0.05f, 0.1f, 0.05f, 1)), 1.6f);
-                    }
-                }
                 // label (wraps over at most two lines, clipped)
                 dl->PushClipRect(ImVec2(c0.x + cellH, c0.y), c1, true);
                 dl->AddText(ImGui::GetFont(), fs, ImVec2(c0.x + cellH, c0.y + fs * 0.35f), colText, g.function.c_str(), nullptr, cellW - cellH - pad * 0.5f);
@@ -325,10 +311,8 @@ void Ui::drawPanelsView(const Catalog& cat, bool pickMode, const std::vector<std
                     if (!pe.behavior.empty()) {
                         ImGui::Spacing();
                         ImGui::TextDisabled("%s", behaviorText(pe).c_str());
-                        if (pe.verified) ImGui::TextColored(kGreen, "Verified");
-                        else if (pe.kind == "input_event" && !pe.note.empty()) ImGui::TextColored(kYellow, "Not verified: %s", pe.note.c_str());
-                        else if (pe.kind == "input_event") ImGui::TextColored(kYellow, "Not verified");
                     }
+                    if (!pe.note.empty()) noteText(pe.note, ImGui::GetFontSize() * 34);
                     ImGui::TextDisabled("Double-click to bind");
                     ImGui::EndTooltip();
                 }
@@ -453,11 +437,7 @@ void Ui::drawCatalogBrowser(const char* id, bool pickMode) {
         ImGui::Text("%s", desc.c_str());
         if (actionNeedsMobiFlight(acts[0].kind)) { ImGui::SameLine(); ImGui::TextColored(kYellow, "(needs MobiFlight)"); }
         if (!sel->description.empty()) ImGui::TextWrapped("%s", sel->description.c_str());
-        if (!sel->behavior.empty()) {
-            ImGui::TextDisabled("%s", behaviorText(*sel).c_str());
-            if (sel->verified) { ImGui::SameLine(); ImGui::TextColored(kGreen, "Verified"); }
-            else if (sel->kind == "input_event") { ImGui::SameLine(); ImGui::TextColored(kYellow, "Not verified%s%s", sel->note.empty() ? "" : ": ", sel->note.c_str()); }
-        }
+        if (!sel->behavior.empty()) ImGui::TextDisabled("%s", behaviorText(*sel).c_str());
         if (sel->isCaptainSide() && !sel->firstOfficerApi().empty()) {
             fieldLabel("Both sides");
             toggleSwitch("##both_sides", &catalogBothSides_);
@@ -484,6 +464,7 @@ void Ui::drawCatalogBrowser(const char* id, bool pickMode) {
     if (pickMode) {
         if (ImGui::Button("Close")) ImGui::CloseCurrentPopup();
     }
+    if (sel && !sel->note.empty()) noteText(sel->note, 0);  // last: a long one never moves the buttons
     ImGui::PopID();
 }
 
@@ -544,7 +525,7 @@ void Ui::drawCatalogTab() {
             if (automatic) {
                 ImGui::SameLine();
                 ImGui::TextColored(kYellow, "Automatic");
-                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Names and types guessed, not tried");
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Names and types from the event names");
             }
             ImGui::SameLine();
             if (ImGui::SmallButton("Refresh")) ctx_.bridge.requestLiveRefresh();

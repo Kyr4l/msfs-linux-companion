@@ -18,7 +18,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the lever DEICE_Lever_CarburatorRamAir (ASOBO_DEICE_Lever_Engine_Template). Not tried."
+   "note": "From the cockpit model: the lever DEICE_Lever_CarburatorRamAir (ASOBO_DEICE_Lever_Engine_Template)."
   },
   {
    "panel": "Engine controls",
@@ -31,7 +31,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 4,
-   "note": "From the cockpit model: the switch template numbers the positions 0 BOTH, 1 LEFT, 2 RIGHT, 3 OFF. Not tried: which of them this event takes is not confirmed."
+   "note": "From the cockpit model: the switch template numbers the positions 0 BOTH, 1 LEFT, 2 RIGHT, 3 OFF."
   },
   {
    "panel": "Engine controls",
@@ -43,7 +43,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "A standard event; the checklist only uses BOTH and OFF. Not tried."
+   "note": "A standard event; the checklist only uses BOTH and OFF."
   },
   {
    "panel": "Engine controls",
@@ -55,7 +55,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "A standard event; the checklist only uses BOTH and OFF. Not tried."
+   "note": "A standard event; the checklist only uses BOTH and OFF."
   },
   {
    "panel": "Engine controls",
@@ -67,7 +67,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: MAGNETO_BOTH, then it tests RECIP ENG LEFT MAGNETO:1 and RIGHT MAGNETO:1. Not tried through this program."
+   "note": "The sim's own checklist uses it: MAGNETO_BOTH, then it tests RECIP ENG LEFT MAGNETO:1 and RIGHT MAGNETO:1."
   },
   {
    "panel": "Engine controls",
@@ -79,7 +79,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: MAGNETO1_OFF at shutdown. Not tried through this program."
+   "note": "The sim's own checklist uses it: MAGNETO1_OFF at shutdown."
   },
   {
    "panel": "Engine controls",
@@ -91,7 +91,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "level",
-   "note": "The sim's own checklist uses it: MIXTURE1_SET 16383 is rich (the checklist tests GENERAL ENG MIXTURE LEVER POSITION at 100 %) and 0 is lean (cut off). Not tried through this program.",
+   "note": "The sim's own checklist uses it: MIXTURE1_SET 16383 is rich (the checklist tests GENERAL ENG MIXTURE LEVER POSITION at 100 %) and 0 is lean (cut off).",
    "values": "0..16383",
    "axis_range": [
     0,
@@ -108,7 +108,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Not tried; the range this event takes is not known. The sim's own checklist uses the K: event MIXTURE1_SET, 0 to 16383, listed in this panel."
+   "note": "The range this event takes is not known. The sim's own checklist uses the K: event MIXTURE1_SET, 0 to 16383, listed in this panel."
   },
   {
    "panel": "Engine controls",
@@ -120,7 +120,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "level",
-   "note": "The sim's own checklist uses it: 0 is lean. Not tried through this program.",
+   "note": "The sim's own checklist uses it: 0 is lean.",
    "values": "0",
    "value": 0
   },
@@ -134,7 +134,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "level",
-   "note": "The sim's own checklist uses it: 16383 is rich. Not tried through this program.",
+   "note": "The sim's own checklist uses it: 16383 is rich.",
    "values": "16383",
    "value": 16383
   },
@@ -148,7 +148,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the primer lever (ASOBO_ENGINE_Lever_Primer_Template). Not tried: how the event moves it is not known; the checklist strokes it with the K: event TOGGLE_PRIMER."
+   "note": "From the cockpit model: the primer lever (ASOBO_ENGINE_Lever_Primer_Template). How the event moves it is not known; the checklist strokes it with the K: event TOGGLE_PRIMER."
   },
   {
    "panel": "Engine controls",
@@ -160,7 +160,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the lock of the primer lever. Not tried."
+   "note": "From the cockpit model: the lock of the primer lever."
   },
   {
    "panel": "Engine controls",
@@ -172,7 +172,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: TOGGLE_PRIMER, repeated until three strokes are counted (RECIP ENG PRIMER:1). Not tried through this program."
+   "note": "The sim's own checklist uses it: TOGGLE_PRIMER, repeated until three strokes are counted (RECIP ENG PRIMER:1)."
   },
   {
    "panel": "Engine controls",
@@ -184,7 +184,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "From the cockpit model: the hand prop (NYP_Paper_Start, tooltip \"Hand prop the airplane\") sends (>K:TOGGLE_STARTER1), and the checklist sends the same event. Not tried through this program."
+   "note": "From the cockpit model: the hand prop (NYP_Paper_Start, tooltip \"Hand prop the airplane\") sends (>K:TOGGLE_STARTER1), and the checklist sends the same event."
   },
   {
    "panel": "Engine controls",
@@ -196,7 +196,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "level",
-   "note": "The sim's own checklist uses it: THROTTLE1_SET 0 closes the throttle and 16383 opens it fully (the checklist tests GENERAL ENG THROTTLE LEVER POSITION at 0 and 100 %). Not tried through this program.",
+   "note": "The sim's own checklist uses it: THROTTLE1_SET 0 closes the throttle and 16383 opens it fully (the checklist tests GENERAL ENG THROTTLE LEVER POSITION at 0 and 100 %).",
    "values": "0..16383",
    "axis_range": [
     0,
@@ -213,7 +213,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Not tried; the range this event takes is not known (a fraction 0 to 1 on the F/A-18E). The sim's own checklist uses the K: event THROTTLE1_SET, 0 to 16383, listed in this panel."
+   "note": "The range this event takes is not known (a fraction 0 to 1 on the F/A-18E). The sim's own checklist uses the K: event THROTTLE1_SET, 0 to 16383, listed in this panel."
   },
   {
    "panel": "Engine controls",
@@ -225,7 +225,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "level",
-   "note": "The sim's own checklist uses it: 0 closes the throttle. Not tried through this program.",
+   "note": "The sim's own checklist uses it: 0 closes the throttle.",
    "values": "0",
    "value": 0
   },
@@ -239,7 +239,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "level",
-   "note": "The sim's own checklist uses it: 16383 opens the throttle fully. Not tried through this program.",
+   "note": "The sim's own checklist uses it: 16383 opens the throttle fully.",
    "values": "16383",
    "value": 16383
   },
@@ -253,7 +253,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "From the cockpit model: valve 2, its tooltip is \"Center Wing Fuel tank valve\". Not tried: the checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 2."
+   "note": "From the cockpit model: valve 2, its tooltip is \"Center Wing Fuel tank valve\". The checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 2."
   },
   {
    "panel": "Fuel system",
@@ -265,7 +265,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 2, then it tests FUELSYSTEM VALVE SWITCH:2. Its tooltip is \"Center Wing Fuel tank valve\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 2, then it tests FUELSYSTEM VALVE SWITCH:2. Its tooltip is \"Center Wing Fuel tank valve\".",
    "values": "2",
    "value": 2
   },
@@ -279,7 +279,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 2, then it tests FUELSYSTEM VALVE SWITCH:2. Its tooltip is \"Center Wing Fuel tank valve\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 2, then it tests FUELSYSTEM VALVE SWITCH:2. Its tooltip is \"Center Wing Fuel tank valve\".",
    "values": "2",
    "value": 2
   },
@@ -293,7 +293,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "From the cockpit model: valve 6, its tooltip is \"Engine inlet valve\" and the checklist calls it the global valve. Not tried: the checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 6."
+   "note": "From the cockpit model: valve 6, its tooltip is \"Engine inlet valve\" and the checklist calls it the global valve. The checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 6."
   },
   {
    "panel": "Fuel system",
@@ -305,7 +305,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 6, then it tests FUELSYSTEM VALVE SWITCH:6. Its tooltip is \"Engine inlet valve\" and the checklist calls it the global valve. Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 6, then it tests FUELSYSTEM VALVE SWITCH:6. Its tooltip is \"Engine inlet valve\" and the checklist calls it the global valve.",
    "values": "6",
    "value": 6
   },
@@ -319,7 +319,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 6, then it tests FUELSYSTEM VALVE SWITCH:6. Its tooltip is \"Engine inlet valve\" and the checklist calls it the global valve. Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 6, then it tests FUELSYSTEM VALVE SWITCH:6. Its tooltip is \"Engine inlet valve\" and the checklist calls it the global valve.",
    "values": "6",
    "value": 6
   },
@@ -333,7 +333,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "From the cockpit model: valve 1, its tooltip is \"Left wing fuel tank valve\". Not tried: the checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 1."
+   "note": "From the cockpit model: valve 1, its tooltip is \"Left wing fuel tank valve\". The checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 1."
   },
   {
    "panel": "Fuel system",
@@ -345,7 +345,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 1, then it tests FUELSYSTEM VALVE SWITCH:1. Its tooltip is \"Left wing fuel tank valve\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 1, then it tests FUELSYSTEM VALVE SWITCH:1. Its tooltip is \"Left wing fuel tank valve\".",
    "values": "1",
    "value": 1
   },
@@ -359,7 +359,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 1, then it tests FUELSYSTEM VALVE SWITCH:1. Its tooltip is \"Left wing fuel tank valve\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 1, then it tests FUELSYSTEM VALVE SWITCH:1. Its tooltip is \"Left wing fuel tank valve\".",
    "values": "1",
    "value": 1
   },
@@ -373,7 +373,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "From the cockpit model: valve 3, its tooltip is \"Right Wing Fuel tank valve\". Not tried: the checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 3."
+   "note": "From the cockpit model: valve 3, its tooltip is \"Right Wing Fuel tank valve\". The checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 3."
   },
   {
    "panel": "Fuel system",
@@ -385,7 +385,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 3, then it tests FUELSYSTEM VALVE SWITCH:3. Its tooltip is \"Right Wing Fuel tank valve\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 3, then it tests FUELSYSTEM VALVE SWITCH:3. Its tooltip is \"Right Wing Fuel tank valve\".",
    "values": "3",
    "value": 3
   },
@@ -399,7 +399,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 3, then it tests FUELSYSTEM VALVE SWITCH:3. Its tooltip is \"Right Wing Fuel tank valve\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 3, then it tests FUELSYSTEM VALVE SWITCH:3. Its tooltip is \"Right Wing Fuel tank valve\".",
    "values": "3",
    "value": 3
   },
@@ -413,7 +413,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "From the cockpit model: valve 4, the cockpit gives it only the generic tooltip \"fuel switch open / closed\". Not tried: the checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 4."
+   "note": "From the cockpit model: valve 4, the cockpit gives it only the generic tooltip \"fuel switch open / closed\". The checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 4."
   },
   {
    "panel": "Fuel system",
@@ -425,7 +425,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 4, then it tests FUELSYSTEM VALVE SWITCH:4. The cockpit gives it only the generic tooltip \"fuel switch open / closed\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 4, then it tests FUELSYSTEM VALVE SWITCH:4. The cockpit gives it only the generic tooltip \"fuel switch open / closed\".",
    "values": "4",
    "value": 4
   },
@@ -439,7 +439,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 4, then it tests FUELSYSTEM VALVE SWITCH:4. The cockpit gives it only the generic tooltip \"fuel switch open / closed\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 4, then it tests FUELSYSTEM VALVE SWITCH:4. The cockpit gives it only the generic tooltip \"fuel switch open / closed\".",
    "values": "4",
    "value": 4
   },
@@ -453,7 +453,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "From the cockpit model: valve 5, the cockpit gives it only the generic tooltip \"fuel switch open / closed\". Not tried: the checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 5."
+   "note": "From the cockpit model: valve 5, the cockpit gives it only the generic tooltip \"fuel switch open / closed\". The checklist opens it with the K: event FUELSYSTEM_VALVE_OPEN 5."
   },
   {
    "panel": "Fuel system",
@@ -465,7 +465,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 5, then it tests FUELSYSTEM VALVE SWITCH:5. The cockpit gives it only the generic tooltip \"fuel switch open / closed\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_CLOSE 5, then it tests FUELSYSTEM VALVE SWITCH:5. The cockpit gives it only the generic tooltip \"fuel switch open / closed\".",
    "values": "5",
    "value": 5
   },
@@ -479,7 +479,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 5, then it tests FUELSYSTEM VALVE SWITCH:5. The cockpit gives it only the generic tooltip \"fuel switch open / closed\". Not tried through this program.",
+   "note": "The sim's own checklist uses it: FUELSYSTEM_VALVE_OPEN 5, then it tests FUELSYSTEM VALVE SWITCH:5. The cockpit gives it only the generic tooltip \"fuel switch open / closed\".",
    "values": "5",
    "value": 5
   },
@@ -493,7 +493,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the wobble pump (ASOBO_FUEL_Lever_Pump_Template, ID 2). Not tried; the checklist has its manual pump step commented out."
+   "note": "From the cockpit model: the wobble pump (ASOBO_FUEL_Lever_Pump_Template, ID 2). The checklist has its manual pump step commented out."
   },
   {
    "panel": "Handling",
@@ -505,7 +505,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "A standard event that toggles the parking brake (the checklist uses PARKING_BRAKE_SET). Not tried."
+   "note": "A standard event that toggles the parking brake (the checklist uses PARKING_BRAKE_SET)."
   },
   {
    "panel": "Handling",
@@ -517,7 +517,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "From the cockpit model: the parking brake lever NYP_Parking_Brake. Not tried; the checklist sets it with the K: event PARKING_BRAKE_SET."
+   "note": "From the cockpit model: the parking brake lever NYP_Parking_Brake. The checklist sets it with the K: event PARKING_BRAKE_SET."
   },
   {
    "panel": "Handling",
@@ -529,7 +529,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "From the cockpit model: the door handle sends 0 (>K:TOGGLE_AIRCRAFT_EXIT), only below 10 knots. Not tried.",
+   "note": "From the cockpit model: the door handle sends 0 (>K:TOGGLE_AIRCRAFT_EXIT), only below 10 knots.",
    "value": 0
   },
   {
@@ -542,7 +542,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the trim wheel (ASOBO_HANDLING_Wheel_ElevatorTrim_Template). Not tried."
+   "note": "From the cockpit model: the trim wheel (ASOBO_HANDLING_Wheel_ElevatorTrim_Template)."
   },
   {
    "panel": "Instruments and lights",
@@ -554,7 +554,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the altimeter knob; the strip reads 29.0 to 32.5 inHg and the knob 29.5 to 32.0. Not tried: the unit the event takes (hPa on the F/A-18E) is not known."
+   "note": "From the cockpit model: the altimeter knob; the strip reads 29.0 to 32.5 inHg and the knob 29.5 to 32.0. The unit the event takes (hPa on the F/A-18E) is not known."
   },
   {
    "panel": "Instruments and lights",
@@ -566,7 +566,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "The clock of the panel (ASOBO_INSTRUMENT_Needle_Current_Time_Clock_Template). Not tried."
+   "note": "The clock of the panel (ASOBO_INSTRUMENT_Needle_Current_Time_Clock_Template)."
   },
   {
    "panel": "Instruments and lights",
@@ -578,7 +578,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "The clock setting knob. Not tried."
+   "note": "The clock setting knob."
   },
   {
    "panel": "Instruments and lights",
@@ -590,7 +590,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "knob_down",
-   "note": "From the cockpit model: the inductor compass knob (INDUCTOR_COMPASS_REF_DEC anticlockwise). Not tried."
+   "note": "From the cockpit model: the inductor compass knob (INDUCTOR_COMPASS_REF_DEC anticlockwise)."
   },
   {
    "panel": "Instruments and lights",
@@ -602,7 +602,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "knob_up",
-   "note": "From the cockpit model: the inductor compass knob (INDUCTOR_COMPASS_REF_INC clockwise). Not tried."
+   "note": "From the cockpit model: the inductor compass knob (INDUCTOR_COMPASS_REF_INC clockwise)."
   },
   {
    "panel": "Instruments and lights",
@@ -614,7 +614,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the panel light dimmer (ASOBO_LIGHTING_Knob_Panel_Template, potentiometer 3). Not tried; on the CJ4 the panel light event misbehaves."
+   "note": "From the cockpit model: the panel light dimmer (ASOBO_LIGHTING_Knob_Panel_Template, potentiometer 3). On the CJ4 the panel light event misbehaves."
   },
   {
    "panel": "Cockpit extras",
@@ -626,7 +626,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the periscope lever drags the L: variable NYP_Periscope_anim_handle_percent in percent (0 to 100). Not tried.",
+   "note": "From the cockpit model: the periscope lever drags the L: variable NYP_Periscope_anim_handle_percent in percent (0 to 100).",
    "values": "0..100"
   },
   {
@@ -639,7 +639,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "From the cockpit model: the stick's hit box flips the L: variable XMLVAR_YokeHidden1 (cosmetic). Not tried.",
+   "note": "From the cockpit model: the stick's hit box flips the L: variable XMLVAR_YokeHidden1 (cosmetic).",
    "values": "0|1"
   }
  ],

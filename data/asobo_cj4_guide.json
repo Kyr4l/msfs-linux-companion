@@ -1,7 +1,7 @@
 {
  "aircraft": "Asobo_CJ4",
  "title": "Cessna Citation CJ4 (Asobo)",
- "notice": "The engine start (and the lights, parking brake, flaps and the other switches it uses) was run on a real CJ4: a full start was done through the app and its checks read back from the sim. The other topics are written from the CJ4 Operator's Guide, the Working Title guide and the aircraft's own files (every step names its source); their ticks and answers, and the FMS key sequences, have not been run on the aircraft yet, so tick by hand if one never appears. MSFS 2024: the same guide; where MSFS 2024 renamed a control (battery, avionics, landing lights) the step shows both, and the avionics ticks read whichever the sim reports. The 2024 CJ4 was checked with its engines running (2026-11-06), not through a full start.",
+ "notice": "Written from the CJ4 Operator's Guide, the Working Title guide and the aircraft's own files: every step names its source. The guide covers MSFS 2020 and 2024; where MSFS 2024 renamed a control (battery, avionics, landing lights) the step shows both. If a tick never appears, tick the step by hand.",
  "sources": [
   "CJ4_Checklist.xml shipped with the aircraft (Official/Steam/asobo-aircraft-cj4/SimObjects/Airplanes/Asobo_CJ4/Checklist), the sim's own interactive checklist",
   "State variables read from a running CJ4 (MSFS 11.0.282174.999)",
@@ -5946,7 +5946,6 @@
    "type": "question",
    "title": "Flight director",
    "text": "Is the flight director on?",
-   "help": "The mode buttons were verified on a CJ4 with the flight director on (catalog).",
    "auto": {
     "code": "(A:AUTOPILOT FLIGHT DIRECTOR ACTIVE, Bool)",
     "rules": [
@@ -6132,7 +6131,7 @@
    "type": "info",
    "title": "Keys and hardware",
    "next": "",
-   "text": "The guide for the community mod says autopilot modes could not be triggered from key bindings or controllers. In this app's catalog, the autopilot, yaw damper, flight director and mode buttons were verified on a real CJ4: each event toggles the function whatever its value, so send it once and nothing on release. The heading, altitude, speed and course knobs take +1 and -1 per click.",
+   "text": "The guide for the community mod says autopilot modes could not be triggered from key bindings or controllers. With this app they can: each autopilot, yaw damper, flight director and mode event toggles the function whatever its value, so send it once and nothing on release. The heading, altitude, speed and course knobs take +1 and -1 per click.",
    "source": "Working Title CJ4 Operator's Guide 0.12.13, section 1 Other known issues; catalog notes of AUTOPILOT_AP_1, AUTOPILOT_Heading_Mode, AUTOPILOT_Altitude"
   },
   "ts_fms_q": {
@@ -6688,7 +6687,7 @@
    "title": "Switch states",
    "next": "",
    "text": "The catalog notes say: for the battery and the generators, setting 0 is ON and 1 is OFF; the avionics switch is 1 = OFF, 0 = ON, 2 = DISPATCH; lights, pitot heat and anti-ice take 1 for on and 0 for off; the starters take 1 and drop out by themselves at about 50 % N2; RUN / STOP takes 1 (lights the engine only at N2 of 20 % or more) and 0 (stops it); the parking brake takes 100 for set and 0 for release; the flaps axis takes 0, 8192 and 16384 for positions 0, 1 and 2; the spoilers axis runs from 0 to 16384; the thrust lever event goes to idle with 10 or less and to full power with 11 or more; the VS wheel moves 100 fpm per click only in VS mode; the autopilot, yaw damper, flight director and mode buttons toggle on every event whatever the value.",
-   "source": "catalog notes (data/asobo_cj4_catalog.json), checked on a running CJ4; CJ4_Checklist.xml: Avionics_Bus_Switch_On"
+   "source": "catalog notes (data/asobo_cj4_catalog.json); CJ4_Checklist.xml: Avionics_Bus_Switch_On"
   },
   "ts_disp_q": {
    "type": "question",

@@ -2,8 +2,7 @@
  "aircraft": "blackbirdsims_s64f",
  "title": "Erickson S-64F Air-Crane (Blackbird Simulations)",
  "sources": [
-  "Cockpit input events enumerated from MSFS 2024 (msfs-linux-companion --dump-controls), aircraft blackbirdsims_s64f, 2026-12-13",
-  "Checked on the running helicopter, MSFS 2024, 2026-12-13 (parked; read back with the simulation variables named in each note)",
+  "Cockpit input events enumerated from MSFS 2024 (msfs-linux-companion --dump-controls), aircraft blackbirdsims_s64f",
   "MSFS2024 Packages/Official2024/Steam/microsoft-aircraft-aircrane/minimal.fsarchive, en-us.locpak: the aircraft's tooltips and checklist wording",
   "microsoft-aircraft-aircrane/html_ui/html_ui.fsarchive: pages/vcockpit/instruments/blackbirdsims-s64f (bindings, EMS and tank display scripts)"
  ],
@@ -18,7 +17,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Adjust Engine 1 Gov\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Adjust Engine 1 Gov\". From the control's name."
   },
   {
    "panel": "Engines and rotor",
@@ -30,7 +29,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Adjust Engine 1 Gov\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Adjust Engine 1 Gov\". From the control's name."
   },
   {
    "panel": "Engines and rotor",
@@ -42,7 +41,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Adjust Engine 2 Gov\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Adjust Engine 2 Gov\". From the control's name."
   },
   {
    "panel": "Engines and rotor",
@@ -54,7 +53,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Adjust Engine 2 Gov\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Adjust Engine 2 Gov\". From the control's name."
   },
   {
    "panel": "Engines and rotor",
@@ -67,7 +66,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = SHUT (the running engine 1 stopped in about 6 s), 0 = OPEN (cold and dark is 0; (A:GENERAL ENG FUEL VALVE:1) did not follow)."
+   "note": "1 = SHUT (the running engine 1 stopped in about 6 s), 0 = OPEN (cold and dark is 0; (A:GENERAL ENG FUEL VALVE:1) did not follow)."
   },
   {
    "panel": "Engines and rotor",
@@ -80,7 +79,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = SHUT (the running engine 2 stopped), 0 = OPEN (cold and dark is 0)."
+   "note": "1 = SHUT (the running engine 2 stopped), 0 = OPEN (cold and dark is 0)."
   },
   {
    "panel": "Engines and rotor",
@@ -92,7 +91,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip \"Toggle Ignition\"; cold and dark is 1. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Toggle Ignition\"; cold and dark is 1. From the control's name."
   },
   {
    "panel": "Engines and rotor",
@@ -105,7 +104,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): set to 1 in the start that worked by hand (APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1). 0 = OFF."
+   "note": "1 = ON. Start by hand: APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1. 0 = OFF."
   },
   {
    "panel": "Engines and rotor",
@@ -118,7 +117,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): set to 1 in the start that worked by hand (APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1). 0 = OFF."
+   "note": "1 = ON. Start by hand: APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1. 0 = OFF."
   },
   {
    "panel": "Engines and rotor",
@@ -130,7 +129,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Left Engine N1 Lever\". Values 0, 0.5, 1, 2 and -1 sent to the running engine changed nothing (2026-12-13), and neither the sim's autostart nor the start by hand touched it: the engines start and run with the fuel shut-off levers alone."
+   "note": "Tooltip \"Left Engine N1 Lever\". Values 0, 0.5, 1, 2 and -1 sent to the running engine changed nothing, and neither the sim's autostart nor the start by hand touched it: the engines start and run with the fuel shut-off levers alone."
   },
   {
    "panel": "Engines and rotor",
@@ -178,7 +177,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip \"Toggle to operate rotor brake pressure hold\". Tried on 2026-12-13: setting it to 1 alone did not apply the brake; it follows the sim's ROTOR_BRAKE_TOGGLE (below)."
+   "note": "Tooltip \"Toggle to operate rotor brake pressure hold\". Setting it to 1 alone did not apply the brake; it follows the sim's ROTOR_BRAKE_TOGGLE (below)."
   },
   {
    "panel": "Engines and rotor",
@@ -190,7 +189,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Click to apply rotor brake pressure\"; the sim's checklist: apply only below 30 % NR. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Click to apply rotor brake pressure\"; the sim's checklist: apply only below 30 % NR. From the control's name."
   },
   {
    "panel": "Engines and rotor",
@@ -202,7 +201,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): applies the brake when it is off ((A:ROTOR BRAKE ACTIVE) = 1, L:S64F_RotorBrakeForceOn and L:S64F_Switch_RotorBrakeHold = 1, the cockpit switch follows; the rotor stopped from 30 % in about 6 s) and releases it when it is on. The aircraft's script (s64f-binding.js) catches the event. The sim's checklist: apply only below 30 % NR.",
+   "note": "Applies the brake when it is off ((A:ROTOR BRAKE ACTIVE) = 1, L:S64F_RotorBrakeForceOn and L:S64F_Switch_RotorBrakeHold = 1, the cockpit switch follows; the rotor stopped from 30 % in about 6 s) and releases it when it is on. The aircraft's script (s64f-binding.js) catches the event. The sim's checklist: apply only below 30 % NR.",
    "verified": true
   },
   {
@@ -215,7 +214,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "behavior": "",
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): releases the brake, does nothing when it is already off (sent twice: stayed off).",
+   "note": "Releases the brake, does nothing when it is already off (sent twice: stayed off).",
    "verified": true
   },
   {
@@ -228,7 +227,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "behavior": "",
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): applies the brake, does nothing when it is already on (sent twice: stayed on).",
+   "note": "Applies the brake, does nothing when it is already on (sent twice: stayed on).",
    "verified": true
   },
   {
@@ -242,7 +241,7 @@
    "rw": "R/W",
    "behavior": "press",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): one event starts the helicopter by the sim's own procedure: battery, inverter, avionics, APP, generators, rectifiers, then each engine with its ignition and boost pumps, pitot heat; the APP master goes off once both engines run. The rotor reached 100 % about 2 minutes after the event."
+   "note": "One event starts the helicopter by the sim's own procedure: battery, inverter, avionics, APP, generators, rectifiers, then each engine with its ignition and boost pumps, pitot heat; the APP master goes off once both engines run. The rotor reached 100 % about 2 minutes after the event."
   },
   {
    "panel": "Engines and rotor",
@@ -254,7 +253,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): value 1 with the APP at 100 %, ignition 1 and the forward pumps on, fuel shut-off open: engine 1 lit at about 15 % N1, the starter let go by itself at about 35 % N1, idle near 78 % N1.",
+   "note": "Value 1 with the APP at 100 %, ignition 1 and the forward pumps on, fuel shut-off open: engine 1 lit at about 15 % N1, the starter let go by itself at about 35 % N1, idle near 78 % N1.",
    "value": 1,
    "verified": true
   },
@@ -268,7 +267,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tried on 2026-12-13 with the APP running: a press did not start the engine ((A:GENERAL ENG STARTER) stayed 0). K:STARTER1_SET 1 / K:STARTER2_SET 1 do (below)."
+   "note": "With the APP running: a press did not start the engine ((A:GENERAL ENG STARTER) stayed 0). K:STARTER1_SET 1 / K:STARTER2_SET 1 do (below)."
   },
   {
    "panel": "Engines and rotor",
@@ -280,7 +279,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): value 1 with ignition 2 and the aft pumps on: engine 2 started the same way.",
+   "note": "Value 1 with ignition 2 and the aft pumps on: engine 2 started the same way.",
    "value": 1,
    "verified": true
   },
@@ -294,7 +293,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tried on 2026-12-13 with the APP running: a press did not start the engine ((A:GENERAL ENG STARTER) stayed 0). K:STARTER1_SET 1 / K:STARTER2_SET 1 do (below)."
+   "note": "With the APP running: a press did not start the engine ((A:GENERAL ENG STARTER) stayed 0). K:STARTER1_SET 1 / K:STARTER2_SET 1 do (below)."
   },
   {
    "panel": "APP (auxiliary power plant)",
@@ -307,7 +306,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): the sim's autostart sets 1 before the APP starts and leaves it there; the start by hand used 1 too. Which of 0 and 1 is START and which is MAIN was not told apart."
+   "note": "The sim's autostart sets 1 before the APP starts and leaves it there; the start by hand used 1 too. Which of 0 and 1 is START and which is MAIN is not known."
   },
   {
    "panel": "APP (auxiliary power plant)",
@@ -320,7 +319,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON; with the APP fuel switch at 1 and the start hold at 1, K:APU_STARTER started the APP (100 % in about 18 s). 0 stops the running APP."
+   "note": "1 = ON; with the APP fuel switch at 1 and the start hold at 1, K:APU_STARTER started the APP (100 % in about 18 s). 0 stops the running APP."
   },
   {
    "panel": "APP (auxiliary power plant)",
@@ -332,7 +331,7 @@
    "type": "K: event",
    "rw": "",
    "behavior": "press",
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): with the APP master, the APP fuel switch and the start hold at 1, it started the APP (100 % in about 18 s).",
+   "note": "With the APP master, the APP fuel switch and the start hold at 1, it started the APP (100 % in about 18 s).",
    "verified": true
   },
   {
@@ -345,7 +344,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tried on 2026-12-13: a press (and a held press) did not start the APP. Use K:APU_STARTER."
+   "note": "A press (and a held press) did not start the APP. Use K:APU_STARTER."
   },
   {
    "panel": "APP (auxiliary power plant)",
@@ -358,7 +357,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON; it goes back to 0 by itself once the APP has started (seen twice)."
+   "note": "1 = ON; it goes back to 0 by itself once the APP has started."
   },
   {
    "panel": "APP (auxiliary power plant)",
@@ -370,7 +369,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "APP (auxiliary power plant)",
@@ -382,7 +381,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "APP (auxiliary power plant)",
@@ -394,7 +393,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "APP (auxiliary power plant)",
@@ -406,7 +405,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Electrical",
@@ -418,7 +417,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cold and dark is 1. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark is 1. From the control's name."
   },
   {
    "panel": "Electrical",
@@ -430,7 +429,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cold and dark is 1. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark is 1. From the control's name."
   },
   {
    "panel": "Electrical",
@@ -443,7 +442,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON ((A:GENERAL ENG MASTER ALTERNATOR:1) = 1 and the bus at 28.5 V with the engines running)."
+   "note": "1 = ON ((A:GENERAL ENG MASTER ALTERNATOR:1) = 1 and the bus at 28.5 V with the engines running)."
   },
   {
    "panel": "Electrical",
@@ -456,7 +455,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON ((A:GENERAL ENG MASTER ALTERNATOR:2) = 1)."
+   "note": "1 = ON ((A:GENERAL ENG MASTER ALTERNATOR:2) = 1)."
   },
   {
    "panel": "Electrical",
@@ -469,7 +468,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Cold and dark is 1. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark is 1. From the control's name."
   },
   {
    "panel": "Electrical",
@@ -481,7 +480,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Electrical",
@@ -494,7 +493,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON ((A:AVIONICS MASTER SWITCH) = 1); the autostart sets 1."
+   "note": "1 = ON ((A:AVIONICS MASTER SWITCH) = 1); the autostart sets 1."
   },
   {
    "panel": "Electrical",
@@ -507,7 +506,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON ((A:ELECTRICAL MASTER BATTERY) = 1), 0 = OFF; cold and dark is 0."
+   "note": "1 = ON ((A:ELECTRICAL MASTER BATTERY) = 1), 0 = OFF; cold and dark is 0."
   },
   {
    "panel": "Electrical",
@@ -519,7 +518,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Electrical",
@@ -531,7 +530,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Electrical",
@@ -543,7 +542,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -555,7 +554,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -567,7 +566,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -579,7 +578,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -591,7 +590,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "The sim's checklist: on only if the aux tank holds fuel. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "The sim's checklist: on only if the aux tank holds fuel. From the control's name."
   },
   {
    "panel": "Fuel",
@@ -603,7 +602,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "The sim's checklist: on only if the aux tank holds fuel. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "The sim's checklist: on only if the aux tank holds fuel. From the control's name."
   },
   {
    "panel": "Fuel",
@@ -616,7 +615,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): set to 1 in the start that worked by hand (APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1). "
+   "note": "1 = ON. Start by hand: APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1."
   },
   {
    "panel": "Fuel",
@@ -629,7 +628,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): set to 1 in the start that worked by hand (APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1). "
+   "note": "1 = ON. Start by hand: APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1."
   },
   {
    "panel": "Fuel",
@@ -642,7 +641,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): set to 1 in the start that worked by hand (APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1). The autostart switches the two pumps of an engine on with its ignition."
+   "note": "1 = ON. Start by hand: APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1. The autostart switches the two pumps of an engine on with its ignition."
   },
   {
    "panel": "Fuel",
@@ -655,7 +654,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): set to 1 in the start that worked by hand (APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1). "
+   "note": "1 = ON. Start by hand: APP, then each engine with its ignition, its boost pumps and K:STARTERn_SET 1."
   },
   {
    "panel": "Fuel",
@@ -667,7 +666,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -679,7 +678,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "The sim's checklist: on with FUEL TEMP LOW and ENG FUEL BYPASS lights. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "The sim's checklist: on with FUEL TEMP LOW and ENG FUEL BYPASS lights. From the control's name."
   },
   {
    "panel": "Fuel",
@@ -691,7 +690,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -703,7 +702,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -715,7 +714,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -727,7 +726,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Fuel",
@@ -739,7 +738,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -763,7 +762,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip \"Toggle Nose Wheel Steering Lock\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Toggle Nose Wheel Steering Lock\". From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -776,7 +775,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Tooltip \"Select hydraulic stage to turn off\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Select hydraulic stage to turn off\". From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -788,7 +787,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Cyclic Trim\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Cyclic Trim\". From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -800,7 +799,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -812,7 +811,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip \"Press to reset trim to neutral\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Press to reset trim to neutral\". From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -824,7 +823,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Cold and dark reads 1. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 1. From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -836,7 +835,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Cold and dark reads 1. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 1. From the control's name."
   },
   {
    "panel": "Flight controls",
@@ -848,7 +847,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Cold and dark reads 4. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 4. From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -860,7 +859,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip \"Pump Selected Foam Amount Into Tank\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Pump Selected Foam Amount Into Tank\". From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -872,7 +871,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 0 = OFF. Not tried.",
+   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 0 = OFF.",
    "values": "0|1"
   },
   {
@@ -885,7 +884,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -897,7 +896,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -909,7 +908,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -921,7 +920,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -933,7 +932,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Tooltip \"Toggle Hook Arming Mode\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Toggle Hook Arming Mode\". From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -946,7 +945,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ARMED ((L:S64F_Mission_TankArm) = 1, the tank page shows GO with water in the tank), 0 = off."
+   "note": "1 = ARMED ((L:S64F_Mission_TankArm) = 1, the tank page shows GO with water in the tank), 0 = off."
   },
   {
    "panel": "Firefighting and hoist",
@@ -958,7 +957,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 0 to 8 = 100 to 800 gallons per 100 square feet, 8 = FULL (salvo). Writing it held (3 and 0 read back).",
+   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 0 to 8 = 100 to 800 gallons per 100 square feet, 8 = FULL (salvo).",
    "values": "0..8"
   },
   {
@@ -971,7 +970,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip \"Press For Emergency Drop\" (armed by the rear handle). Drops the whole load. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Press For Emergency Drop\" (armed by the rear handle). Drops the whole load. From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -983,7 +982,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 0 to 4 = 0, 25, 50, 75, 100 % of the tank. Writing it held (2 and 0 read back, 2026-12-13); whether the knob follows was not seen.",
+   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 0 to 4 = 0, 25, 50, 75, 100 % of the tank.",
    "values": "0..4"
   },
   {
@@ -996,7 +995,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Tooltip \"Pull to manually charge drop door accumulators\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Pull to manually charge drop door accumulators\". From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -1008,7 +1007,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Firefighting and hoist",
@@ -1046,7 +1045,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ARMED ((L:S64F_Mission_PondSnorkel_Armed) = 1, cold and dark). 0 RELEASES the pond snorkel: (L:S64F_Mission_PondSnorkel_Released) went to 1 and stayed there with the switch back at 1 (writing the L: variable back to 0 undid it)."
+   "note": "1 = ARMED ((L:S64F_Mission_PondSnorkel_Armed) = 1, cold and dark). 0 RELEASES the pond snorkel: (L:S64F_Mission_PondSnorkel_Released) went to 1 and stayed there with the switch back at 1 (writing the L: variable back to 0 undid it)."
   },
   {
    "panel": "Firefighting and hoist",
@@ -1058,7 +1057,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 1 = pump ON. Writing it was not tried.",
+   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 1 = pump ON.",
    "values": "0|1"
   },
   {
@@ -1071,7 +1070,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 1 after the hydraulic snorkel switch was set to RELEASE; writing 0 put it back (2026-12-13).",
+   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 1 after the hydraulic snorkel switch was set to RELEASE; writing 0 put it back.",
    "values": "0|1"
   },
   {
@@ -1084,7 +1083,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "behavior": "",
-   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 1 = extended. Writing it was not tried.",
+   "note": "pages/vcockpit/instruments/blackbirdsims-s64f/ems/ems.js (the firefighting page reads it). 1 = extended.",
    "values": "0|1"
   },
   {
@@ -1097,7 +1096,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -1110,7 +1109,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON: (A:LIGHT STROBE) = 1 ((A:LIGHT BEACON) stays 0). Each of the three strobe switches lights the same variable."
+   "note": "1 = ON: (A:LIGHT STROBE) = 1 ((A:LIGHT BEACON) stays 0). Each of the three strobe switches lights the same variable."
   },
   {
    "panel": "Lights",
@@ -1123,7 +1122,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON: (A:LIGHT STROBE) = 1, like LIGHTING_STROBE_1."
+   "note": "1 = ON: (A:LIGHT STROBE) = 1, like LIGHTING_STROBE_1."
   },
   {
    "panel": "Lights",
@@ -1136,7 +1135,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON: (A:LIGHT STROBE) = 1, like LIGHTING_STROBE_1."
+   "note": "1 = ON: (A:LIGHT STROBE) = 1, like LIGHTING_STROBE_1."
   },
   {
    "panel": "Lights",
@@ -1149,7 +1148,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON, 0 = OFF, read back with (A:LIGHT LANDING)."
+   "note": "1 = ON, 0 = OFF, read back with (A:LIGHT LANDING)."
   },
   {
    "panel": "Lights",
@@ -1161,7 +1160,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tried on 2026-12-13: a set to 1 read back 0 and the landing light stayed off. Use LIGHTING_LANDING_1."
+   "note": "A set to 1 read back 0 and the landing light stayed off. Use LIGHTING_LANDING_1."
   },
   {
    "panel": "Lights",
@@ -1174,7 +1173,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "verified": true,
-   "note": "Verified on the S-64F in MSFS 2024 (2026-12-13): 1 = ON, 0 = OFF, read back with (A:LIGHT NAV)."
+   "note": "1 = ON, 0 = OFF, read back with (A:LIGHT NAV)."
   },
   {
    "panel": "Lights",
@@ -1190,7 +1189,7 @@
     0,
     100
    ],
-   "note": "Cold and dark reads 100. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 100. From the control's name."
   },
   {
    "panel": "Lights",
@@ -1206,7 +1205,7 @@
     0,
     100
    ],
-   "note": "Cold and dark reads 100. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 100. From the control's name."
   },
   {
    "panel": "Lights",
@@ -1222,7 +1221,7 @@
     0,
     100
    ],
-   "note": "Cold and dark reads 100. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 100. From the control's name."
   },
   {
    "panel": "Lights",
@@ -1238,7 +1237,7 @@
     0,
     100
    ],
-   "note": "Cold and dark reads 100. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 100. From the control's name."
   },
   {
    "panel": "Lights",
@@ -1254,7 +1253,7 @@
     0,
     100
    ],
-   "note": "Cold and dark reads 100. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 100. From the control's name."
   },
   {
    "panel": "Lights",
@@ -1270,7 +1269,7 @@
     0,
     100
    ],
-   "note": "Cold and dark reads 100. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark reads 100. From the control's name."
   },
   {
    "panel": "Lights",
@@ -1283,7 +1282,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Lights",
@@ -1295,7 +1294,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Adjust Landing Light Position\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Adjust Landing Light Position\". From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1307,7 +1306,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio and audio",
@@ -1319,7 +1318,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio and audio",
@@ -1331,7 +1330,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio and audio",
@@ -1343,7 +1342,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1355,7 +1354,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1367,7 +1366,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1379,7 +1378,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1391,7 +1390,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio and audio",
@@ -1403,7 +1402,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio and audio",
@@ -1415,7 +1414,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Radio and audio",
@@ -1427,7 +1426,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1439,7 +1438,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1451,7 +1450,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1463,7 +1462,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1475,7 +1474,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1487,7 +1486,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1499,7 +1498,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1511,7 +1510,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1523,7 +1522,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1535,7 +1534,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1547,7 +1546,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1559,7 +1558,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1571,7 +1570,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1583,7 +1582,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1595,7 +1594,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1607,7 +1606,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1619,7 +1618,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1631,7 +1630,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1643,7 +1642,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1655,7 +1654,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1667,7 +1666,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1679,7 +1678,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1691,7 +1690,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1703,7 +1702,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1715,7 +1714,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1727,7 +1726,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1739,7 +1738,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1751,7 +1750,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1763,7 +1762,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1775,7 +1774,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1787,7 +1786,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1799,7 +1798,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1811,7 +1810,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1823,7 +1822,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1835,7 +1834,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1847,7 +1846,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1859,7 +1858,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1871,7 +1870,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1883,7 +1882,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1895,7 +1894,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1907,7 +1906,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1919,7 +1918,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1931,7 +1930,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1943,7 +1942,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1955,7 +1954,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1967,7 +1966,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1979,7 +1978,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -1991,7 +1990,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2003,7 +2002,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2015,7 +2014,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2027,7 +2026,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2039,7 +2038,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2051,7 +2050,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2063,7 +2062,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2075,7 +2074,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2087,7 +2086,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2099,7 +2098,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2111,7 +2110,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2123,7 +2122,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2135,7 +2134,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2147,7 +2146,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2159,7 +2158,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2171,7 +2170,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2183,7 +2182,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2195,7 +2194,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2207,7 +2206,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2219,7 +2218,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2231,7 +2230,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2243,7 +2242,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2255,7 +2254,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2267,7 +2266,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2279,7 +2278,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2291,7 +2290,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2303,7 +2302,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2315,7 +2314,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2327,7 +2326,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2339,7 +2338,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2351,7 +2350,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2363,7 +2362,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2375,7 +2374,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2387,7 +2386,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2399,7 +2398,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2411,7 +2410,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2423,7 +2422,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2435,7 +2434,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2447,7 +2446,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2459,7 +2458,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2471,7 +2470,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2483,7 +2482,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2495,7 +2494,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2507,7 +2506,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2519,7 +2518,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2531,7 +2530,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2543,7 +2542,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2555,7 +2554,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2567,7 +2566,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2579,7 +2578,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2591,7 +2590,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2603,7 +2602,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2615,7 +2614,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2627,7 +2626,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2639,7 +2638,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2651,7 +2650,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2663,7 +2662,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2675,7 +2674,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2687,7 +2686,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2699,7 +2698,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2711,7 +2710,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2723,7 +2722,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2735,7 +2734,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2747,7 +2746,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2759,7 +2758,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2771,7 +2770,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2783,7 +2782,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Radio and audio",
@@ -2795,7 +2794,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2807,7 +2806,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2819,7 +2818,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2831,7 +2830,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2843,7 +2842,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2855,7 +2854,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2867,7 +2866,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2879,7 +2878,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2891,7 +2890,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2903,7 +2902,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2915,7 +2914,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2927,7 +2926,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2939,7 +2938,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2951,7 +2950,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2963,7 +2962,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2975,7 +2974,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2987,7 +2986,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -2999,7 +2998,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3011,7 +3010,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3023,7 +3022,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3035,7 +3034,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3047,7 +3046,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3059,7 +3058,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3071,7 +3070,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3083,7 +3082,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3095,7 +3094,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3107,7 +3106,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3119,7 +3118,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3131,7 +3130,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3143,7 +3142,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3155,7 +3154,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3167,7 +3166,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3179,7 +3178,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Instruments",
@@ -3191,7 +3190,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Instruments",
@@ -3203,7 +3202,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3215,7 +3214,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3227,7 +3226,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3239,7 +3238,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3251,7 +3250,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3263,7 +3262,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3275,7 +3274,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3287,7 +3286,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3299,7 +3298,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3311,7 +3310,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3323,7 +3322,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3335,7 +3334,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3347,7 +3346,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3359,7 +3358,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3371,7 +3370,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3383,7 +3382,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3395,7 +3394,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3407,7 +3406,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3419,7 +3418,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3431,7 +3430,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3443,7 +3442,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3455,7 +3454,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3467,7 +3466,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3479,7 +3478,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3491,7 +3490,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3503,7 +3502,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3515,7 +3514,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3527,7 +3526,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3539,7 +3538,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3551,7 +3550,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3563,7 +3562,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3575,7 +3574,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3587,7 +3586,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3599,7 +3598,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3611,7 +3610,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3623,7 +3622,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3635,7 +3634,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_down",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3647,7 +3646,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "knob_up",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3659,7 +3658,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3671,7 +3670,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3683,7 +3682,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3695,7 +3694,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3707,7 +3706,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3719,7 +3718,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3731,7 +3730,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Instruments",
@@ -3743,7 +3742,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "A push button (taken from the name). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A push button (taken from the name). From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3755,7 +3754,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3767,7 +3766,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cold and dark is 1. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark is 1. From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3779,7 +3778,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3791,7 +3790,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3803,7 +3802,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3815,7 +3814,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Cold and dark is 1. Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Cold and dark is 1. From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3827,7 +3826,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Fire Warning Test Mode\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Fire Warning Test Mode\". From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3839,7 +3838,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3851,7 +3850,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3863,7 +3862,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3875,7 +3874,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3887,7 +3886,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3899,7 +3898,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3911,7 +3910,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3923,7 +3922,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Select engine for audible test\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Select engine for audible test\". From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3936,7 +3935,7 @@
    "rw": "R/W",
    "behavior": "latched",
    "positions": 3,
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Warnings and tests",
@@ -3948,7 +3947,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Cabin",
@@ -3960,7 +3959,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Cabin",
@@ -3972,7 +3971,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Cabin",
@@ -3984,7 +3983,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Select Temperature Setting\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Select Temperature Setting\". From the control's name."
   },
   {
    "panel": "Cabin",
@@ -3996,7 +3995,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Cabin",
@@ -4008,7 +4007,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Cabin",
@@ -4020,7 +4019,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Cabin",
@@ -4032,7 +4031,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Cabin",
@@ -4044,7 +4043,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Cabin",
@@ -4056,7 +4055,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Tooltip \"Select Windshield Wiper Operation\". Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "Tooltip \"Select Windshield Wiper Operation\". From the control's name."
   },
   {
    "panel": "Cabin",
@@ -4068,7 +4067,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4080,7 +4079,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4092,7 +4091,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4104,7 +4103,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4116,7 +4115,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4128,7 +4127,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4140,7 +4139,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4152,7 +4151,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4164,7 +4163,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4176,7 +4175,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4188,7 +4187,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4200,7 +4199,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4212,7 +4211,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4224,7 +4223,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4236,7 +4235,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4248,7 +4247,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4260,7 +4259,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4272,7 +4271,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4284,7 +4283,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4296,7 +4295,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4308,7 +4307,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4320,7 +4319,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4332,7 +4331,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4344,7 +4343,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4356,7 +4355,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4368,7 +4367,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4380,7 +4379,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4392,7 +4391,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4404,7 +4403,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4416,7 +4415,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4428,7 +4427,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4440,7 +4439,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4452,7 +4451,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4464,7 +4463,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4476,7 +4475,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4488,7 +4487,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4500,7 +4499,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4512,7 +4511,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4524,7 +4523,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4536,7 +4535,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4548,7 +4547,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4560,7 +4559,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4572,7 +4571,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4584,7 +4583,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4596,7 +4595,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4608,7 +4607,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4620,7 +4619,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4632,7 +4631,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4644,7 +4643,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4656,7 +4655,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4668,7 +4667,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4680,7 +4679,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4692,7 +4691,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4704,7 +4703,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4716,7 +4715,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4728,7 +4727,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4740,7 +4739,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4752,7 +4751,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4764,7 +4763,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4776,7 +4775,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4788,7 +4787,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4800,7 +4799,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4812,7 +4811,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4824,7 +4823,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4836,7 +4835,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4848,7 +4847,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4860,7 +4859,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4872,7 +4871,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4884,7 +4883,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4896,7 +4895,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4908,7 +4907,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4920,7 +4919,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4932,7 +4931,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4944,7 +4943,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4956,7 +4955,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4968,7 +4967,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4980,7 +4979,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -4992,7 +4991,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5004,7 +5003,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5016,7 +5015,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5028,7 +5027,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5040,7 +5039,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5052,7 +5051,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5064,7 +5063,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5076,7 +5075,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5088,7 +5087,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5100,7 +5099,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5112,7 +5111,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5124,7 +5123,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5136,7 +5135,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5148,7 +5147,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5160,7 +5159,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5172,7 +5171,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5184,7 +5183,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5196,7 +5195,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5208,7 +5207,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5220,7 +5219,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5232,7 +5231,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5244,7 +5243,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5256,7 +5255,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5268,7 +5267,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5280,7 +5279,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5292,7 +5291,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5304,7 +5303,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5316,7 +5315,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5328,7 +5327,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5340,7 +5339,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5352,7 +5351,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5364,7 +5363,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5376,7 +5375,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5388,7 +5387,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5400,7 +5399,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5412,7 +5411,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5424,7 +5423,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5436,7 +5435,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5448,7 +5447,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5460,7 +5459,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5472,7 +5471,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5484,7 +5483,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5496,7 +5495,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5508,7 +5507,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5520,7 +5519,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5532,7 +5531,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5544,7 +5543,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5556,7 +5555,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5568,7 +5567,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5580,7 +5579,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5592,7 +5591,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5604,7 +5603,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5616,7 +5615,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5628,7 +5627,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5640,7 +5639,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5652,7 +5651,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5664,7 +5663,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5676,7 +5675,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5688,7 +5687,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5700,7 +5699,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5712,7 +5711,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5724,7 +5723,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5736,7 +5735,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5748,7 +5747,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5760,7 +5759,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5772,7 +5771,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5784,7 +5783,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5796,7 +5795,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5808,7 +5807,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5820,7 +5819,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5832,7 +5831,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5844,7 +5843,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5856,7 +5855,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5868,7 +5867,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5880,7 +5879,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5892,7 +5891,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5904,7 +5903,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5916,7 +5915,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5928,7 +5927,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5940,7 +5939,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5952,7 +5951,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5964,7 +5963,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5976,7 +5975,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -5988,7 +5987,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6000,7 +5999,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6012,7 +6011,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6024,7 +6023,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6036,7 +6035,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6048,7 +6047,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6060,7 +6059,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6072,7 +6071,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6084,7 +6083,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Circuit breakers",
@@ -6096,7 +6095,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "latched",
-   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). Behaviour taken from the control's name, not tried on a real aircraft."
+   "note": "A circuit breaker (tooltip \"Click To Pull Breaker\" / \"Click To Reset Breaker\"). From the control's name."
   },
   {
    "panel": "Walkaround",
@@ -6108,7 +6107,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Doors of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Doors of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -6120,7 +6119,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Doors of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Doors of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -6132,7 +6131,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Doors of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Doors of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -6144,7 +6143,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6156,7 +6155,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6168,7 +6167,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -6180,7 +6179,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6192,7 +6191,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6204,7 +6203,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "press",
-   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit. Not tried."
+   "note": "Opens, closes or removes a part of the aircraft (taken from the name). Doors and hatches of MSFS 2024 can move the pilot out of the cockpit."
   },
   {
    "panel": "Walkaround",
@@ -6216,7 +6215,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6228,7 +6227,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6240,7 +6239,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6252,7 +6251,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6264,7 +6263,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6276,7 +6275,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6288,7 +6287,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6300,7 +6299,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   },
   {
    "panel": "Walkaround",
@@ -6312,7 +6311,7 @@
    "type": "COCKPIT INPUT EVENT",
    "rw": "R/W",
    "behavior": "",
-   "note": "Taken from the name; what it does and the values it takes are not known. Not tried."
+   "note": "From the control's name; values unknown."
   }
  ],
  "axis_controls": true

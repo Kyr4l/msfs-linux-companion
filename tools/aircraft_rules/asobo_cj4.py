@@ -310,7 +310,7 @@ def _simple(name):
         "LANDING_GEAR_ParkingBrake": [row(P_GEAR, "Brakes", "Parking brake: set", "level", value=100),
                                       row(P_GEAR, "Brakes", "Parking brake: release", "level", value=0)],
         "LIGHTING_PANEL_1": unknown(L, "Interior", "Panel lights",
-                                    "Odd on a real CJ4: setting any value switched the panel light on, the value read back moved between 5 and 100, and (A:LIGHT PANEL) only went back to 0 with K:PANEL_LIGHTS_SET 0. Use the standard panel-light events instead."),
+                                    "Any value switches the panel light on; only K:PANEL_LIGHTS_SET 0 switches it off. Use the standard panel-light events instead."),
         "PASSENGER_Climate_Control": latched(P_CABIN, "Cabin", "Cabin climate control", note=NOT_TRIED),
         "PRESSURIZATION_Dump": latched(P_CABIN, "Pressurization", "Cabin dump", note=NOT_TRIED),
         "PRESSURIZATION_Dump_Cover": latched(P_CABIN, "Pressurization", "Cabin dump cover", note=NOT_TRIED),

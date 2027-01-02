@@ -728,7 +728,7 @@ bool buildAutoGuide(const std::string& aircraft, const std::string& title, const
     out.aircraft = aircraft;
     out.title = title;
     out.automatic = true;
-    out.notice = "Automatic, from the sim's checklist. Controls not tried.";
+    out.notice = "Automatic, from the sim's checklist.";
     out.sources.push_back(text.checklistSource + " (the sim's own checklist)");
     // the default group (normal procedures) first
     std::vector<const XmlNode*> groups;

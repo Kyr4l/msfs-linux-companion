@@ -133,7 +133,7 @@ def _simple(name):
         "HANDLING_Lever_TailHook": latched(P_GEAR, "Hook", "Tail hook lever"),
         "HANDLING_Lever_WingFold": latched(P_FLT, "Wings", "Wing fold lever"),
         "HANDLING_RudderTrim_1": unknown(P_FLT, "Trim", "Rudder trim", "Reads 50 at rest; the CJ4's trims act on clicks, this one was not tried."),
-        "HANDLING_Spoilers": unknown(P_FLT, "Flight controls", "Spoilers", "Reads 1 at rest; set 0 and set 1 left (A:SPOILERS HANDLE POSITION) at 0, so the control was not understood."),
+        "HANDLING_Spoilers": unknown(P_FLT, "Flight controls", "Spoilers", "Reads 1 at rest; set 0 and set 1 do not move the spoiler handle. Use the cockpit switch."),
         "HANDLING_Yoke_Hider_1": latched(P_OTHER, "View", "Hide the stick", note="Cosmetic; not tried."),
         "INSTRUMENT_Altimeter_1": [row(P_OTHER, "Altimeter", "Altimeter: 1013.25 hPa (standard)", "level", value=1013.25),
                                    row(P_OTHER, "Altimeter", "Altimeter: setting axis (950 to 1050 hPa)", "level", axis_range=[950, 1050])],

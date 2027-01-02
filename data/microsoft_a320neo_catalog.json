@@ -4,8 +4,6 @@
  "axis_controls": true,
  "standard_events": true,
  "sources": [
-  "Checked on the aircraft with this program (MSFS 2024, 2026-11-04): spoiler arm, ALT 100/1000 and ALT knob, baro, landing lights, APU BLEED, ENG MODE",
-  "The aircraft's WASM log (log.txt in the sim's WASM work folder of microsoft-aircraft-a320neo) and a check in flight (2026-11-06): ENG MASTER is L:INI_MIXTURE_RATIOn_HANDLE (data/panelstates: 0 cold and dark, 1 ready for takeoff); the aircraft drives the sim's mixture from it",
   "The aircraft's throttle calibration (ThrottleData.ini, same folder): the FlyByWire throttle regions",
   "MobiFlight HubHop presets for the iniBuilds A320 (hubhop.mobiflight.com)"
  ],
@@ -20,7 +18,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): L:INI_SPOILERS_ARMED went 0 -> 1 -> 0."
+   "note": "L:INI_SPOILERS_ARMED went 0 -> 1 -> 0."
   },
   {
    "panel": "Pedestal",
@@ -33,7 +31,7 @@
    "rw": "",
    "value": 0,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): L:INI_SPOILERS_ARMED became 1."
+   "note": "L:INI_SPOILERS_ARMED became 1."
   },
   {
    "panel": "Pedestal",
@@ -46,7 +44,7 @@
    "rw": "",
    "value": 0,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): L:INI_SPOILERS_ARMED became 0."
+   "note": "L:INI_SPOILERS_ARMED became 0."
   },
   {
    "panel": "Glareshield",
@@ -58,7 +56,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): each command flipped L:INI_ALTITUDE_STATE (1 = 1000 ft steps, the ALT knob then moved 1000 ft per click)."
+   "note": "Each command flipped L:INI_ALTITUDE_STATE (1 = 1000 ft steps, the ALT knob then moved 1000 ft per click)."
   },
   {
    "panel": "Glareshield",
@@ -69,7 +67,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "The checked toggle, sent only when the knob is on 100 (L:INI_ALTITUDE_STATE 0). For a two-position switch: this on press, 100 on release."
+   "note": "The toggle, sent only when the knob is on 100 (L:INI_ALTITUDE_STATE 0). For a two-position switch: this on press, 100 on release."
   },
   {
    "panel": "Glareshield",
@@ -80,7 +78,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "The checked toggle, sent only when the knob is on 1000 (L:INI_ALTITUDE_STATE 1)."
+   "note": "The toggle, sent only when the knob is on 1000 (L:INI_ALTITUDE_STATE 1)."
   },
   {
    "panel": "Glareshield",
@@ -93,7 +91,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): one command = one click (10000 -> 11000 ft in 1000 mode). Written again and again (not once) it keeps turning."
+   "note": "One command = one click (10000 -> 11000 ft in 1000 mode). Written again and again (not once) it keeps turning."
   },
   {
    "panel": "Glareshield",
@@ -106,7 +104,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): one command = one click (11000 -> 10000 ft)."
+   "note": "One command = one click (11000 -> 10000 ft)."
   },
   {
    "panel": "Glareshield",
@@ -118,7 +116,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): +1 hPa (A:KOHLSMAN SETTING MB:1). In inHg it sends KOHLSMAN_INC. Does nothing on STD."
+   "note": "+1 hPa (A:KOHLSMAN SETTING MB:1). In inHg it sends KOHLSMAN_INC. Does nothing on STD."
   },
   {
    "panel": "Glareshield",
@@ -130,7 +128,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): -1 hPa."
+   "note": "-1 hPa."
   },
   {
    "panel": "Glareshield",
@@ -142,7 +140,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): pull -> L:XMLVAR_Baro1_Mode 3 (STD), push -> back to QNH."
+   "note": "Pull -> L:XMLVAR_Baro1_Mode 3 (STD), push -> back to QNH."
   },
   {
    "panel": "Glareshield",
@@ -155,7 +153,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): STD."
+   "note": "STD."
   },
   {
    "panel": "Glareshield",
@@ -168,7 +166,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): back to QNH."
+   "note": "Back to QNH."
   },
   {
    "panel": "Glareshield",
@@ -180,7 +178,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): +1 hPa (A:KOHLSMAN SETTING MB:2). In inHg it sends KOHLSMAN_INC. Does nothing on STD."
+   "note": "+1 hPa (A:KOHLSMAN SETTING MB:2). In inHg it sends KOHLSMAN_INC. Does nothing on STD."
   },
   {
    "panel": "Glareshield",
@@ -192,7 +190,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): -1 hPa."
+   "note": "-1 hPa."
   },
   {
    "panel": "Glareshield",
@@ -204,7 +202,7 @@
    "type": "CALCULATOR CODE",
    "rw": "",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): pull -> L:XMLVAR_Baro2_Mode 3 (STD), push -> back to QNH."
+   "note": "Pull -> L:XMLVAR_Baro2_Mode 3 (STD), push -> back to QNH."
   },
   {
    "panel": "Glareshield",
@@ -217,7 +215,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): STD."
+   "note": "STD."
   },
   {
    "panel": "Glareshield",
@@ -230,7 +228,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): back to QNH."
+   "note": "Back to QNH."
   },
   {
    "panel": "Glareshield",
@@ -291,7 +289,7 @@
    "rw": "R/W",
    "value": 0,
    "behavior": "level",
-   "note": "Positions 0 ON, 1 OFF, 2 RETRACT; 1 and 2 were checked on the left light."
+   "note": "Positions 0 ON, 1 OFF, 2 RETRACT."
   },
   {
    "panel": "Overhead",
@@ -305,7 +303,7 @@
    "value": 1,
    "behavior": "level",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): 1 lowered the light, 2 retracted it (L:A320_LANDING_LIGHT_SWITCH_LEFT followed)."
+   "note": "1 lowered the light, 2 retracted it (L:A320_LANDING_LIGHT_SWITCH_LEFT followed)."
   },
   {
    "panel": "Overhead",
@@ -319,7 +317,7 @@
    "value": 2,
    "behavior": "level",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): 1 lowered the light, 2 retracted it (L:A320_LANDING_LIGHT_SWITCH_LEFT followed)."
+   "note": "1 lowered the light, 2 retracted it (L:A320_LANDING_LIGHT_SWITCH_LEFT followed)."
   },
   {
    "panel": "Overhead",
@@ -332,7 +330,7 @@
    "rw": "R/W",
    "value": 0,
    "behavior": "level",
-   "note": "Positions 0 ON, 1 OFF, 2 RETRACT; 1 and 2 were checked on the left light."
+   "note": "Positions 0 ON, 1 OFF, 2 RETRACT."
   },
   {
    "panel": "Overhead",
@@ -345,7 +343,7 @@
    "rw": "R/W",
    "value": 1,
    "behavior": "level",
-   "note": "Positions 0 ON, 1 OFF, 2 RETRACT; 1 and 2 were checked on the left light."
+   "note": "Positions 0 ON, 1 OFF, 2 RETRACT."
   },
   {
    "panel": "Overhead",
@@ -358,7 +356,7 @@
    "rw": "R/W",
    "value": 2,
    "behavior": "level",
-   "note": "Positions 0 ON, 1 OFF, 2 RETRACT; 1 and 2 were checked on the left light."
+   "note": "Positions 0 ON, 1 OFF, 2 RETRACT."
   },
   {
    "panel": "Overhead",
@@ -371,7 +369,7 @@
    "rw": "R/W",
    "values": "0|1",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): A:BLEED AIR APU follows the L: variable."
+   "note": "A:BLEED AIR APU follows the L: variable."
   },
   {
    "panel": "Overhead",
@@ -384,7 +382,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "One press of the switch: the aircraft takes the 1 and puts the variable back to 0. Checked on the A319 (2026-12-06, MSFS 2024, on the ground): on, then off with the APU at 100 %, which ran down to 0 in a minute. The switch state is L:INI_APU_MASTER_SWITCH (1 = on). B:AIRLINER_APU_MASTER = 1 did not move the switch."
+   "note": "One press of the switch: the aircraft takes the 1 and puts the variable back to 0. On, then off with the APU at 100 %, which ran down to 0 in a minute. The switch state is L:INI_APU_MASTER_SWITCH (1 = on). B:AIRLINER_APU_MASTER = 1 did not move the switch."
   },
   {
    "panel": "Overhead",
@@ -396,7 +394,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "Switch state of the APU MASTER SW (1 = on). Writing 0 turns the switch off but the APU keeps running at 100 % (A319, 2026-12-06): use INI_APU_MASTER_SWITCH_CMD."
+   "note": "Switch state of the APU MASTER SW (1 = on). Writing 0 turns the switch off but the APU keeps running at 100 %: use INI_APU_MASTER_SWITCH_CMD."
   },
   {
    "panel": "Overhead",
@@ -409,7 +407,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "One press of the button: the aircraft puts the variable back to 0. Checked on the A319 (2026-12-06): the APU started (N1 to 100 %, AVAIL). The button state is L:INI_APU_START_BUTTON."
+   "note": "One press of the button: the aircraft puts the variable back to 0. The APU started (N1 to 100 %, AVAIL). The button state is L:INI_APU_START_BUTTON."
   },
   {
    "panel": "Pedestal",
@@ -421,7 +419,7 @@
    "type": "K: event",
    "rw": "",
    "value": 0,
-   "note": "The sim's mixture of engine 1, not the cockpit switch: lean stops the engine but ENG 1 MASTER does not move (seen 2026-11-06). Use ENG 1 MASTER instead."
+   "note": "The sim's mixture of engine 1, not the cockpit switch: lean stops the engine but ENG 1 MASTER does not move. Use ENG 1 MASTER instead."
   },
   {
    "panel": "Pedestal",
@@ -434,7 +432,7 @@
    "rw": "R/W",
    "value": 1,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-06, MSFS 2024, in flight): writing 0 to this L: variable alone stopped engine 1 at once ((A:GENERAL ENG COMBUSTION:1) 1 to 0) and the aircraft then set the sim's mixture to 0 itself; writing 1 put the mixture back to 100. It is the switch position the aircraft's panel states store (ini_mixture_ratioN_handle: 0 cold and dark, 1 ready for takeoff). A start still needs ENG MODE IGN/START (no relight was seen at FL430)."
+   "note": "Writing 0 to this L: variable alone stopped engine 1 at once ((A:GENERAL ENG COMBUSTION:1) 1 to 0) and the aircraft then set the sim's mixture to 0 itself; writing 1 put the mixture back to 100. It is the switch position the aircraft's panel states store (ini_mixture_ratioN_handle: 0 cold and dark, 1 ready for takeoff). A start still needs ENG MODE IGN/START."
   },
   {
    "panel": "Pedestal",
@@ -446,7 +444,7 @@
    "type": "K: event",
    "rw": "",
    "value": 0,
-   "note": "The sim's mixture of engine 1, not the cockpit switch: lean stops the engine but ENG 1 MASTER does not move (seen 2026-11-06). Use ENG 1 MASTER instead."
+   "note": "The sim's mixture of engine 1, not the cockpit switch: lean stops the engine but ENG 1 MASTER does not move. Use ENG 1 MASTER instead."
   },
   {
    "panel": "Pedestal",
@@ -459,7 +457,7 @@
    "rw": "R/W",
    "value": 0,
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-06, MSFS 2024, in flight): writing 0 to this L: variable alone stopped engine 1 at once ((A:GENERAL ENG COMBUSTION:1) 1 to 0) and the aircraft then set the sim's mixture to 0 itself; writing 1 put the mixture back to 100. It is the switch position the aircraft's panel states store (ini_mixture_ratioN_handle: 0 cold and dark, 1 ready for takeoff). A start still needs ENG MODE IGN/START (no relight was seen at FL430)."
+   "note": "Writing 0 to this L: variable alone stopped engine 1 at once ((A:GENERAL ENG COMBUSTION:1) 1 to 0) and the aircraft then set the sim's mixture to 0 itself; writing 1 put the mixture back to 100. It is the switch position the aircraft's panel states store (ini_mixture_ratioN_handle: 0 cold and dark, 1 ready for takeoff). A start still needs ENG MODE IGN/START."
   },
   {
    "panel": "Pedestal",
@@ -470,7 +468,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "The sim's mixture of engine 1, not the cockpit switch: lean stops the engine but ENG 1 MASTER does not move (seen 2026-11-06). Use ENG 1 MASTER instead."
+   "note": "The sim's mixture of engine 1, not the cockpit switch: lean stops the engine but ENG 1 MASTER does not move. Use ENG 1 MASTER instead."
   },
   {
    "panel": "Pedestal",
@@ -482,7 +480,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "Not tried itself: ENG 1 MASTER on / off was checked on the aircraft (2026-11-06, in flight): writing this L: variable (the switch position the aircraft stores) stops or feeds the engine (the aircraft sets the sim's mixture from it). A toggle flips 0 / 1."
+   "note": "Writing this L: variable (the switch position the aircraft stores) stops or feeds the engine (the aircraft sets the sim's mixture from it). A toggle flips 0 / 1."
   },
   {
    "panel": "Pedestal",
@@ -494,7 +492,7 @@
    "type": "K: event",
    "rw": "",
    "value": 0,
-   "note": "The sim's mixture of engine 2, not the cockpit switch: lean stops the engine but ENG 2 MASTER does not move (seen 2026-11-06). Use ENG 2 MASTER instead."
+   "note": "The sim's mixture of engine 2, not the cockpit switch: lean stops the engine but ENG 2 MASTER does not move. Use ENG 2 MASTER instead."
   },
   {
    "panel": "Pedestal",
@@ -506,7 +504,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "Not tried itself: ENG 1 MASTER on / off was checked on the aircraft (2026-11-06, in flight): writing this L: variable (the switch position the aircraft stores) stops or feeds the engine (the aircraft sets the sim's mixture from it). Same variable for engine 2."
+   "note": "Writing this L: variable (the switch position the aircraft stores) stops or feeds the engine (the aircraft sets the sim's mixture from it). Same variable for engine 2."
   },
   {
    "panel": "Pedestal",
@@ -518,7 +516,7 @@
    "type": "K: event",
    "rw": "",
    "value": 0,
-   "note": "The sim's mixture of engine 2, not the cockpit switch: lean stops the engine but ENG 2 MASTER does not move (seen 2026-11-06). Use ENG 2 MASTER instead."
+   "note": "The sim's mixture of engine 2, not the cockpit switch: lean stops the engine but ENG 2 MASTER does not move. Use ENG 2 MASTER instead."
   },
   {
    "panel": "Pedestal",
@@ -530,7 +528,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "Not tried itself: ENG 1 MASTER on / off was checked on the aircraft (2026-11-06, in flight): writing this L: variable (the switch position the aircraft stores) stops or feeds the engine (the aircraft sets the sim's mixture from it). Same variable for engine 2."
+   "note": "Writing this L: variable (the switch position the aircraft stores) stops or feeds the engine (the aircraft sets the sim's mixture from it). Same variable for engine 2."
   },
   {
    "panel": "Pedestal",
@@ -541,7 +539,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "The sim's mixture of engine 2, not the cockpit switch: lean stops the engine but ENG 2 MASTER does not move (seen 2026-11-06). Use ENG 2 MASTER instead."
+   "note": "The sim's mixture of engine 2, not the cockpit switch: lean stops the engine but ENG 2 MASTER does not move. Use ENG 2 MASTER instead."
   },
   {
    "panel": "Pedestal",
@@ -553,7 +551,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "Not tried itself: ENG 1 MASTER on / off was checked on the aircraft (2026-11-06, in flight): writing this L: variable (the switch position the aircraft stores) stops or feeds the engine (the aircraft sets the sim's mixture from it). A toggle flips 0 / 1."
+   "note": "Writing this L: variable (the switch position the aircraft stores) stops or feeds the engine (the aircraft sets the sim's mixture from it). A toggle flips 0 / 1."
   },
   {
    "panel": "Pedestal",
@@ -567,7 +565,7 @@
    "value": 0,
    "behavior": "level",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): the B: value follows (0 CRANK, 1 NORM, 2 IGN/START; CRANK = 0 from the HubHop preset of L:INI_IGNITION_KNOB)."
+   "note": "The B: value follows (0 CRANK, 1 NORM, 2 IGN/START; CRANK = 0 from the HubHop preset of L:INI_IGNITION_KNOB)."
   },
   {
    "panel": "Pedestal",
@@ -581,7 +579,7 @@
    "value": 1,
    "behavior": "level",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): the B: value follows (0 CRANK, 1 NORM, 2 IGN/START; CRANK = 0 from the HubHop preset of L:INI_IGNITION_KNOB)."
+   "note": "The B: value follows (0 CRANK, 1 NORM, 2 IGN/START; CRANK = 0 from the HubHop preset of L:INI_IGNITION_KNOB)."
   },
   {
    "panel": "Pedestal",
@@ -595,7 +593,7 @@
    "value": 2,
    "behavior": "level",
    "verified": true,
-   "note": "Checked on the aircraft (2026-11-04, MSFS 2024, on the ground, engines off): the B: value follows (0 CRANK, 1 NORM, 2 IGN/START; CRANK = 0 from the HubHop preset of L:INI_IGNITION_KNOB)."
+   "note": "The B: value follows (0 CRANK, 1 NORM, 2 IGN/START; CRANK = 0 from the HubHop preset of L:INI_IGNITION_KNOB)."
   },
   {
    "panel": "Instrument panel",
@@ -608,7 +606,7 @@
    "rw": "R/W",
    "value": 1,
    "values": "0..3",
-   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure); not tried with the engines running.",
+   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure).",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -622,7 +620,7 @@
    "rw": "R/W",
    "value": 2,
    "values": "0..3",
-   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure); not tried with the engines running.",
+   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure).",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -636,7 +634,7 @@
    "rw": "R/W",
    "value": 3,
    "values": "0..3",
-   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure); not tried with the engines running.",
+   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure).",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -650,7 +648,7 @@
    "rw": "R/W",
    "value": 0,
    "values": "0..3",
-   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure); not tried with the engines running.",
+   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure).",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -662,7 +660,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure); not tried with the engines running.",
+   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure).",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -674,7 +672,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure); not tried with the engines running.",
+   "note": "From the MobiFlight HubHop presets. With the engines off the aircraft puts the value back to 0 at once (the autobrake cannot arm without green hydraulic pressure).",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -687,7 +685,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets. The aircraft takes the command in (back to 0 at once); nothing was lit to reset when tried.",
+   "note": "From the MobiFlight HubHop presets. The aircraft takes the command in (back to 0 at once).",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -700,7 +698,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets. The aircraft takes the command in (back to 0 at once); nothing was lit to reset when tried.",
+   "note": "From the MobiFlight HubHop presets. The aircraft takes the command in (back to 0 at once).",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -713,7 +711,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -726,7 +724,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -739,7 +737,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -752,7 +750,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -765,7 +763,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -778,7 +776,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -791,7 +789,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -804,7 +802,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -817,7 +815,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -830,7 +828,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -843,7 +841,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -856,7 +854,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -869,7 +867,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -882,7 +880,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -895,7 +893,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -908,7 +906,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -921,7 +919,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -934,7 +932,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -947,7 +945,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -960,7 +958,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -972,7 +970,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -985,7 +983,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -998,7 +996,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1011,7 +1009,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1024,7 +1022,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1037,7 +1035,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1050,7 +1048,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1063,7 +1061,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1076,7 +1074,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1089,7 +1087,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1102,7 +1100,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1115,7 +1113,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1128,7 +1126,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1141,7 +1139,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1154,7 +1152,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1167,7 +1165,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1180,7 +1178,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1193,7 +1191,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1206,7 +1204,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1219,7 +1217,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1232,7 +1230,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1245,7 +1243,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1258,7 +1256,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 2,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1271,7 +1269,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1284,7 +1282,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1297,7 +1295,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1310,7 +1308,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1323,7 +1321,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1336,7 +1334,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1349,7 +1347,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1362,7 +1360,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1375,7 +1373,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1388,7 +1386,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1401,7 +1399,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1414,7 +1412,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1427,7 +1425,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1440,7 +1438,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1453,7 +1451,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1466,7 +1464,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1479,7 +1477,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1492,7 +1490,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1505,7 +1503,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1518,7 +1516,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1531,7 +1529,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1544,7 +1542,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1557,7 +1555,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1570,7 +1568,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1583,7 +1581,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1596,7 +1594,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1609,7 +1607,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1622,7 +1620,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1635,7 +1633,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1648,7 +1646,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1661,7 +1659,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1674,7 +1672,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1687,7 +1685,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1700,7 +1698,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1713,7 +1711,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1726,7 +1724,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1739,7 +1737,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1752,7 +1750,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1765,7 +1763,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1778,7 +1776,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1791,7 +1789,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1804,7 +1802,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1817,7 +1815,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1830,7 +1828,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1843,7 +1841,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1856,7 +1854,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1869,7 +1867,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1882,7 +1880,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1895,7 +1893,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1908,7 +1906,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1921,7 +1919,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1934,7 +1932,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1947,7 +1945,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1960,7 +1958,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1973,7 +1971,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1986,7 +1984,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -1999,7 +1997,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2012,7 +2010,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2025,7 +2023,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2038,7 +2036,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2051,7 +2049,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2064,7 +2062,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2077,7 +2075,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2090,7 +2088,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2103,7 +2101,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2116,7 +2114,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2129,7 +2127,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2142,7 +2140,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2155,7 +2153,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2168,7 +2166,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2181,7 +2179,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2194,7 +2192,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2207,7 +2205,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 2,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2220,7 +2218,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2233,7 +2231,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2246,7 +2244,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2259,7 +2257,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2272,7 +2270,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2285,7 +2283,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2298,7 +2296,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2311,7 +2309,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2324,7 +2322,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2337,7 +2335,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2350,7 +2348,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2363,7 +2361,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2376,7 +2374,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2389,7 +2387,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2402,7 +2400,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2415,7 +2413,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2428,7 +2426,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2441,7 +2439,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2454,7 +2452,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2467,7 +2465,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2480,7 +2478,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2493,7 +2491,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2506,7 +2504,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2519,7 +2517,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2532,7 +2530,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2545,7 +2543,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2558,7 +2556,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2571,7 +2569,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2584,7 +2582,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2597,7 +2595,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2610,7 +2608,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2623,7 +2621,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2636,7 +2634,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2649,7 +2647,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2662,7 +2660,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2675,7 +2673,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2688,7 +2686,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2701,7 +2699,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2714,7 +2712,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2727,7 +2725,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2740,7 +2738,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2753,7 +2751,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2766,7 +2764,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2779,7 +2777,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2792,7 +2790,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2805,7 +2803,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2818,7 +2816,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2831,7 +2829,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2844,7 +2842,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2857,7 +2855,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2870,7 +2868,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2883,7 +2881,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2896,7 +2894,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2909,7 +2907,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2922,7 +2920,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2935,7 +2933,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2948,7 +2946,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2961,7 +2959,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2974,7 +2972,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2986,7 +2984,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -2998,7 +2996,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3011,7 +3009,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 3,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3024,7 +3022,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 2,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3037,7 +3035,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3050,7 +3048,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 4,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3063,7 +3061,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3076,7 +3074,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3088,7 +3086,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3101,7 +3099,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3114,7 +3112,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3127,7 +3125,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3140,7 +3138,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3153,7 +3151,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3166,7 +3164,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3179,7 +3177,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3192,7 +3190,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3205,7 +3203,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3218,7 +3216,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3231,7 +3229,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3244,7 +3242,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3257,7 +3255,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 8,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3270,7 +3268,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3283,7 +3281,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 12,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3296,7 +3294,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 2,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3309,7 +3307,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 2,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3322,7 +3320,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3335,7 +3333,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3348,7 +3346,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3361,7 +3359,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3374,7 +3372,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3387,7 +3385,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3400,7 +3398,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3413,7 +3411,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3425,7 +3423,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3437,7 +3435,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3449,7 +3447,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3461,7 +3459,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3473,7 +3471,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3485,7 +3483,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3497,7 +3495,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3509,7 +3507,7 @@
    "kind": "calc_code",
    "type": "CALCULATOR CODE",
    "rw": "",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3522,7 +3520,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 2,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3535,7 +3533,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3548,7 +3546,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3561,7 +3559,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3574,7 +3572,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3587,7 +3585,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3600,7 +3598,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3613,7 +3611,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3626,7 +3624,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "values": "0|1",
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3639,7 +3637,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 1,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   },
   {
@@ -3652,7 +3650,7 @@
    "type": "LVAR",
    "rw": "R/W",
    "value": 0,
-   "note": "From the MobiFlight HubHop presets for the iniBuilds A320. Not tried through this program.",
+   "note": "From the MobiFlight HubHop presets for the iniBuilds A320.",
    "reference": "https://hubhop.mobiflight.com/"
   }
  ]

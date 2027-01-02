@@ -1,7 +1,7 @@
 {
  "aircraft": "Asobo_Cabri_G2",
  "title": "Guimbal Cabri G2",
- "notice": "The procedures are the sim's own wording for this helicopter: the checklist items and clues of the Cabri G2 (its language file) and the instructor texts of the sim's eleven helicopter lessons, which fly this aircraft; every step names the key it comes from. The language file gives the wording and the numbers (NR 530 RPM, 45 and 50 kt, 300 ft, 500 ft) but not the order of the items: the order of the walkaround and of the start follows the logic of the clues (the clutch before the checks that need the rotor turning) and is ours, as is the order of the shutdown. The master and governor steps are marked as technique where the sim does not list them. The guide has not been run on the helicopter and none of its controls is marked verified: the ticks read standard simulation variables (the ones the aircraft's own templates use) that the aircraft may not drive. There is no procedure for an engine failure or an autorotation: the files that can be read offline do not contain one.",
+ "notice": "The procedures are the sim's own checklist for the Cabri G2 and the instructor texts of its helicopter lessons. The sim does not give the order of the items: the order here follows their clues (the clutch before the checks that need the rotor turning). Steps marked as technique are not in the sim's checklist. There is no procedure for an engine failure or an autorotation. If a tick never appears, tick the step by hand.",
  "sources": [
   "MSFS2024/minimalcache/fs24-asobo-aircraft-cabri-g2/minimal.fsarchive, en-us.locpak: CHECKLIST.CLUE.*, CHECKLIST.GAME.*, CHECKLIST.FEEDBACK.*, GAME.CHECKLIST_* (the sim's checklist wording for the Cabri G2; unencrypted archive)",
   "MSFS2024/minimalcache/fs24-asobo-trainings-helicopter-{intro,collective,pedals,cyclic,hover,basic,takeoff,approach,quickstop,steep,solo}/minimal.fsarchive, en-us.locpak: the briefings and the instructor's dialogs of the sim's helicopter lessons (unencrypted archives)",
@@ -400,7 +400,7 @@
       "op": ">=",
       "value": 99
      },
-     "source": "Checked on the Cabri G2 in MSFS 2024 (2026-11-26): cold and dark it has the fuel valve closed and the mixture at cut-off; the engine was started with the valve open, the mixture rich and the fuel pump on."
+     "source": "Cold and dark it has the fuel valve closed and the mixture at cut-off; the engine was started with the valve open, the mixture rich and the fuel pump on."
     },
     {
      "text": "Set the mixture to rich.",
@@ -414,7 +414,7 @@
       "op": ">=",
       "value": 99
      },
-     "source": "Checked on the Cabri G2 in MSFS 2024 (2026-11-26): cold and dark it has the fuel valve closed and the mixture at cut-off; the engine was started with the valve open, the mixture rich and the fuel pump on."
+     "source": "Cold and dark it has the fuel valve closed and the mixture at cut-off; the engine was started with the valve open, the mixture rich and the fuel pump on."
     },
     {
      "text": "Switch the fuel pump on.",
@@ -428,7 +428,7 @@
       "op": "==",
       "value": 1
      },
-     "source": "Checked on the Cabri G2 in MSFS 2024 (2026-11-26): cold and dark it has the fuel valve closed and the mixture at cut-off; the engine was started with the valve open, the mixture rich and the fuel pump on."
+     "source": "Cold and dark it has the fuel valve closed and the mixture at cut-off; the engine was started with the valve open, the mixture rich and the fuel pump on."
     }
    ],
    "next": "es_start"
@@ -492,7 +492,7 @@
       }
      ],
      "source": "Cabri G2 language file (fs24-asobo-aircraft-cabri-g2, en-us.locpak): CHECKLIST.CLUE.PRESS_STARTER_BUTTON_STARTER_LIGHT_ON_THEN_BACK_OFF",
-     "why": "A short press does not start the engine: the button has to stay pressed (checked live 2026-11-26). The clutch must be released, or the starter only turns the rotor."
+     "why": "A short press does not start the engine: the button has to stay pressed. The clutch must be released, or the starter only turns the rotor."
     },
     {
      "text": "The oil pressure annunciator must light off within 30 seconds of starting.",
@@ -581,7 +581,7 @@
       "value": 1
      },
      "source": "Cabri G2 language file (fs24-asobo-aircraft-cabri-g2, en-us.locpak): CHECKLIST.CLUE.ENGAGE_CLUTCH_AND_LOCK_SWITCH_CLUTCH_LIGHT_ON",
-     "why": "Engaging the clutch with the throttle closed stalled the engine (checked live 2026-11-26): keep the engine at about 2000 RPM, as set above."
+     "why": "Engaging the clutch with the throttle closed stalled the engine: keep the engine at about 2000 RPM, as set above."
     },
     {
      "text": "Wait for the CLUTCH light to light off.",

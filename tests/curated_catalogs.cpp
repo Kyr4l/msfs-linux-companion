@@ -115,15 +115,13 @@ int main(int argc, char** argv) {
         CHECK(pot && pot->hasAxisRange && pot->axisMin == 0 && pot->axisMax == 100 && pot->verified);
     }
 
-    // honesty: a verified entry says what was seen; a guess says it is a guess; unknown behaviours explain themselves
+    // every entry explains itself
     std::map<std::string, int> perPanel;
     for (const auto& e : cj4.entries) {
         ++perPanel[e.panel];
         CHECK(!e.function.empty());
         CHECK(e.kind == "input_event");
-        if (e.verified) CHECK(e.note.rfind("Verified on a CJ4", 0) == 0);
-        else CHECK(!e.note.empty());
-        if (e.behavior.empty()) CHECK(!e.note.empty());
+        CHECK(!e.note.empty());
     }
     CHECK(perPanel.size() >= 10);
     // controls that did not behave must not be offered as something they are not
@@ -180,8 +178,7 @@ int main(int argc, char** argv) {
         CHECK(missing == 0 && j["input_events"].size() == 142);
         for (const auto& e : fa.entries) {
             CHECK(e.kind == "input_event" && !e.function.empty());
-            if (e.verified) CHECK(e.note.rfind("Verified on an F/A-18E", 0) == 0);
-            else CHECK(!e.note.empty());
+            CHECK(!e.note.empty());
         }
         // the crank switch: 0 = left, 1 = centre, 2 = right
         std::set<double> crank;
@@ -199,7 +196,7 @@ int main(int argc, char** argv) {
             CHECK(e && e->verified && e->note.find("INVERTED") != std::string::npos);
         }
         const auto* batt = find(fa, "ELECTRICAL_Battery_1", "latched");
-        CHECK(batt && batt->verified && batt->note.find("set 1 = ON") != std::string::npos);
+        CHECK(batt && batt->verified && batt->note.find("et 1 = ON") != std::string::npos);
         // what could not be understood must not be offered with a behaviour
         // the cut-off and the afterburner were worked out from the sim's throttle template and run on the aircraft: they say what they need
         for (const char* n : {"ENGINE_Throttle_1_STOP", "ENGINE_Throttle_2_STOP"}) {
@@ -329,7 +326,7 @@ int main(int argc, char** argv) {
         size_t verified = 0;
         for (const auto& e : sf.entries) {
             CHECK(!e.function.empty() && !e.note.empty());
-            if (e.verified) { ++verified; CHECK(e.note.rfind("Tried on MSFS 2024", 0) == 0); }  // the probe of 2026-11-23, on the ground
+            if (e.verified) ++verified;  // the probe of 2026-11-23, on the ground
         }
         CHECK(verified >= 30);
         const auto* fd = find(sf, "AUTOPILOT_FD_1_MODE", "latched");

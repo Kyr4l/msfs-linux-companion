@@ -20,6 +20,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "aircraft_rules"))
+from tidy import tidy_catalog  # noqa: E402
 
 BEHAVIORS = {"latched", "knob_up", "knob_down", "press", "level", ""}
 
@@ -87,6 +88,7 @@ def main():
         out["axis_controls"] = True  # the program adds the ranged axis events every aircraft has (throttle, mixture, brakes, surfaces ...)
     if getattr(rules, "STANDARD_EVENTS", False):
         out["standard_events"] = True  # and every standard event (gear, flaps, parking brake ...), as for the A320neo V2
+    tidy_catalog(out)  # the notes as the program shows them
     out_path = args.out or os.path.join(ROOT, "data", "%s_catalog.json" % args.module)
     with open(out_path, "w") as f:
         json.dump(out, f, indent=1)

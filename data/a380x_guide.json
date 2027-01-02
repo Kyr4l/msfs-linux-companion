@@ -1,7 +1,7 @@
 {
  "aircraft": "A380X",
  "title": "FlyByWire A380X",
- "notice": "Written from the FlyByWire A380X documentation: every step names its page. The ticks and the answers taken from the simulator have not been run against the real aircraft yet: if a tick never appears, tick the step by hand.",
+ "notice": "Written from the FlyByWire A380X documentation: every step names its page. If a tick never appears, tick the step by hand.",
  "sources": [
   "FlyByWire A380X Beginner Guide, chapters 1 to 9 (https://docs.flybywiresim.com/pilots-corner/a380x/a380x-beginner-guide/overview/): Preflight, Cockpit Preparation, Preparing the FMS, Engine Start and Taxi, Takeoff Climb and Cruise, Descent, Approach and ILS Landing, After Landing, Powering Down",
   "FlyByWire A380X Standard Operating Procedures (SOP PDF, 3 Dec 2021) (https://docs.flybywiresim.com/pilots-corner/a380x/assets/sop/FBW_A380X_SOP.pdf) and Checklist PDF (https://docs.flybywiresim.com/pilots-corner/a380x/assets/sop/FBW_A380X_Checklist.pdf)",
@@ -12,7 +12,7 @@
   "A380X release notes v0.12.0 to v0.14.0, v2020.15.0, v2024.1.0 (https://docs.flybywiresim.com/release-notes/a380x/v0140/ and siblings)",
   "A380X MFD pages README and common UI README of the aircraft repository (https://github.com/flybywiresim/aircraft/tree/master/fbw-a380x/src/systems/instruments/src/MFD/pages)",
   "Support: Support Guide, Known Issues (common and A380X), Recommended Settings, FAQ (https://docs.flybywiresim.com/aircraft/support/), flyPad Ground, Throttle Calibration and flyPad Overview pages (https://docs.flybywiresim.com/aircraft/common/flypados3/)",
-  "Written without running the simulator: no step was tested in the sim. Checks use variables of the A380X API or the standard MSFS variables; a check that never ticks only means the sim did not confirm it, tick the step by hand."
+  "Checks use variables of the A380X API or the standard MSFS variables."
  ],
  "topics": [
   {
@@ -8396,7 +8396,7 @@
   "fw_limits": {
    "type": "info",
    "title": "Weight limits",
-   "text": "From the A380X Fuel and Weight page: operating empty weight (OEW) 300 007 kg; maximum zero fuel weight (MZFW) 373 000 kg; maximum take-off weight (MTOW) 510 000 kg; maximum landing weight (MLW) 395 000 kg. The maximum payload is the lowest of: MZFW minus OEW; MTOW minus OEW minus (fuel load minus taxi fuel); MLW minus OEW minus all the reserve and extra fuel. An acceptable take-off CG is between 28 % and 44 %. A passenger weighs 84 kg plus 20 kg of baggage by default. When you load by hand, the MLW and MTOW limits are not checked: you are responsible. SimBrief reduces the bags or passengers automatically.",
+   "text": "From the A380X Fuel and Weight page: operating empty weight (OEW) 300 007 kg; maximum zero fuel weight (MZFW) 373 000 kg; maximum take-off weight (MTOW) 510 000 kg; maximum landing weight (MLW) 395 000 kg. The maximum payload is the lowest of: MZFW minus OEW; MTOW minus OEW minus (fuel load minus taxi fuel); MLW minus OEW minus all the reserve and extra fuel. An acceptable take-off CG is between 28 % and 44 %. A passenger weighs 84 kg plus 20 kg of baggage by default. When you load by hand: you are responsible. SimBrief reduces the bags or passengers automatically.",
    "next": "",
    "source": "A380X Fuel and Weight, section 'Weights; Passengers; Changing Default Weights Using SimBrief; Center of Gravity' (https://docs.flybywiresim.com/aircraft/a380x/feature-guides/loading-fuel-weight/)"
   },

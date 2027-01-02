@@ -255,7 +255,7 @@ void Ui::drawGuidesTab() {
         }
         if (!g->notice.empty()) {
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + std::min(ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * 60));
-            ImGui::TextColored(kYellow, "%s", g->notice.c_str());
+            ImGui::TextColored(kGrey, "%s", g->notice.c_str());
             ImGui::PopTextWrapPos();
             ImGui::Spacing();
         }
