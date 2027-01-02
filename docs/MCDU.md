@@ -89,7 +89,7 @@ is on or measured, cyan for what you can change or press, amber boxes for an ent
 
 | Key | Page |
 |---|---|
-| MCDU MENU | DESKTOP (back to the last page), mute, lock the PC, screen off |
+| MCDU MENU | DESKTOP (back to the last page), lock the PC, screen off |
 | INIT | Local and UTC time, 24H/12H, chrono, home airport |
 | DATA | DATA INDEX: PC status, and a monitor each for CPU (and its cores), memory, GPU, disks, network and power |
 | PERF | Media: one page per player (← → between them; the title shows 1/3 and ←→ when there are several; it opens on the player that is playing): track, shuffle and repeat, play, PREV / NEXT TRACK. R1 APP / ALL picks what ↑ ↓ (5 % a press) and MUTE act on: the player's program or the PC's output; the level shows next to VOLUME, and the choice is remembered. A title or artist too long for the screen scrolls |

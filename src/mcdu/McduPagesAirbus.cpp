@@ -254,9 +254,6 @@ void PageHost::buildAMenu(Frame& f) {
     s.put(2, 0, "<DESKTOP", Color::Green);
     s.put(2, 9, "(SEL)", Color::Green, true);
     f.side(0, "Desktop", [this] { go(lastPage_); });
-    label(s, 1, "", "SOUND");
-    s.putRight(2, "MUTE>");
-    f.side(6, "Mute", [this] { actions_.tapKeys({KEY_MUTE}); say("MUTE"); });
     s.put(10, 0, "<LOCK PC");
     f.side(4, "Lock PC", [this] { actions_.tapKeys({KEY_LEFTMETA, KEY_L}); say("PC LOCKED"); });
     s.putRight(10, "SCREEN OFF>");

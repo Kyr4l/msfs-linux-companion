@@ -308,7 +308,6 @@ void PageHost::buildMenu(Frame& f) {
     f.right(1, "Keys", [this] { go(PageId::Keys); });
     f.right(2, "Type", [this] { go(PageId::Type); });
     f.right(3, "Disks", [this] { go(PageId::Disks); });
-    f.right(4, "Mute", [this] { actions_.tapKeys({KEY_MUTE}); say("MUTE"); });
     f.right(5, "Screen off", [this] { actions_.sleepScreen(); });
     if (!modes_.empty()) f.left(6, modes_[0], [this] { modePick_ = 0; });
     if (modes_.size() > 1) f.right(6, modes_[1], [this] { modePick_ = 1; });

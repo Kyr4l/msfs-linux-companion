@@ -1260,7 +1260,8 @@ static void testPages() {
     p.render(s, now);
     CHECK(rowText(s, 0).find("MCDU MENU") != std::string::npos);
     CHECK(p.refreshMs() == 0);  // a page that does not change costs nothing
-    for (size_t i : {0u, 1u, 2u, 3u, 4u, 6u, 7u, 8u, 9u, 10u}) CHECK(!p.sideLabels()[i].empty());  // the side keys all do something here
+    for (size_t i : {0u, 1u, 2u, 3u, 4u, 6u, 7u, 8u, 10u}) CHECK(!p.sideLabels()[i].empty());  // the side keys do something here
+    CHECK(p.sideLabels()[9].empty());  // R4: free (mute is on the media page)
 
     p.onKey(Key::L1);
     CHECK(p.page() == PageId::Clock && p.refreshMs() == 1000);
