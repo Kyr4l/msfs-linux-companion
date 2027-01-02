@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kyr4l
 #pragma once
-// What the service knows, handed to the pages and the Git tab as a copy.
+// What the service knows, handed to the pages and the settings as a copy.
 #include <cstdint>
 #include <map>
 #include <memory>

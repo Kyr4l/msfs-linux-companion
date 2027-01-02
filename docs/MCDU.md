@@ -49,7 +49,7 @@ Pick **Gamepad** before starting the game: many games only look for controllers 
 * **Close to tray**: closing the window leaves the program in the tray. The window, its GPU context and its fonts are freed until it is opened again.
 * **Start at login**: starts in the tray with your desktop session (`--tray`).
 * **Sidebar** (Settings): untick a page to leave it out of the sidebar (or right-click it in the sidebar: **Hide from sidebar**). Home and Settings always stay.
-* **Tray icon** (Settings › Appearance): **Colour** (the logo, a heading indicator), or the logo in one colour to match the panel: **Light** for a dark panel, **Dark** for a light one.
+* **Tray icon** (Settings › General): **Colour** (the logo, a heading indicator), or the logo in one colour to match the panel: **Light** for a dark panel, **Dark** for a light one.
 * Starting the program again opens the window of the running copy. There is never more than one.
 
 ## The MCDU

@@ -150,6 +150,11 @@ private:
     void drawLogTab();
     void drawSettingsTab();
     void drawPluginsSection();
+    void drawGeneralSettings();
+    void drawConnectionSection();
+    void drawAboutSection();
+    int settingsSub_ = 0;         // the tab of the Settings page
+    std::string settingsPlugin_;  // under Plugins: the plugin whose settings are shown ("" = the list)
     // The Settings page: edited here (the look shows at once while the page is shown), changed ones framed, kept by one Save
     struct SettingsDraft {
         double uiScale = 1.0;
@@ -171,6 +176,7 @@ private:
     SettingsDraft settingsFromSaved() const;
     int settingsChanges() const;
     void drawGameApiSection();
+    void syncApiDraft();
     void drawDiscordSection();
     int apiChanges() const;
     api::ApiConfig apiDraft_, apiBase_;

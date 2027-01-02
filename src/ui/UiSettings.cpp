@@ -123,10 +123,79 @@ void Ui::drawSettingsTab() {
     }
     SettingsDraft& d = settingsDraft_;
     const SettingsDraft& b = settingsBase_;
-    const float fs = ImGui::GetFontSize();
-    const float bar = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2;
-    ImGui::BeginChild("##settings_body", ImVec2(0, -bar));
+    syncApiDraft();
+    enum Tab { General, Connections, Plugins, About };
+    tabRow("settings_sub", {"General", "Connections", "Plugins", "About"}, settingsSub_);
+    const int changes = settingsChanges() + apiChanges();
+    // a plugin's own settings have their own Save: the page's shows there only for edits made on the other tabs
+    const bool pluginPage = settingsSub_ == Plugins && ctx_.plugins && !settingsPlugin_.empty();
+    const bool saveShown = !pluginPage || changes > 0;
+    const float bar = saveShown ? ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2 : 0.0f;
+    ImGui::BeginChild(("##settings_body" + std::to_string(settingsSub_) + settingsPlugin_).c_str(), ImVec2(0, -bar));  // each tab keeps its own scroll
+    switch (settingsSub_) {
+        case General: drawGeneralSettings(); break;
+        case Connections:
+            drawConnectionSection();
+            drawDiscordSection();
+            drawGameApiSection();
+            break;
+        case Plugins: drawPluginsSection(); break;
+        default: drawAboutSection(); break;
+    }
+    ImGui::EndChild();
+    if (!saveShown) return;
 
+    // one Save for the whole page
+    ImGui::Separator();
+    const bool portOk = apiDraft_.port >= 1024;
+    switch (saveBar("settings", changes, portOk)) {
+        case 1: {
+            Settings& s = ctx_.settings;
+            const bool pluginsChanged = d.disabledPlugins != b.disabledPlugins;
+            s.uiScale = d.uiScale;
+            s.trayIcon = d.trayIcon;
+            s.uiTheme = d.uiTheme;
+            s.uiDensity = d.uiDensity;
+            s.idleFps = d.idleFps;
+            s.themeFromProfile = d.themeFromProfile;
+            s.host = d.host;
+            s.port = d.port;
+            s.autoConnect = d.autoConnect;
+            s.disabledPlugins = d.disabledPlugins;
+            s.hiddenTabs = d.hiddenTabs;
+            s.allPanelTabs = d.allPanelTabs;
+            s.discord = d.discord;
+            if (ctx_.desktop) ctx_.desktop->configureDiscord(s.discord);
+            ctx_.bridge.setAutoConnect(s.autoConnect);
+            if (apiChanges()) {
+                api::ApiConfig next = apiDraft_;
+                next.apps.erase(std::remove_if(next.apps.begin(), next.apps.end(), [&](const api::ApiApp& a) {
+                                    return std::find(apiRemoved_.begin(), apiRemoved_.end(), a.name) != apiRemoved_.end();
+                                }), next.apps.end());
+                s.api = next;
+                apiDraft_ = apiBase_ = next;
+                apiRemoved_.clear();
+                if (ctx_.desktop) ctx_.desktop->configureApi(next);
+            }
+            settingsBase_ = d;
+            ctx_.save();
+            if (pluginsChanged && ctx_.plugins) ctx_.plugins->requestReload();  // between two frames (main())
+            break;
+        }
+        case -1:
+            settingsDraft_ = settingsBase_;
+            apiDraft_ = apiBase_;
+            apiRemoved_.clear();
+            apiConfirmRemove_.clear();
+            break;
+        default: break;
+    }
+}
+
+void Ui::drawGeneralSettings() {
+    SettingsDraft& d = settingsDraft_;
+    const SettingsDraft& b = settingsBase_;
+    const float fs = ImGui::GetFontSize();
     ImGui::SeparatorText("Appearance");
     {
         struct Size { const char* label; double scale; };
@@ -231,7 +300,13 @@ void Ui::drawSettingsTab() {
         ImGui::TextDisabled("Include devices that are not connected");
     }
 
-    ImGui::SeparatorText("Connection");
+}
+
+void Ui::drawConnectionSection() {
+    SettingsDraft& d = settingsDraft_;
+    const SettingsDraft& b = settingsBase_;
+    const float fs = ImGui::GetFontSize();
+    ImGui::SeparatorText("MSFS");
     fieldLabel("Host");
     ImGui::SetNextItemWidth(fs * 14);
     ImGui::InputText("##host", &d.host);
@@ -252,10 +327,9 @@ void Ui::drawSettingsTab() {
     ImGui::SameLine();
     if (ImGui::Button("Disconnect")) ctx_.bridge.disconnect();
 
-    drawDiscordSection();
-    drawGameApiSection();
-    drawPluginsSection();
+}
 
+void Ui::drawAboutSection() {
     ImGui::SeparatorText("Files");
     if (ImGui::BeginTable("files", 2, ImGuiTableFlags_SizingFixedFit)) {  // the names set the first column: no name runs under its path
         ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthFixed);
@@ -275,54 +349,6 @@ void Ui::drawSettingsTab() {
     ImGui::SeparatorText("About");
     ImGui::Text("msfs-linux-companion %s (Dear ImGui %s)", COMPANION_VERSION, IMGUI_VERSION);
     ImGui::TextDisabled("GPL-3.0-only. github.com/Kyr4l/msfs-linux-companion");
-    ImGui::EndChild();
-
-    // one Save for the whole page
-    ImGui::Separator();
-    const int changes = settingsChanges() + apiChanges();
-    const bool portOk = apiDraft_.port >= 1024;
-    switch (saveBar("settings", changes, portOk)) {
-        case 1: {
-            Settings& s = ctx_.settings;
-            const bool pluginsChanged = d.disabledPlugins != b.disabledPlugins;
-            s.uiScale = d.uiScale;
-            s.trayIcon = d.trayIcon;
-            s.uiTheme = d.uiTheme;
-            s.uiDensity = d.uiDensity;
-            s.idleFps = d.idleFps;
-            s.themeFromProfile = d.themeFromProfile;
-            s.host = d.host;
-            s.port = d.port;
-            s.autoConnect = d.autoConnect;
-            s.disabledPlugins = d.disabledPlugins;
-            s.hiddenTabs = d.hiddenTabs;
-            s.allPanelTabs = d.allPanelTabs;
-            s.discord = d.discord;
-            if (ctx_.desktop) ctx_.desktop->configureDiscord(s.discord);
-            ctx_.bridge.setAutoConnect(s.autoConnect);
-            if (apiChanges()) {
-                api::ApiConfig next = apiDraft_;
-                next.apps.erase(std::remove_if(next.apps.begin(), next.apps.end(), [&](const api::ApiApp& a) {
-                                    return std::find(apiRemoved_.begin(), apiRemoved_.end(), a.name) != apiRemoved_.end();
-                                }), next.apps.end());
-                s.api = next;
-                apiDraft_ = apiBase_ = next;
-                apiRemoved_.clear();
-                if (ctx_.desktop) ctx_.desktop->configureApi(next);
-            }
-            settingsBase_ = d;
-            ctx_.save();
-            if (pluginsChanged && ctx_.plugins) ctx_.plugins->requestReload();  // between two frames (main())
-            break;
-        }
-        case -1:
-            settingsDraft_ = settingsBase_;
-            apiDraft_ = apiBase_;
-            apiRemoved_.clear();
-            apiConfirmRemove_.clear();
-            break;
-        default: break;
-    }
 }
 
 // The Discord status while MSFS runs: on / off, what it shows, the timer. Part of the page's one Save.
@@ -375,8 +401,7 @@ int Ui::apiChanges() const {
     return changes;
 }
 
-void Ui::drawGameApiSection() {
-    ImGui::SeparatorText("Game API");
+void Ui::syncApiDraft() {
     const api::ApiConfig& saved = ctx_.settings.api;
     if (!apiInit_) {
         apiDraft_ = apiBase_ = saved;
@@ -392,6 +417,11 @@ void Ui::drawGameApiSection() {
         if (apiDraft_.network == apiBase_.network) apiDraft_.network = saved.network;
         apiBase_ = saved;
     }
+}
+
+void Ui::drawGameApiSection() {
+    ImGui::SeparatorText("Game API");
+    const api::ApiConfig& saved = ctx_.settings.api;
     const auto savedApp = [&](const std::string& name) -> const api::ApiApp* {
         for (const auto& a : apiBase_.apps)
             if (a.name == name) return &a;
@@ -494,8 +524,27 @@ void Ui::drawGameApiSection() {
 }
 
 void Ui::drawPluginsSection() {
-    ImGui::SeparatorText("Plugins");
     const auto* pm = ctx_.plugins;
+    if (pm && !pm->settingsSections().empty()) {  // the list, then a tab per plugin with settings
+        const auto& sections = pm->settingsSections();
+        std::vector<const char*> names = {"Installed"};
+        int pick = 0;
+        for (const auto& h : sections) {
+            if (h.plugin + "/" + h.name == settingsPlugin_) pick = static_cast<int>(names.size());
+            names.push_back(h.name.c_str());
+        }
+        tabRow("plugin_tabs", names, pick);
+        settingsPlugin_ = pick == 0 ? "" : sections[static_cast<size_t>(pick - 1)].plugin + "/" + sections[static_cast<size_t>(pick - 1)].name;
+        if (pick > 0) {
+            const auto& h = sections[static_cast<size_t>(pick - 1)];
+            ImGui::PushID(h.plugin.c_str());
+            plugin::PluginManager::draw(h);
+            ImGui::PopID();
+            return;
+        }
+    } else {
+        settingsPlugin_.clear();
+    }
     if (!pm || pm->plugins().empty()) emptyState("None");
     if (pm && !pm->plugins().empty() && ImGui::BeginTable("plugins", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 2);
@@ -542,13 +591,6 @@ void Ui::drawPluginsSection() {
     ImGui::SameLine();
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s/plugins", configDir().c_str());
-    if (pm)
-        for (const auto& h : pm->settingsSections()) {
-            ImGui::PushID(h.plugin.c_str());
-            ImGui::SeparatorText(h.name.c_str());
-            plugin::PluginManager::draw(h);
-            ImGui::PopID();
-        }
 }
 
 }  // namespace lr::app

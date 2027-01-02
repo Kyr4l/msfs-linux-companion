@@ -403,7 +403,7 @@ void Service::doTask(const Task& t) {
             changed();
             break;
         }
-        case K::Probe: {  // a folder typed in the Git tab, not saved yet
+        case K::Probe: {  // a folder typed in the settings, not saved yet
             std::vector<std::string> found = scan(t.text);
             std::lock_guard<std::mutex> lock(m_);
             if (s_.scans.size() >= kMaxScans)

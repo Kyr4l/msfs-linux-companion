@@ -14,7 +14,7 @@
 #include "Service.hpp"
 #include "desktop/DesktopLauncher.hpp"
 #include "plugin/Plugin.hpp"
-#include "ui/UiCommon.hpp"  // the program's own settings widgets, so the tab looks like the rest
+#include "ui/UiCommon.hpp"  // the program's own settings widgets, so the section looks like the rest
 
 namespace {
 
@@ -69,7 +69,7 @@ int changes(const gitp::Settings& d, const gitp::Settings& b) {
     return n;
 }
 
-void drawTab(lr::plugin::Host& host, gitp::Service& svc, const std::shared_ptr<Editor>& ed) {
+void drawSettings(lr::plugin::Host& host, gitp::Service& svc, const std::shared_ptr<Editor>& ed) {
     if (!ed->init) {
         ed->base = ed->draft = readSettings(host);
         ed->init = true;
@@ -194,7 +194,7 @@ COMPANION_PLUGIN("git", "Git", "1.0", "Your repositories on the MCDU: what is le
     svc->setOnChange([pages] { pages->refresh(); });
     svc->setOnAlert([pages] { pages->askForScreen(); });
     host.addMcduPages("Git", pages);
-    host.addTab("Git", [&host, svc, editor] { drawTab(host, *svc, editor); });
+    host.addSettingsSection("Git", [&host, svc, editor] { drawSettings(host, *svc, editor); });
     host.onStart([&host, svc] { svc->start(readSettings(host)); });
     host.onShutdown([svc] { svc->stop(); });
     return true;

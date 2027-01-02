@@ -358,7 +358,7 @@ void Pages::drawRepos(Screen& s) {
     }
     if (v.empty()) {
         if (!snap_.scanned) s.putCentered(6, "SEARCHING");
-        else if (snap_.repos.empty()) s.putCentered(6, "NO REPO", Color::Amber), s.putCentered(7, "GIT TAB: ADD A FOLDER", Color::White, true);
+        else if (snap_.repos.empty()) s.putCentered(6, "NO REPO", Color::Amber), s.putCentered(7, "SETTINGS: ADD A FOLDER", Color::White, true);
         else s.putCentered(6, "NOTHING PENDING", Color::Green);
     }
     s.put(11, 1, "SHOW", Color::White, true);

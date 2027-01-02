@@ -7,7 +7,7 @@ It uses the computer's own `git`, and `gh` for GitHub, with the logins they alre
 
 ## Setting it up
 
-In the companion's **Git** tab, add your **folders**: a folder of repositories (looked into 3 folders deep) or a repository itself.
+In **Settings > Plugins > Git**, add your **folders**: a folder of repositories (looked into 3 folders deep) or a repository itself.
 Untick the repositories you do not want on the MCDU, then **Save**. For GitHub, `gh auth login` once in a terminal.
 
 ## Pages

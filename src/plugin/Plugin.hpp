@@ -83,7 +83,7 @@ public:
     virtual void addTab(const std::string& name, std::function<void()> draw) = 0;                // a tab of its own (also selectable with --tab NAME)
     virtual void addMenu(const std::string& name, std::function<void()> draw) = 0;               // a menu in the menu bar; draw() adds the items
     virtual void addStatusItem(std::function<void()> draw) = 0;                                  // a few words at the end of the status line
-    virtual void addSettingsSection(const std::string& title, std::function<void()> draw) = 0;   // a section of its own in the Settings tab
+    virtual void addSettingsSection(const std::string& title, std::function<void()> draw) = 0;   // a tab of its own under Settings > Plugins
     virtual void addWindow(std::function<void()> draw) = 0;                                      // every frame after the main window: own windows, popups
 
     // ---- program
