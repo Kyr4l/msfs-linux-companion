@@ -54,6 +54,8 @@ axes to all of those, and adds what Winwing's SimAppPro does on Windows: vibrati
   shows crew health, the sub, sonar and missions, and its keys give orders and set the autopilot.
 * League of Legends, through a plugin (`plugins/league`): your live game's players (rank, mastery, recent games), your history,
   LP, mastery, a watch list and server status, from Riot's web API with your own key.
+* Git, through a plugin (`plugins/git`): your repositories, what is left to commit, push and pull, staging and committing from the
+  unit, transfers step by step, and failed GitHub Actions runs.
 
 ### WINCTRL FCU (not tried on a unit yet)
 * In flight: the A32NX's FCU, the iniBuilds Airbuses' and any other aircraft's autopilot, displays and lamps included.
