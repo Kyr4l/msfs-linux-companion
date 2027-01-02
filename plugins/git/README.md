@@ -7,7 +7,7 @@ It uses the computer's own `git`, and `gh` for GitHub, with the logins they alre
 
 ## Setting it up
 
-In **Settings > Plugins > Git**, add your **folders**: a folder of repositories (looked into 3 folders deep) or a repository itself.
+In **Settings > Git**, add your **folders**: a folder of repositories (looked into 3 folders deep) or a repository itself.
 Untick the repositories you do not want on the MCDU, then **Save**. For GitHub, `gh auth login` once in a terminal.
 
 ## Pages
@@ -68,6 +68,6 @@ mkdir -p "$D"
 cp build/git-flatpak/git.so "$D/git.so.new" && mv "$D/git.so.new" "$D/git.so"
 ```
 
-Then **Settings > Plugins > Reload plugins**.
+Then **Settings > Plugins > Reload**.
 
 `-DGIT_PLUGIN_TESTS=ON` also builds `git_test`, which runs the pages against throwaway repositories in a temporary folder.

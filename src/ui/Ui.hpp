@@ -33,7 +33,7 @@
 #include "sim/SimBridge.hpp"
 #include "util/Log.hpp"
 
-namespace lr::plugin { class PluginManager; }
+namespace lr::plugin { class PluginManager; struct PluginRecord; }
 namespace lr::desktop { class DesktopService; }
 
 namespace lr::app {
@@ -124,6 +124,8 @@ struct AppContext {
 class Ui {
 public:
     explicit Ui(AppContext& ctx);
+    const std::string& settingsPage() const { return settingsPage_; }  // kept with the window, to open there the next time
+    void setSettingsPage(const std::string& page) { if (!page.empty()) settingsPage_ = page; }
     void draw();
     void closing();  // the window goes away: nothing it asked the simulator for stays running
 
@@ -153,8 +155,13 @@ private:
     void drawGeneralSettings();
     void drawConnectionSection();
     void drawAboutSection();
-    int settingsSub_ = 0;         // the tab of the Settings page
-    std::string settingsPlugin_;  // under Plugins: the plugin whose settings are shown ("" = the list)
+    void drawSettingsNav();
+    void drawPluginPage(const std::string& id);
+    void drawPluginSwitch(const plugin::PluginRecord& r, bool onPage);
+    void savePage();
+    std::string settingsPage_ = "general";  // "general", "connections", "plugins" (the installed ones), "about" or "plugin:<id>"
+    int pageChanges(const std::string& page) const;
+    bool pageValid(const std::string& page) const;
     // The Settings page: edited here (the look shows at once while the page is shown), changed ones framed, kept by one Save
     struct SettingsDraft {
         double uiScale = 1.0;

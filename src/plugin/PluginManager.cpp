@@ -95,6 +95,14 @@ public:
     void addSettingsSection(const std::string& title, std::function<void()> draw) override {
         if (open("addSettingsSection")) sections.push_back({id_, title, {}, std::move(draw)});
     }
+    void addSettingsPage(const std::string& title, SettingsPage page) override {
+        if (!open("addSettingsPage")) return;
+        if (!page.draw || !page.changes || !page.save || !page.revert) {
+            LOG_ERROR("Plugin %s: addSettingsPage() needs draw, changes, save and revert", id_.c_str());
+            return;
+        }
+        sections.push_back({id_, title, {}, std::move(page.draw), std::move(page.changes), std::move(page.canSave), std::move(page.save), std::move(page.revert)});
+    }
     void addWindow(std::function<void()> draw) override { if (open("addWindow")) windows.push_back({id_, {}, {}, std::move(draw)}); }
     void addCommand(const std::string& name, const std::string& label, std::function<void(double)> run) override {
         if (open("addCommand")) commands.push_back({id_, id_ + "." + name, label.empty() ? name : label, std::move(run)});
@@ -591,6 +599,39 @@ void PluginManager::draw(const Hook& h) {
     } catch (...) {
         broke("unknown exception");
     }
+}
+
+namespace {
+template <class F>
+void guarded(const Hook& h, const char* what, F&& call) {
+    if (h.broken) return;
+    try {
+        call();
+    } catch (const std::exception& e) {
+        h.broken = true;
+        LOG_ERROR("Plugin %s: %s of its settings threw (%s); they are off until the program is restarted", h.plugin.c_str(), what, e.what());
+    } catch (...) {
+        h.broken = true;
+        LOG_ERROR("Plugin %s: %s of its settings threw; they are off until the program is restarted", h.plugin.c_str(), what);
+    }
+}
+}  // namespace
+
+int PluginManager::changes(const Hook& h) {
+    int n = 0;
+    if (h.changes) guarded(h, "changes()", [&] { n = std::max(0, h.changes()); });
+    return n;
+}
+bool PluginManager::canSave(const Hook& h) {
+    bool ok = true;
+    if (h.canSave) guarded(h, "canSave()", [&] { ok = h.canSave(); });
+    return ok;
+}
+void PluginManager::save(const Hook& h) {
+    if (h.save) guarded(h, "save()", h.save);
+}
+void PluginManager::revert(const Hook& h) {
+    if (h.revert) guarded(h, "revert()", h.revert);
 }
 
 }  // namespace lr::plugin

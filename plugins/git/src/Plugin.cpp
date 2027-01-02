@@ -167,34 +167,29 @@ void drawSettings(lr::plugin::Host& host, gitp::Service& svc, const std::shared_
         fieldLabel("GitHub");
         ImGui::TextColored(kYellow, "%s", snap.githubError == "GH NOT INSTALLED" ? "gh is not installed" : snap.githubError == "LOGIN NEEDED" ? "Run: gh auth login" : "No answer");
     }
+}
 
-    ImGui::Spacing();
-    switch (saveBar("git", changes(d, b))) {
-        case 1: {
-            std::vector<std::string> folders;
-            for (const std::string& f : d.folders)
-                if (const std::string t = trim(f); !t.empty() && std::find(folders.begin(), folders.end(), t) == folders.end()) folders.push_back(t);
-            d.folders = std::move(folders);
-            writeSettings(host, d);
-            ed->base = d;
-            svc.configure(d);
-            break;
-        }
-        case -1: d = b; break;
-        default: break;
-    }
+void save(lr::plugin::Host& host, gitp::Service& svc, Editor& ed) {
+    std::vector<std::string> folders;
+    for (const std::string& f : ed.draft.folders)
+        if (const std::string t = trim(f); !t.empty() && std::find(folders.begin(), folders.end(), t) == folders.end()) folders.push_back(t);
+    ed.draft.folders = std::move(folders);
+    writeSettings(host, ed.draft);
+    ed.base = ed.draft;
+    svc.configure(ed.draft);
 }
 
 }  // namespace
 
-COMPANION_PLUGIN("git", "Git", "1.0", "Your repositories on the MCDU: what is left to commit, push and pull, and their GitHub runs") {
+COMPANION_PLUGIN("git", "Git", "1.1", "Your repositories on the MCDU: what is left to commit, push and pull, and their GitHub runs") {
     auto svc = std::make_shared<gitp::Service>([](const std::string& url) { lr::desktop::openWebAddress(url); });
     auto pages = std::make_shared<gitp::Pages>(*svc);
     auto editor = std::make_shared<Editor>();
     svc->setOnChange([pages] { pages->refresh(); });
     svc->setOnAlert([pages] { pages->askForScreen(); });
     host.addMcduPages("Git", pages);
-    host.addSettingsSection("Git", [&host, svc, editor] { drawSettings(host, *svc, editor); });
+    host.addSettingsPage("Git", {[&host, svc, editor] { drawSettings(host, *svc, editor); }, [editor] { return changes(editor->draft, editor->base); }, {},
+                                 [&host, svc, editor] { save(host, *svc, *editor); }, [editor] { editor->draft = editor->base; }});
     host.onStart([&host, svc] { svc->start(readSettings(host)); });
     host.onShutdown([svc] { svc->stop(); });
     return true;

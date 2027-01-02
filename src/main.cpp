@@ -155,6 +155,7 @@ void glfwErrorCallback(int code, const char* desc) { LOG_ERROR("GLFW error %d: %
 struct WindowState {
     int width = 1280, height = 800;
     bool maximized = false;
+    std::string settingsPage;  // the page Settings was last on
 };
 
 static WindowState loadWindowState(const std::string& path) {
@@ -166,6 +167,7 @@ static WindowState loadWindowState(const std::string& path) {
         w.width = std::clamp(j.value("width", w.width), 400, 16384);
         w.height = std::clamp(j.value("height", w.height), 300, 16384);
         w.maximized = j.value("maximized", false);
+        w.settingsPage = j.value("settings_page", std::string());
     } catch (const std::exception& e) {
         LOG_WARN("window.json not read (%s): default window", e.what());
     }
@@ -174,7 +176,7 @@ static WindowState loadWindowState(const std::string& path) {
 
 static void saveWindowState(const std::string& path, const WindowState& w) {
     std::string err;
-    const nlohmann::json j{{"width", w.width}, {"height", w.height}, {"maximized", w.maximized}};
+    const nlohmann::json j{{"width", w.width}, {"height", w.height}, {"maximized", w.maximized}, {"settings_page", w.settingsPage}};
     if (!lr::writeFileAtomically(path, j.dump(1) + "\n", err)) LOG_WARN("window.json not saved: %s", err.c_str());
 }
 
@@ -832,6 +834,7 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_Init("#version 330");
 
         app::Ui ui(ctx);
+        ui.setSettingsPage(winState.settingsPage);
         // per window: glfwInit starts its clock at 0 again, so a time kept from the window before (closed to the tray) would make
         // the first wait last as long as that window was open (the window hung, drawing nothing, for half an hour)
         double lastFrameAt = 0;
@@ -922,6 +925,7 @@ int main(int argc, char** argv) {
             glfwSwapBuffers(window);
         }
         winState.maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE;
+        winState.settingsPage = ui.settingsPage();
         saveWindowState(winStatePath, winState);
         ui.closing();
         ImGui_ImplOpenGL3_Shutdown();

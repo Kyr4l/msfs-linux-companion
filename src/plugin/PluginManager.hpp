@@ -35,6 +35,9 @@ struct Hook {
     std::string name;    // tab / menu / section title, or a command's full name "<id>.<name>"
     std::string label;   // commands
     std::function<void()> draw;
+    std::function<int()> changes = {};      // a settings page under the page's own Save (SettingsPage), else empty
+    std::function<bool()> canSave = {};
+    std::function<void()> save = {}, revert = {};
     mutable bool broken = false;  // it threw: not called again
 };
 
@@ -78,6 +81,11 @@ public:
     void onInput(const input::InputEvent& ev) const;  // input thread
     // Calls a draw hook; one that throws is logged, the ImGui state is put back, and it is not called again.
     static void draw(const Hook& h);
+    // The settings pages' other calls, guarded the same way.
+    static int changes(const Hook& h);
+    static bool canSave(const Hook& h);
+    static void save(const Hook& h);
+    static void revert(const Hook& h);
 
 private:
     class HostImpl;

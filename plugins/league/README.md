@@ -13,7 +13,7 @@ Open it with **MCDU MENU > LEAGUE**. When a game of yours starts, the MCDU switc
 | Key | Page |
 |---|---|
 | INIT | Home: your rank, today's games, links to every page |
-| F-PLN | Allies / enemies in role order (TOP JGL MID ADC SUP, guessed: Riot's live game has no roles): champion, rank, win rate, mastery on the champion, tags, most important first (premade groups DUO / TRIO / PRE4 / PRE5, DUO1 and DUO2 when a team has two; then 1ST, LOW, HOT, OTP, VET). After the champion, as chosen in Settings › Plugins › League of Legends › Champion line: the premade group in small letters (default: the name line then keeps the other tags), the last 5 games, games on the champion of the last 10, or KDA on the champion. L1-L5 rank page, R1-R5 recent games |
+| F-PLN | Allies / enemies in role order (TOP JGL MID ADC SUP, guessed: Riot's live game has no roles): champion, rank, win rate, mastery on the champion, tags, most important first (premade groups DUO / TRIO / PRE4 / PRE5, DUO1 and DUO2 when a team has two; then 1ST, LOW, HOT, OTP, VET). After the champion, as chosen in Settings › League of Legends › Champion line: the premade group in small letters (default: the name line then keeps the other tags), the last 5 games, games on the champion of the last 10, or KDA on the champion. L1-L5 rank page, R1-R5 recent games |
 | PROG | The live game: queue, clock, average rank, win rate and mastery of each team, bans. PROG again (or ↑ ↓): matchups, your record on your champion against each enemy and with each ally |
 | DIR | Players: your last game's allies and enemies, who you played with most in your last 20 games, the last 5 profiles you opened; ↑ ↓ switch lists, L1-L5 open a profile |
 | DATA | Every game kept (your whole history): ↑↓ a page, ←→ ten pages; L1-L5 opens the scoreboard, where L1-L5 / R1-R5 open a player |
@@ -31,7 +31,7 @@ the scoreboard). R6 on CHAMPIONS and on these pages switches the **mode**: LAST 
 games only (no ARAM or Arena).
 
 Nothing is typed on the MCDU: most Riot IDs have letters it has no key for. A player's profile has **WATCH>** (R1), which adds them
-to the watch list or takes them off. Any other player: **Settings > Plugins > League of Legends > Find a player**, type the Riot ID with
+to the watch list or takes them off. Any other player: **Settings > League of Legends > Find a player**, type the Riot ID with
 any characters, then **Show on MCDU** or **Add to watch list**.
 
 ### On the FCU
@@ -69,7 +69,7 @@ Korean or Cyrillic names, show as squares (☐).
 3. For a key that does not expire, register a **personal product** on the same site (a short description of what it does is
    enough) and wait for Riot's approval.
 
-The key goes in **Settings > Plugins > League of Legends** with your Riot ID (`Name#TAG`) and region, then **Save**. It is stored in the
+The key goes in **Settings > League of Legends** with your Riot ID (`Name#TAG`) and region, then **Save**. It is stored in the
 companion's `config.json`, in the plugin's settings. Never put it in this folder or in a commit.
 
 ## When it asks Riot
@@ -84,7 +84,7 @@ LEAGUE again checks for a game at once.
 The stats come from your own games, kept on disk. The plugin lists every match Riot has for your account once (100 ids a request),
 then reads them newest first (while LEAGUE is on the MCDU), one request per game, using at most 60 of the 100 requests Riot allows every
 2 minutes, so a live game still loads quickly. About 1,000 games take 35 minutes the first time; then only new games are read. It goes
-on where it stopped after a restart. Settings > Plugins > League of Legends shows how far it is; the mode on the MCDU is amber (and the
+on where it stopped after a restart. Settings > League of Legends shows how far it is; the mode on the MCDU is amber (and the
 scratchpad says `HISTORY 640/1371`) while that period is not all read.
 
 Riot lists only about your last 1,000 games (checked 2026-12-07: nothing past the 985th, and nothing older by date either). Games
@@ -119,7 +119,7 @@ cp build-league-flatpak/league.so "$D/league.so.new" && mv "$D/league.so.new" "$
 Copy, then rename: companions up to 0.9.31 run the plugin straight from that file, and a plain `cp` over it while they run crashes
 them. Later versions run a copy of their own.
 
-Then **Settings > Plugins > Reload plugins** (or restart the companion).
+Then **Settings > Plugins > Reload** (or restart the companion).
 
 ## What it keeps
 

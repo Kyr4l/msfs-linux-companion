@@ -69,7 +69,8 @@ The full interface with comments is [`src/plugin/Plugin.hpp`](../src/plugin/Plug
 | `addTab(name, draw)` | window | a tab after Vibration; `--tab name` opens it |
 | `addMenu(name, draw)` | window | a menu in the menu bar; `draw` adds the items |
 | `addStatusItem(draw)` | window | something at the end of the status line |
-| `addSettingsSection(title, draw)` | window | its settings: a tab of its own under **Settings > Plugins** |
+| `addSettingsPage(title, page)` | window | its settings, on the plugin's own page in **Settings**, kept by the page's **Save**: `page` has `draw`, `changes`, `canSave` (optional), `save` and `revert` (API 3.1) |
+| `addSettingsSection(title, draw)` | window | the same place, for settings the plugin saves by itself |
 | `addWindow(draw)` | window | called every frame: own windows, popups |
 | `addCommand(name, label, run)` | input / window | a command for bindings (below) |
 | `addInputListener(fn)` | input | every joystick event, before the bindings |
@@ -100,7 +101,7 @@ sign, lamps lit and flashing); returning false leaves the FCU to the aircraft or
 
 ### Reloading
 
-**Settings > Plugins > Reload plugins**, `msfs-linux-companion --reload-plugins` while the program runs (the Flatpak too), or
+**Settings > Plugins > Reload**, `msfs-linux-companion --reload-plugins` while the program runs (the Flatpak too), or
 `kill -USR1 <pid>`, loads
 every plugin again without restarting: what they registered is taken off, their `onShutdown` hooks run, the libraries are closed,
 the folders are read again (switched-off plugins stay off) and the `onStart` hooks run. So a plugin must stop its own threads in

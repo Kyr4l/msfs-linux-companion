@@ -121,75 +121,233 @@ void Ui::drawSettingsTab() {
         if (settingsDraft_ == settingsBase_) settingsDraft_ = saved;
         settingsBase_ = saved;
     }
-    SettingsDraft& d = settingsDraft_;
-    const SettingsDraft& b = settingsBase_;
     syncApiDraft();
-    enum Tab { General, Connections, Plugins, About };
-    tabRow("settings_sub", {"General", "Connections", "Plugins", "About"}, settingsSub_);
-    const int changes = settingsChanges() + apiChanges();
-    // a plugin's own settings have their own Save: the page's shows there only for edits made on the other tabs
-    const bool pluginPage = settingsSub_ == Plugins && ctx_.plugins && !settingsPlugin_.empty();
-    const bool saveShown = !pluginPage || changes > 0;
-    const float bar = saveShown ? ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2 : 0.0f;
-    ImGui::BeginChild(("##settings_body" + std::to_string(settingsSub_) + settingsPlugin_).c_str(), ImVec2(0, -bar));  // each tab keeps its own scroll
-    switch (settingsSub_) {
-        case General: drawGeneralSettings(); break;
-        case Connections:
-            drawConnectionSection();
-            drawDiscordSection();
-            drawGameApiSection();
-            break;
-        case Plugins: drawPluginsSection(); break;
-        default: drawAboutSection(); break;
+    const auto* pm = ctx_.plugins;
+    if (settingsPage_.rfind("plugin:", 0) == 0 &&
+        (!pm || std::none_of(pm->plugins().begin(), pm->plugins().end(), [&](const auto& r) { return "plugin:" + r.id == settingsPage_; })))
+        settingsPage_ = "plugins";  // that plugin is gone
+    const float fs = ImGui::GetFontSize();
+    const float bar = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2;
+    ImGui::BeginChild("##settings_nav", ImVec2(fs * 12.5f, -bar), ImGuiChildFlags_None);
+    drawSettingsNav();
+    ImGui::EndChild();
+    ImGui::SameLine(0, fs * 0.5f);
+    {
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddLine(at, ImVec2(at.x, at.y + ImGui::GetContentRegionAvail().y - bar), ImGui::GetColorU32(ImGuiCol_Separator));
+    }
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + fs);
+    const std::string page = settingsPage_;  // a button on it may open another one: from the next frame
+    ImGui::BeginChild(("##settings_" + page).c_str(), ImVec2(0, -bar));  // each page keeps its own scroll
+    if (page == "connections") {
+        drawConnectionSection();
+        drawDiscordSection();
+        drawGameApiSection();
+    } else if (page == "plugins") {
+        drawPluginsSection();
+    } else if (page == "about") {
+        drawAboutSection();
+    } else if (page.rfind("plugin:", 0) == 0) {
+        drawPluginPage(page.substr(7));
+    } else {
+        drawGeneralSettings();
     }
     ImGui::EndChild();
-    if (!saveShown) return;
 
-    // one Save for the whole page
+    // one Save for every page, the plugins' too
     ImGui::Separator();
-    const bool portOk = apiDraft_.port >= 1024;
-    switch (saveBar("settings", changes, portOk)) {
-        case 1: {
-            Settings& s = ctx_.settings;
-            const bool pluginsChanged = d.disabledPlugins != b.disabledPlugins;
-            s.uiScale = d.uiScale;
-            s.trayIcon = d.trayIcon;
-            s.uiTheme = d.uiTheme;
-            s.uiDensity = d.uiDensity;
-            s.idleFps = d.idleFps;
-            s.themeFromProfile = d.themeFromProfile;
-            s.host = d.host;
-            s.port = d.port;
-            s.autoConnect = d.autoConnect;
-            s.disabledPlugins = d.disabledPlugins;
-            s.hiddenTabs = d.hiddenTabs;
-            s.allPanelTabs = d.allPanelTabs;
-            s.discord = d.discord;
-            if (ctx_.desktop) ctx_.desktop->configureDiscord(s.discord);
-            ctx_.bridge.setAutoConnect(s.autoConnect);
-            if (apiChanges()) {
-                api::ApiConfig next = apiDraft_;
-                next.apps.erase(std::remove_if(next.apps.begin(), next.apps.end(), [&](const api::ApiApp& a) {
-                                    return std::find(apiRemoved_.begin(), apiRemoved_.end(), a.name) != apiRemoved_.end();
-                                }), next.apps.end());
-                s.api = next;
-                apiDraft_ = apiBase_ = next;
-                apiRemoved_.clear();
-                if (ctx_.desktop) ctx_.desktop->configureApi(next);
-            }
-            settingsBase_ = d;
-            ctx_.save();
-            if (pluginsChanged && ctx_.plugins) ctx_.plugins->requestReload();  // between two frames (main())
-            break;
+    int changes = settingsChanges() + apiChanges();
+    bool valid = pageValid("connections");
+    if (pm)
+        for (const auto& h : pm->settingsSections()) {
+            changes += plugin::PluginManager::changes(h);
+            valid = plugin::PluginManager::canSave(h) && valid;
         }
+    switch (saveBar("settings", changes, valid)) {
+        case 1: savePage(); break;
         case -1:
             settingsDraft_ = settingsBase_;
             apiDraft_ = apiBase_;
             apiRemoved_.clear();
             apiConfirmRemove_.clear();
+            if (pm)
+                for (const auto& h : pm->settingsSections()) plugin::PluginManager::revert(h);
             break;
         default: break;
     }
+}
+
+void Ui::savePage() {
+    const SettingsDraft& d = settingsDraft_;
+    const SettingsDraft& b = settingsBase_;
+    if (ctx_.plugins)
+        for (const auto& h : ctx_.plugins->settingsSections())
+            if (plugin::PluginManager::changes(h) > 0) plugin::PluginManager::save(h);
+    Settings& s = ctx_.settings;
+    const bool pluginsChanged = d.disabledPlugins != b.disabledPlugins;
+    s.uiScale = d.uiScale;
+    s.trayIcon = d.trayIcon;
+    s.uiTheme = d.uiTheme;
+    s.uiDensity = d.uiDensity;
+    s.idleFps = d.idleFps;
+    s.themeFromProfile = d.themeFromProfile;
+    s.host = d.host;
+    s.port = d.port;
+    s.autoConnect = d.autoConnect;
+    s.disabledPlugins = d.disabledPlugins;
+    s.hiddenTabs = d.hiddenTabs;
+    s.allPanelTabs = d.allPanelTabs;
+    s.discord = d.discord;
+    if (ctx_.desktop) ctx_.desktop->configureDiscord(s.discord);
+    ctx_.bridge.setAutoConnect(s.autoConnect);
+    if (apiChanges()) {
+        api::ApiConfig next = apiDraft_;
+        next.apps.erase(std::remove_if(next.apps.begin(), next.apps.end(), [&](const api::ApiApp& a) {
+                            return std::find(apiRemoved_.begin(), apiRemoved_.end(), a.name) != apiRemoved_.end();
+                        }), next.apps.end());
+        s.api = next;
+        apiDraft_ = apiBase_ = next;
+        apiRemoved_.clear();
+        if (ctx_.desktop) ctx_.desktop->configureApi(next);
+    }
+    settingsBase_ = d;
+    ctx_.save();
+    if (pluginsChanged && ctx_.plugins) ctx_.plugins->requestReload();  // between two frames (main())
+}
+
+// How many unsaved changes a page has.
+int Ui::pageChanges(const std::string& page) const {
+    const SettingsDraft &a = settingsDraft_, &b = settingsBase_;
+    const auto listed = [](const std::vector<std::string>& v, const std::string& id) { return std::binary_search(v.begin(), v.end(), id); };
+    if (page == "plugins") {
+        int n = 0;
+        for (const auto& id : a.disabledPlugins) n += !listed(b.disabledPlugins, id);
+        for (const auto& id : b.disabledPlugins) n += !listed(a.disabledPlugins, id);
+        return n;
+    }
+    const int connections = (a.host != b.host) + (a.port != b.port) + (a.autoConnect != b.autoConnect) + !(a.discord == b.discord);
+    if (page == "connections") return connections + apiChanges();
+    if (page == "general") {
+        SettingsDraft rest = a;  // what is left once the other pages' settings are the saved ones
+        rest.host = b.host;
+        rest.port = b.port;
+        rest.autoConnect = b.autoConnect;
+        rest.discord = b.discord;
+        rest.disabledPlugins = b.disabledPlugins;
+        return !(rest == b);
+    }
+    if (page.rfind("plugin:", 0) == 0) {
+        const std::string id = page.substr(7);
+        int n = listed(a.disabledPlugins, id) != listed(b.disabledPlugins, id);
+        if (ctx_.plugins)
+            for (const auto& h : ctx_.plugins->settingsSections())
+                if (h.plugin == id) n += plugin::PluginManager::changes(h);
+        return n;
+    }
+    return 0;
+}
+
+// False while something typed on the page keeps Save off.
+bool Ui::pageValid(const std::string& page) const {
+    if (page == "connections") return apiDraft_.port >= 1024;
+    if (page.rfind("plugin:", 0) == 0 && ctx_.plugins)
+        for (const auto& h : ctx_.plugins->settingsSections())
+            if (h.plugin == page.substr(7) && !plugin::PluginManager::canSave(h)) return false;
+    return true;
+}
+
+static const ImVec4& pluginColor(plugin::PluginState s) { return s == plugin::PluginState::Loaded ? kGreen : s == plugin::PluginState::Failed ? kRed : kGrey; }
+
+static void pluginStatus(const plugin::PluginRecord& r) {
+    switch (r.state) {
+        case plugin::PluginState::Loaded: ImGui::TextColored(kGreen, r.library.empty() ? "Data" : "Loaded"); break;
+        case plugin::PluginState::Disabled: ImGui::TextDisabled("Off"); break;
+        case plugin::PluginState::Failed: ImGui::TextColored(kRed, "Error"); break;
+    }
+}
+
+// The pages on the left: the program's, then one per plugin. A dot at the right edge: unsaved changes (red: one that cannot be saved).
+void Ui::drawSettingsNav() {
+    const float fs = ImGui::GetFontSize(), h = fs * 1.9f, padX = fs * 0.7f;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const auto item = [&](const std::string& page, const char* name, const ImVec4* state) {
+        const float w = ImGui::GetContentRegionAvail().x;
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + w, p.y + h);
+        if (ImGui::InvisibleButton(page.c_str(), ImVec2(w, h))) settingsPage_ = page;
+        const bool picked = settingsPage_ == page, hovered = ImGui::IsItemHovered();
+        if (picked || hovered) dl->AddRectFilled(p, q, ImGui::GetColorU32(picked ? withAlpha(kAccent, 0.25f) : ui::palette::kSurfaceHi), ImGui::GetStyle().FrameRounding);
+        float x = p.x + padX;
+        if (state) {
+            dl->AddCircleFilled(ImVec2(x + fs * 0.22f, p.y + h * 0.5f), fs * 0.22f, ImGui::GetColorU32(*state), 16);
+            x += fs * 0.8f;
+        }
+        const ImVec4 clip(p.x, p.y, q.x - fs * 1.1f, q.y);
+        dl->AddText(nullptr, 0.0f, ImVec2(x, p.y + (h - fs) * 0.5f), ImGui::GetColorU32(picked || hovered ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : kGrey), name, nullptr, 0.0f, &clip);
+        if (pageChanges(page) > 0) dl->AddCircleFilled(ImVec2(q.x - fs * 0.6f, p.y + h * 0.5f), fs * 0.2f, ImGui::GetColorU32(pageValid(page) ? kYellow : kRed), 16);
+    };
+    const auto group = [&](const char* name) {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + padX);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", name);
+    };
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, fs * 0.1f));
+    group("Companion");
+    item("general", "General", nullptr);
+    item("connections", "Connections", nullptr);
+    item("plugins", "Plugins", nullptr);
+    item("about", "About", nullptr);
+    if (ctx_.plugins && !ctx_.plugins->plugins().empty()) {
+        ImGui::Dummy(ImVec2(0, fs * 0.3f));
+        group("Plugin settings");
+        int i = 0;
+        for (const auto& r : ctx_.plugins->plugins()) {
+            ImGui::PushID(i++);
+            item("plugin:" + r.id, r.name.c_str(), &pluginColor(r.state));
+            ImGui::PopID();
+        }
+    }
+    ImGui::PopStyleVar();
+}
+
+// One plugin: its switch, how it is doing, its settings.
+void Ui::drawPluginPage(const std::string& id) {
+    const auto& all = ctx_.plugins->plugins();
+    const auto r = std::find_if(all.begin(), all.end(), [&](const auto& x) { return x.id == id; });
+    if (r == all.end()) return;
+    ImGui::Dummy(ImVec2(0, 1));  // room for the frame of a changed switch
+    drawPluginSwitch(*r, true);
+    if (r->state == plugin::PluginState::Failed) {
+        fieldLabel("Error");
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextWrapped("%s", r->error.c_str());
+    }
+    bool any = false;
+    for (const auto& h : ctx_.plugins->settingsSections()) {
+        if (h.plugin != id) continue;
+        any = true;
+        ImGui::PushID(h.name.c_str());
+        ImGui::Spacing();
+        plugin::PluginManager::draw(h);
+        ImGui::PopID();
+    }
+    if (!any && r->state == plugin::PluginState::Loaded) emptyState("No settings");
+}
+
+// A plugin's on / off, kept by the page's Save, which reloads the plugins: a switch on its page, a box in the list.
+void Ui::drawPluginSwitch(const plugin::PluginRecord& r, bool onPage) {
+    auto& off = settingsDraft_.disabledPlugins;
+    const auto& wasOff = settingsBase_.disabledPlugins;
+    bool on = !std::binary_search(off.begin(), off.end(), r.id);
+    if (onPage) fieldLabel(r.name.c_str());
+    if (onPage ? toggleSwitch("##on", &on) : ImGui::Checkbox("##on", &on)) {
+        if (on) off.erase(std::remove(off.begin(), off.end(), r.id), off.end());
+        else off.insert(std::lower_bound(off.begin(), off.end(), r.id), r.id);
+    }
+    markChanged(on == std::binary_search(wasOff.begin(), wasOff.end(), r.id));
+    if (!onPage) return;
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    pluginStatus(r);
 }
 
 void Ui::drawGeneralSettings() {
@@ -330,7 +488,13 @@ void Ui::drawConnectionSection() {
 }
 
 void Ui::drawAboutSection() {
+    ImGui::SeparatorText("About");
+    ImGui::Text("msfs-linux-companion %s (Dear ImGui %s)", COMPANION_VERSION, IMGUI_VERSION);
+    ImGui::TextDisabled("GPL-3.0-only. github.com/Kyr4l/msfs-linux-companion");
     ImGui::SeparatorText("Files");
+    fieldLabel("Settings");
+    ImGui::TextWrapped("%s", ctx_.configPath.c_str());
+    if (!ImGui::TreeNode("catalogs", "Catalogs (%zu)", ctx_.catalogs.size())) return;
     if (ImGui::BeginTable("files", 2, ImGuiTableFlags_SizingFixedFit)) {  // the names set the first column: no name runs under its path
         ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableSetupColumn("##path", ImGuiTableColumnFlags_WidthStretch);
@@ -341,14 +505,10 @@ void Ui::drawAboutSection() {
             ImGui::TableNextColumn();
             ImGui::TextWrapped("%s", path.c_str());
         };
-        row("Settings", ctx_.configPath);
-        for (const auto& c : ctx_.catalogs) row("Catalog " + c.aircraft, c.sourcePath.empty() ? "From the sim (cached)" : c.sourcePath);
+        for (const auto& c : ctx_.catalogs) row(c.aircraft, c.sourcePath.empty() ? "From the sim (cached)" : c.sourcePath);
         ImGui::EndTable();
     }
-
-    ImGui::SeparatorText("About");
-    ImGui::Text("msfs-linux-companion %s (Dear ImGui %s)", COMPANION_VERSION, IMGUI_VERSION);
-    ImGui::TextDisabled("GPL-3.0-only. github.com/Kyr4l/msfs-linux-companion");
+    ImGui::TreePop();
 }
 
 // The Discord status while MSFS runs: on / off, what it shows, the timer. Part of the page's one Save.
@@ -525,47 +685,21 @@ void Ui::drawGameApiSection() {
 
 void Ui::drawPluginsSection() {
     const auto* pm = ctx_.plugins;
-    if (pm && !pm->settingsSections().empty()) {  // the list, then a tab per plugin with settings
-        const auto& sections = pm->settingsSections();
-        std::vector<const char*> names = {"Installed"};
-        int pick = 0;
-        for (const auto& h : sections) {
-            if (h.plugin + "/" + h.name == settingsPlugin_) pick = static_cast<int>(names.size());
-            names.push_back(h.name.c_str());
-        }
-        tabRow("plugin_tabs", names, pick);
-        settingsPlugin_ = pick == 0 ? "" : sections[static_cast<size_t>(pick - 1)].plugin + "/" + sections[static_cast<size_t>(pick - 1)].name;
-        if (pick > 0) {
-            const auto& h = sections[static_cast<size_t>(pick - 1)];
-            ImGui::PushID(h.plugin.c_str());
-            plugin::PluginManager::draw(h);
-            ImGui::PopID();
-            return;
-        }
-    } else {
-        settingsPlugin_.clear();
-    }
+    ImGui::SeparatorText("Installed plugins");
     if (!pm || pm->plugins().empty()) emptyState("None");
-    if (pm && !pm->plugins().empty() && ImGui::BeginTable("plugins", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+    if (pm && !pm->plugins().empty() && ImGui::BeginTable("plugins", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 2);
         ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableSetupColumn("Version", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 6);
         ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("##settings", ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableHeadersRow();
         for (const auto& r : pm->plugins()) {
             ImGui::PushID(r.folder.c_str());
             ImGui::PushID(r.id.c_str());
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
-            auto& off = settingsDraft_.disabledPlugins;  // kept by the page's Save, which reloads the plugins
-            const auto& wasOff = settingsBase_.disabledPlugins;
-            bool on = std::find(off.begin(), off.end(), r.id) == off.end();
-            if (ImGui::Checkbox("##on", &on)) {
-                if (on) off.erase(std::remove(off.begin(), off.end(), r.id), off.end());
-                else off.push_back(r.id);
-                std::sort(off.begin(), off.end());
-            }
-            markChanged(on != (std::find(wasOff.begin(), wasOff.end(), r.id) == wasOff.end()));
+            drawPluginSwitch(r, false);
             ImGui::TableSetColumnIndex(1);
             ImGui::TextUnformatted(r.name.c_str());
             if (ImGui::IsItemHovered())
@@ -573,20 +707,20 @@ void Ui::drawPluginsSection() {
             ImGui::TableSetColumnIndex(2);
             ImGui::TextUnformatted(r.version.c_str());
             ImGui::TableSetColumnIndex(3);
-            switch (r.state) {
-                case plugin::PluginState::Loaded: ImGui::TextColored(kGreen, r.library.empty() ? "Data" : "Loaded"); break;
-                case plugin::PluginState::Disabled: ImGui::TextDisabled("Off"); break;
-                case plugin::PluginState::Failed:
-                    ImGui::TextColored(kRed, "Error");
-                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", r.error.c_str());
-                    break;
-            }
+            pluginStatus(r);
+            if (r.state == plugin::PluginState::Failed && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", r.error.c_str());
+            ImGui::TableSetColumnIndex(4);
+            if (ImGui::Button("Settings")) settingsPage_ = "plugin:" + r.id;
             ImGui::PopID();
             ImGui::PopID();
         }
         ImGui::EndTable();
     }
+    // a reload starts the plugins afresh: not over settings edited and not saved
+    const bool edited = pm && std::any_of(pm->settingsSections().begin(), pm->settingsSections().end(), [](const auto& h) { return plugin::PluginManager::changes(h) > 0; });
+    ImGui::BeginDisabled(edited);
     if (pm && ImGui::Button("Reload")) ctx_.plugins->requestReload();  // between two frames (main()), not while this list is drawn
+    ImGui::EndDisabled();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Load the plugins again from their folders");
     ImGui::SameLine();
     ImGui::AlignTextToFramePadding();

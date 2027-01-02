@@ -40,7 +40,7 @@ namespace lr::plugin {
 // kApiMinor is raised when something is only added (a new virtual at the END of Host, a new free function): plugins built for an older
 // minor still load, a plugin built for a newer minor is refused (it may call what this program lacks). Back to 0 with a new major.
 constexpr int kApiVersion = 3;  // 2: addMcduPages, 3: dataFolder (fcu::FcuClient needs no new version: it is optional)
-constexpr int kApiMinor = 0;    // plugins built before the minor existed export none: they count as minor 0
+constexpr int kApiMinor = 1;    // 1: addSettingsPage. Plugins built before the minor existed export none: they count as minor 0
 
 struct Info {
     int api = kApiVersion;
@@ -64,6 +64,16 @@ struct HapticsFrame {
     const sim::Telemetry* telemetry = nullptr;
 };
 
+// A plugin's settings under the Settings page's own Save and Revert: the plugin keeps a draft, draw() edits it (uidetail::markChanged()
+// frames what changed), and the page asks for the rest. All on the window thread; changes(), save() and revert() also before the first draw().
+struct SettingsPage {
+    std::function<void()> draw;
+    std::function<int()> changes;    // how many settings differ from the saved ones
+    std::function<bool()> canSave;   // optional: false while something typed is not valid
+    std::function<void()> save;      // keep the draft: setSettings(), and use it
+    std::function<void()> revert;    // the saved ones again
+};
+
 class Host {
 public:
     virtual ~Host() = default;
@@ -83,7 +93,7 @@ public:
     virtual void addTab(const std::string& name, std::function<void()> draw) = 0;                // a tab of its own (also selectable with --tab NAME)
     virtual void addMenu(const std::string& name, std::function<void()> draw) = 0;               // a menu in the menu bar; draw() adds the items
     virtual void addStatusItem(std::function<void()> draw) = 0;                                  // a few words at the end of the status line
-    virtual void addSettingsSection(const std::string& title, std::function<void()> draw) = 0;   // a tab of its own under Settings > Plugins
+    virtual void addSettingsSection(const std::string& title, std::function<void()> draw) = 0;   // on the plugin's page in Settings, saved by the plugin itself (addSettingsPage() for the page's own Save)
     virtual void addWindow(std::function<void()> draw) = 0;                                      // every frame after the main window: own windows, popups
 
     // ---- program
@@ -106,6 +116,9 @@ public:
     virtual void onStart(std::function<void()> fn) = 0;
     // When the program ends, after the input and haptics threads stopped, before the bridge to the sim stops. Main thread.
     virtual void onShutdown(std::function<void()> fn) = 0;
+
+    // ---- since API 3.1 (new calls go at the end: the ones above keep their place for plugins already built)
+    virtual void addSettingsPage(const std::string& title, SettingsPage page) = 0;  // on the plugin's page in Settings, kept by the page's one Save
 };
 
 }  // namespace lr::plugin

@@ -134,6 +134,8 @@ int changes(const league::Settings& d, const league::Settings& b) {
            (d.teamLine != b.teamLine);
 }
 
+bool dateOk(const league::Settings& d) { return d.seasonStart.empty() || league::Service::parseDate(trim(d.seasonStart)) > 0; }
+
 void drawSettings(lr::plugin::Host& host, league::Service& svc, league::Pages& pages, Editor& ed) {
     if (!ed.init) {
         ed.base = ed.draft = readSettings(host);
@@ -173,8 +175,7 @@ void drawSettings(lr::plugin::Host& host, league::Service& svc, league::Pages& p
     const std::string automatic = league::Service::defaultSeasonStart(static_cast<int64_t>(std::time(nullptr)));
     ImGui::InputTextWithHint("##league_season", automatic.c_str(), &d.seasonStart);
     markChanged(d.seasonStart != b.seasonStart);
-    const bool dateOk = d.seasonStart.empty() || league::Service::parseDate(trim(d.seasonStart)) > 0;
-    if (!dateOk) {
+    if (!dateOk(d)) {
         ImGui::SameLine();
         ImGui::TextColored(kRed, "YYYY-MM-DD");
     }
@@ -219,21 +220,18 @@ void drawSettings(lr::plugin::Host& host, league::Service& svc, league::Pages& p
         }
     }
 
-    switch (saveBar("league", changes(d, b), dateOk)) {
-        case 1:
-            d.riotId = trim(d.riotId);
-            d.apiKey = trim(d.apiKey);
-            d.seasonStart = trim(d.seasonStart);
-            writeSettings(host, d);
-            ed.base = d;
-            svc.configure(d);
-            pages.setTeamLine(d.teamLine);
-            break;
-        case -1: d = b; break;
-        default: break;
-    }
-
     drawFind(svc, pages, ed, snap);
+}
+
+void save(lr::plugin::Host& host, league::Service& svc, league::Pages& pages, Editor& ed) {
+    league::Settings& d = ed.draft;
+    d.riotId = trim(d.riotId);
+    d.apiKey = trim(d.apiKey);
+    d.seasonStart = trim(d.seasonStart);
+    writeSettings(host, d);
+    ed.base = d;
+    svc.configure(d);
+    pages.setTeamLine(d.teamLine);
 }
 
 // Before 0.9.32 the plugin kept its files in <state>/league: moved to its own data folder once.
@@ -251,7 +249,7 @@ void moveOldFiles(const std::string& to) {
 
 }  // namespace
 
-COMPANION_PLUGIN("league", "League of Legends", "1.3", "Live game, ranks, mastery and your whole match history from Riot's API on the MCDU") {
+COMPANION_PLUGIN("league", "League of Legends", "1.4", "Live game, ranks, mastery and your whole match history from Riot's API on the MCDU") {
     moveOldFiles(host.dataFolder());
     auto svc = std::make_shared<league::Service>(host.dataFolder());
     auto pages = std::make_shared<league::Pages>(*svc);
@@ -259,7 +257,9 @@ COMPANION_PLUGIN("league", "League of Legends", "1.3", "Live game, ranks, master
     svc->setOnChange([pages] { pages->refresh(); });
     svc->setOnGameFound([pages] { pages->askForScreen(); });
     host.addMcduPages("League", pages);
-    host.addSettingsSection("League of Legends", [&host, svc, pages, editor] { drawSettings(host, *svc, *pages, *editor); });
+    host.addSettingsPage("League of Legends", {[&host, svc, pages, editor] { drawSettings(host, *svc, *pages, *editor); },
+                                               [editor] { return changes(editor->draft, editor->base); }, [editor] { return dateOk(editor->draft); },
+                                               [&host, svc, pages, editor] { save(host, *svc, *pages, *editor); }, [editor] { editor->draft = editor->base; }});
     host.onStart([&host, svc, pages] {
         const league::Settings s = readSettings(host);
         pages->setTeamLine(s.teamLine);
