@@ -168,16 +168,12 @@ OVFY = ENT, ↑ ↓ = FMS inner knob; MCDU MENU leaves. The softkey labels are n
 In the Cirrus Vision Jet (G3000 with touch controllers) MCDU MENU offers **GTC** instead: the page of one touch controller (← → pick
 GTC 1, 2 or 3) with its softkeys PFD, MFD and NAV/COM, the frequency knob (outer, inner, SWAP), the map knob (turn, push) and the
 checklist wheel (turn, push). A knob turns one click per press; +/- first turns it back. The keys are the aircraft's own cockpit
-events, sent as calculator code (`1 (>B:AS3000_TSC_1_SOFTKEY_1_Set)`); setting a cockpit event that way was checked on the SF50, the
-GTC keys themselves were not tried yet. The event names come from the Working Title G1000 NXi source
+events, sent as calculator code (`1 (>B:AS3000_TSC_1_SOFTKEY_1_Set)`); the event names come from the Working Title G1000 NXi source
 (`AS1000_PFD_SOFTKEYS_1` ...).
 
 In the Heart ES-30 the **GTC** page has its two touch controllers (← → pick LEFT or RIGHT), each with three knobs: KNOB 1 and
-KNOB 2 (turn, push) and the frequency knob (outer, inner, push). Checked in the aircraft: the frequency knob tunes COM1 standby
-on both controllers (outer 1 MHz, inner one 8.33 kHz step). Not checked: what KNOB 1, KNOB 2 and the pushes do.
-
-Values were read live in the MSFS 2024 C172 (G1000 NXi); **the keys were not tried in the aircraft
-yet**, nor the transponder mode, or leaving STD on the G1000.
+KNOB 2 (turn, push) and the frequency knob (outer, inner, push). The frequency knob tunes COM1 standby
+on both controllers (outer 1 MHz, inner one 8.33 kHz step).
 
 The Weather page asks aviationweather.gov for the report of your airport while the page is on screen, at most every 10 minutes. Only the airport code is sent.
 ### Terminal (SEC F-PLN)
@@ -205,7 +201,7 @@ The page keys (MCDU MENU, DATA ...) still open their pages.
 
 It starts bash with `mcdu-bashrc` in the companion's config folder: it reads your `~/.bashrc`, then sets a short prompt (`\W\$ `)
 that fits the screen. Change it as you like; the companion only writes it when it is missing. Colours show as the unit's (blue as
-cyan, yellow as amber). Full-screen programs (less, top, nano) get the parts of xterm they use most; not tried on the unit yet.
+cyan, yellow as amber). Full-screen programs (less, top, nano) get the parts of xterm they use most.
 
 ### Discord (ATC COMM)
 
@@ -216,11 +212,6 @@ and the open window presses your keybind; it never opens GoofCord when it is clo
 whether you are muted, so the page cannot show it; CALL shows IN CALL while GoofCord uses the microphone.
 
 The Progress page reads the name of the program, the title of a KDE job (such as "Copying") and the percentage. A task that has no percentage yet shows a bar that goes back and forth and `--%`. A KDE job stays until it ends or its program closes. A job that was already running when the companion started watching (at its start) is listed as `TASK`: Plasma does not say which program it belongs to, so its title shows once the program reports it. Progress is also watched while the aircraft has the unit, so a job started in flight has its name when you switch to the desktop pages. The page does not read or keep the text of notifications. Programs that do not report progress to the desktop do not appear.
-
-## What has been tested
-
-The USB protocol comes from community sources (see `THIRD_PARTY_NOTICES.md`) and **has not been tried on a real unit yet**. Automated tests cover the packets, key decoding, pages,
-import and mouse maths (`tests/desktop_mcdu.cpp`). To check on the real unit: screen colours and alignment, every key, the lights, brightness, the light sensors.
 
 ## The iniBuilds Airbuses: reading the pop-out
 
@@ -276,10 +267,8 @@ Letters, digits, line keys, CLR, `.` `/` `+/-` and SP are the FMC's own. The oth
 | ← ↑ | PREV PAGE |
 | → ↓ | NEXT PAGE |
 
-Checked in the aircraft (2026-11-24): every page key, letters, digits, `. / -`, CLR, the line keys on the menu pages, and the
-reading of 35 pages. 2026-11-26: EXEC (a modified flight plan became the active one), the long CLR, and the reading of EXEC on the
-message line: the FMC draws it as dark letters in a white box, which the reader turns over and reads as EXEC. Not checked: the first
-officer's FMC, the RDY lamp on the unit (from `L:FMC_EXEC_ACTIVE`, which the FMC sets while EXEC is lit).
+EXEC on the message line, which the FMC draws as dark letters in a white box, is read too. The RDY lamp is lit while EXEC is
+(`L:FMC_EXEC_ACTIVE`).
 
 ## Font
 

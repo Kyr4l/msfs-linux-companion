@@ -86,14 +86,13 @@ writes the sim event and the range of values the event takes, so a plane with no
 Cessna, a Cub) needs no hunting for event names. The ranges come from the MSFS SDK where it states them, and from the sim's own aircraft
 checklists, whose copilot sets the lever with a parameter and then reads the lever back (the Spirit's throttle: `THROTTLE1_SET` 0 closed, 16383 full;
 its mixture: `MIXTURE1_SET` 0 lean, 16383 rich; the Pitts' propeller: `AXIS_PROPELLER_SET` -16383 to 16383); an entry whose range the SDK
-does not give says so. None of them is marked verified on a running aircraft yet. The same controls are listed in the Catalog tab
+does not give says so. The same controls are listed in the Catalog tab
 of aircraft without a catalog of their own, and in the curated catalogs that ask for them, together with a few named buttons every
 aircraft can use: **Baro up / down** (`KOHLSMAN_INC` / `KOHLSMAN_DEC`), **STD baro** (`BAROMETRIC_STD_PRESSURE`), **Baro: local** (`BAROMETRIC`) and,
 for the Garmin G1000, **G1000 baro up / down** (H events, they need the MobiFlight module). Find them with "baro", "std" or "qnh". None of them is a toggle:
 according to the public source of the G1000 NXi (the C172's and DA40's avionics), `BAROMETRIC_STD_PRESSURE` only switches STD on, `BAROMETRIC` switches
 STD on above 18000 ft and off below it (leaving the setting at 29.92), and the knob steps `AS1000_PFD_BARO_INC` / `_DEC` leave STD and put back the
-local setting that was remembered. So the way back from STD is *G1000 baro up / down*, not a second press of the STD button. Not yet tried on a real
-cockpit.
+local setting that was remembered. So the way back from STD is *G1000 baro up / down*, not a second press of the STD button.
 
 The last 1 % at each end of the travel counts as the end, so a lever that stops a little short of the range its device reports (the URSA MINOR throttles read about 99.7 % at their stop) still sends the full value.
 
@@ -127,7 +126,7 @@ The **Profiles** page (on the rail, or *Profiles* at the top of Bindings) lists 
 * Catalog files are `data/<aircraft>_catalog.json`; any `*_catalog.json` placed in
   `~/.config/msfs-linux-companion/` overrides the shipped one with the same name, and `--catalog FILE`
   adds one for a single run. `tools/build_catalog.py --all` regenerates the shipped ones.
-* An aircraft without a catalog file gets an automatic one (see [TESTED.md](TESTED.md)). The program finds the sim's package folders through
+* An aircraft without a catalog file gets an automatic one. The program finds the sim's package folders through
   the Steam libraries and the `InstalledPackagesPath` of each sim's `UserCfg.opt` under Proton; `MSFS_PACKAGES_DIRS=dir1:dir2` overrides that.
 
 

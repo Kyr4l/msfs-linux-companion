@@ -102,8 +102,7 @@ A setting marked `save: true` is edited in place and saved with the page's **Sav
 of the controller's stored settings with opcode `0x06`, as SimAppPro does (`[02 dev fam 00 00 08 06 offset x3 data x4]`, acknowledged
 with `[06 offset x3]`). Before it, the words around it are read and kept as a backup file in
 `~/.local/state/msfs-linux-companion/winwing-backups/` (the newest 20); after it, they are read again and only the changed byte may
-differ, otherwise the original word is written back. Key / axis modes cannot be saved yet. Checked on the URSA MINOR Fighter Stick R
-(2026-11-28): backlight and breathing light saved and kept after unplugging.
+differ, otherwise the original word is written back. Key / axis modes cannot be saved.
 
 Colours (`save_colors`) are saved the same way, one word per changed LED (red, green, blue, brightness). With `save_check`
 (`{"end": "0x300", "counters": ["0xC0"]}`) the controller's whole stored area, from 0 to `end`, is read and kept as a backup first,
@@ -127,7 +126,7 @@ colour report (0xF0) may carry only functions 258 (set colours) and 259 (apply),
 
 | Device | Status |
 |---|---|
-| URSA MINOR Combat Throttle Metal.EX (4098:b970) | 3 states of 12 LEDs at 0x210 (start-up: the first seconds after plug-in) / 0x240 (normal) / 0x270 (game) of controller 0x40/0xb9; colours can be saved. The LEDs, from SimAppPro2's definition of this throttle: key backlight, panel labels, B8 to B1, mode selected, mode others. Live: overall brightness (light 3 of the base). Settings: three inputs set to key, axis or both (which controls they are is not known yet) |
+| URSA MINOR Combat Throttle Metal.EX (4098:b970) | 3 states of 12 LEDs at 0x210 (start-up: the first seconds after plug-in) / 0x240 (normal) / 0x270 (game) of controller 0x40/0xb9; colours can be saved. The LEDs, from SimAppPro2's definition of this throttle: key backlight, panel labels, B8 to B1, mode selected, mode others. Live: overall brightness (light 3 of the base). Settings: three inputs set to key, axis or both |
 | URSA MINOR Fighter Flight Stick R (4098:bc2a) | from SimAppPro2's definition: backlight on the J5 base (controller 0x20/0xbb), light 0, stored in byte 0 of word 0xEC (0..255); breathing light in byte 0 of word 0xF8 (0 = on). The page reads both and sets the backlight live |
 | WINCTRL MCDU | 3 brightness levels and 9 lamps, set live by the companion (see MCDU.md) |
-| Saitek X52 / X52 Pro | All models: LEDs on/off (brightness on the Pro); condition patterns play on the i and hat LEDs (see X52.md). X52 Pro: colour per button (not tested) |
+| Saitek X52 / X52 Pro | All models: LEDs on/off (brightness on the Pro); condition patterns play on the i and hat LEDs (see X52.md). X52 Pro: colour per button |

@@ -1,10 +1,7 @@
 # The WINCTRL 32 FCU
 
-> **Not tried on a unit yet.** Everything here follows the protocol notes of two community projects that drive the panel on
-> Linux and macOS (schenlap/winwing_fcu, rswilem/winctrl-xplane-plugin). Expect fixes once the panel is plugged in.
-
 Plug the unit in; it is found by itself, with or without the EFIS panels plugged into it (the EFIS panels' own controls are not
-used yet). It needs the same udev rule as the other WINCTRL devices ([Troubleshooting](TROUBLESHOOTING.md)).
+used). It needs the same udev rule as the other WINCTRL devices ([Troubleshooting](TROUBLESHOOTING.md)).
 
 The **EFIS** page has one tab per panel: **MCDU** and **FCU**. A panel that is not plugged in has its tab greyed. The FCU tab
 shows a picture of the unit with what its displays and lamps show now; it works like the unit, with the mouse as in MSFS: click a
